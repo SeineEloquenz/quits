@@ -99,10 +99,7 @@ private fun tokenize(line: OcrLine): List<Token> {
 private val SPLIT_DECIMAL = Regex("^[.,]\\d{2}\\S*$")
 private val DECIMAL_MARK = Regex("\\d([.,])\\d{2}(?!\\d)")
 
-/**
- * How a receipt prints amounts: with the [decimal] mark it uses before two-digit cents, or as whole numbers
- * when null. The other mark can then only group thousands.
- */
+/** The [decimal] mark a receipt prints before cents, or null when it prints whole numbers. */
 private class Style(
     val decimal: Char?,
 ) {
@@ -114,7 +111,10 @@ private class Style(
         } else {
             "[.,']"
         }
-    val number = Regex("^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" + (decimal?.let { "(?:\\$it(\\d{2})\\d?)?" } ?: "()") + "(-?)$")
+    val number =
+        Regex(
+            "^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" + (decimal?.let { "(?:[.,](\\d{2})|\\$it(\\d{2})\\d)?" } ?: "()()") + "(-?)$",
+        )
 
     companion object {
         fun of(texts: List<String>): Style {
@@ -151,7 +151,8 @@ private fun minorUnits(
     style: Style,
 ): Long? {
     val match = style.number.matchEntire(core) ?: return null
-    val (lead, whole, cents, trail) = match.destructured
+    val (lead, whole, exact, glued, trail) = match.destructured
+    val cents = exact.ifEmpty { glued }
     if (style.decimal != null && cents.isEmpty() && whole.all { it.isDigit() }) return null
     val wholeUnits = whole.filter { it.isDigit() }.toLongOrNull() ?: return null
     val minor =
@@ -196,7 +197,9 @@ private fun groupRows(lines: List<OcrLine>): List<Row> {
 
 private fun Row.center() = (top + bottom) / 2
 
-/** The amount rows of a receipt with the slant of its right-aligned amounts, which is nonzero on a tilted photo. */
+private val Row.rightmostValue: Long get() = amounts.maxBy { it.token.right }.money.minorUnits
+
+/** The amount rows of a receipt with the slant of its right-aligned amounts. */
 private class Layout(
     val rows: List<Row>,
 ) {
@@ -217,7 +220,20 @@ private class Layout(
             }
         val paidAgain = rows.drop(t + 1).any { row -> row.amounts.any { it.money == total.money } }
         val printedBefore = rows.subList(0, t).filter { row -> row.amounts.any { it.money == total.money } }
-        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore)
+        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore, isTenderOrChange(t))
+    }
+
+    /** Whether row [t] is cash handed over or change, which leaves the real total printed further up. */
+    private fun isTenderOrChange(t: Int): Boolean {
+        val value = rows[t].rightmostValue
+
+        fun printedAbove(
+            row: Int,
+            amount: Long,
+        ) = amount > 0 && rows.subList(0, row).any { r -> r.amounts.any { it.money.minorUnits == amount } }
+        val asCash = (t + 1..minOf(t + 2, rows.lastIndex)).any { printedAbove(t, value - rows[it].rightmostValue) }
+        val asChange = (maxOf(t - 2, 0) until t).any { printedAbove(it, rows[it].rightmostValue - value) }
+        return asCash || asChange
     }
 
     /** Rightmost amounts of all rows, for when no column adds up. */
@@ -230,6 +246,7 @@ private class Column(
     val paidAgain: Boolean,
     /** Rows above the total that print the same amount, which a reading must explain as items. */
     val printedBefore: List<Row>,
+    val payment: Boolean,
 )
 
 /** Theil–Sen slope of x over y. */
@@ -278,7 +295,7 @@ private fun bestReading(
     val priced = column.priced
     val t = priced.lastIndex
     val total = value(t)
-    if (total <= 0) return null
+    if (total <= 0 || column.payment) return null
     var best: Reading? = null
 
     fun consider(reading: Reading) {
@@ -294,6 +311,8 @@ private fun bestReading(
     for (s in 1 until t) {
         val fees = (s + 1 until t).toList()
         if (fees.size > MAX_FEES || value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
+        // Tax, service and discounts are a fraction of the subtotal. Larger "fees" are other totals or cash.
+        if (fees.any { abs(value(it)) > value(s) }) continue
         itemsSummingTo(s - 1, value(s), value)?.let { start ->
             consider(Reading(priced, start until s, s, fees, t, column.paidAgain))
         }
