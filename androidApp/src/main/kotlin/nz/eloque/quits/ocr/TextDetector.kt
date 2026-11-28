@@ -32,7 +32,8 @@ class TextDetector(
     private val cancellationSignal: OnnxCancellationSignal? = null,
 ) {
     companion object {
-        private const val LIMIT_SIDE_LEN = 960
+        private const val MIN_SIDE_LEN = 736
+        private const val MAX_SIDE_LEN = 2500
         private const val THRESH = 0.3f
         private const val BOX_THRESH = 0.6f
         private const val UNCLIP_RATIO = 1.5f
@@ -164,10 +165,13 @@ class TextDetector(
         width: Int,
         height: Int,
     ): Pair<Int, Int> {
+        val minSide = min(width, height)
         val maxSide = max(width, height)
         val ratio =
-            if (maxSide > LIMIT_SIDE_LEN) {
-                LIMIT_SIDE_LEN.toFloat() / maxSide
+            if (minSide < MIN_SIDE_LEN) {
+                minOf(MIN_SIDE_LEN.toFloat() / minSide, MAX_SIDE_LEN.toFloat() / maxSide)
+            } else if (maxSide > MAX_SIDE_LEN) {
+                MAX_SIDE_LEN.toFloat() / maxSide
             } else {
                 1.0f
             }
