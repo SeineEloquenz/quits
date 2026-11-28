@@ -1,0 +1,13 @@
+diff --git a/java/build-android.gradle b/java/build-android.gradle
+index c10369c..73d4339 100644
+--- a/java/build-android.gradle
++++ b/java/build-android.gradle
+@@ -73,7 +73,7 @@ buildscript {
+ 		mavenCentral()
+ 	}
+ 	dependencies {
+-		classpath 'com.android.tools.build:gradle:7.4.2'
++		classpath 'com.android.tools.build:gradle:8.5.2'
+ 
+ 		// NOTE: Do not place your application dependencies here; they belong
+ 		// in the individual module build.gradle files
