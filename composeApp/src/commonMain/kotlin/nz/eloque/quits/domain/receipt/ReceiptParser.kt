@@ -43,7 +43,7 @@ fun parseReceipt(
             ?: columns.filter { it.paidAgain }.flatMap { repairedReadings(it) }.maxByOrNull { it.score }
             ?: fallback
     val chosen = if (reading.trivial && (fallback.totalValue ?: 0) > (reading.totalValue ?: 0)) fallback else reading
-    return chosen.unlessTrivial().toReceipt(rows)
+    return chosen.unlessTrivial().withUnreadTotal(layout).toReceipt(rows)
 }
 
 private class Token(
@@ -272,10 +272,12 @@ private class Reading(
     val total: Int?,
     val paidAgain: Boolean,
     val repaired: Map<Int, Long> = emptyMap(),
+    /** A total computed from the subtotal and fees when the printed one is unreadable. */
+    val computedTotal: Long? = null,
 ) {
     fun value(i: Int) = repaired[i] ?: priced[i].value
 
-    val totalValue: Long? get() = total?.let { value(it) }
+    val totalValue: Long? get() = computedTotal ?: total?.let { value(it) }
 
     val score: Double
         get() {
@@ -419,4 +421,31 @@ private fun Reading.unlessTrivial(): Reading {
     val above = items.first
     if (!trivial || (0 until above).count { priced[it].value > 0 } < 2) return this
     return Reading(priced, 0 until above, null, emptyList(), total, paidAgain, repaired)
+}
+
+/**
+ * Items that add up to an amount never printed again are probably closing onto the subtotal, with fees below it
+ * and a total OCR couldn't read. Amounts directly below under 30% of it (tax and service are) become the fees.
+ */
+private fun Reading.withUnreadTotal(layout: Layout): Reading {
+    val t = total ?: return this
+    if (items.count() < 2 || subtotal != null || fees.isNotEmpty() || paidAgain || computedTotal != null) return this
+    val value = value(t)
+    val below =
+        layout.rows
+            .drop(layout.rows.indexOf(priced[t].row) + 1)
+            .take(MAX_FEES)
+            .takeWhile { row -> row.rightmostValue.let { it != 0L && abs(it) * 10 < value * 3 } }
+            .map { row -> PriceRow(row, row.amounts.maxBy { it.token.right }) }
+    if (below.isEmpty()) return this
+    return Reading(
+        priced + below,
+        items,
+        subtotal = t,
+        fees = (priced.size until priced.size + below.size).toList(),
+        total = null,
+        paidAgain = false,
+        repaired = repaired,
+        computedTotal = value + below.sumOf { it.value },
+    )
 }
