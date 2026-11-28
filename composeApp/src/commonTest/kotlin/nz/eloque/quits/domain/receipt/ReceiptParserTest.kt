@@ -50,6 +50,20 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun splits_fused_quantity_lines_where_quantity_times_price_matches() {
+        fun row(
+            label: String,
+            amount: String,
+            row: Int,
+        ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
+        val lines =
+            row("Pierogi", "1x26,0026,00", 0) + row("Lemoniada", "2x4,909,80B", 1) + row("Suma", "35,80", 2) + row("Karta", "35,80", 3)
+        val parsed = parseReceipt(lines, eur)
+        assertEquals(listOf(2_600L, 980L), parsed.items.map { it.price.minorUnits })
+        assertEquals(Money(3_580, eur), parsed.total)
+    }
+
+    @Test
     fun reads_nothing_without_a_positive_amount() {
         assertEquals(ParsedReceipt(emptyList(), emptyList(), null), parseReceipt(emptyList(), eur))
         val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", 0f, 0f, 200f, 20f)), eur)
