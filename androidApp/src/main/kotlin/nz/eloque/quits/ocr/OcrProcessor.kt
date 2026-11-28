@@ -73,7 +73,7 @@ class OcrProcessor(
     private val debugOptions: DebugOptions = DebugOptions(),
 ) {
     companion object {
-        private const val MIN_RECOGNITION_SCORE = 0.8f
+        private const val MIN_RECOGNITION_SCORE = 0.5f
         private const val FALLBACK_MIN_RECOGNITION_SCORE = 0.5f
         private const val ANGLE_ASPECT_RATIO_THRESHOLD = 0.5f
         private const val LOW_CONFIDENCE_THRESHOLD = 0.65f
