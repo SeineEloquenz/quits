@@ -27,6 +27,8 @@ import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.receipt.ReceiptOcr
+import nz.eloque.quits.domain.receipt.parseReceipt
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.error_discount_too_large
 import nz.eloque.quits.resources.error_exact_sum
@@ -47,6 +49,7 @@ import nz.eloque.quits.resources.error_paid_sum
 import nz.eloque.quits.resources.error_percent_sum
 import nz.eloque.quits.resources.rate_cached
 import nz.eloque.quits.resources.rate_fetch_failed
+import nz.eloque.quits.resources.scan_failed
 import nz.eloque.quits.util.currentOffsetMinutes
 import nz.eloque.quits.util.formatLocalDate
 import nz.eloque.quits.util.newId
@@ -69,6 +72,9 @@ data class EntryEditorUiState(
     val tzOffsetMinutes: Int = 0,
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
+    val scanning: Boolean = false,
+    /** A scanned receipt awaiting review, shown over the editor. */
+    val review: ReceiptReview? = null,
 ) {
     val kind: EntryKind get() = form.kind
 }
@@ -80,6 +86,7 @@ class EntryEditorViewModel(
     private val groupId: GroupId,
     private val entryId: String?,
     private val kind: EntryKind,
+    private val ocr: ReceiptOcr?,
 ) : EntryFormViewModel() {
     private var rateJob: Job? = null
     private val _state = MutableStateFlow(EntryEditorUiState())
@@ -297,6 +304,36 @@ class EntryEditorViewModel(
             _saved.send(Unit)
         }
     }
+
+    val canScan: Boolean get() = ocr != null
+
+    fun scanReceipt(image: ByteArray) {
+        val ocr = ocr ?: return
+        _state.update { it.copy(scanning = true) }
+        viewModelScope.launch {
+            val lines =
+                try {
+                    ocr.read(image)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            if (lines == null) {
+                _state.update { it.copy(scanning = false, error = getString(Res.string.scan_failed)) }
+            } else {
+                _state.update { it.copy(scanning = false, review = receiptReview(image, parseReceipt(lines, it.form.currency))) }
+            }
+        }
+    }
+
+    fun updateReview(transform: (ReceiptReview) -> ReceiptReview) = _state.update { it.copy(review = it.review?.let(transform)) }
+
+    fun dismissReview() = _state.update { it.copy(review = null) }
+
+    fun useReceiptTotal() = _state.update { s -> s.review?.let { s.copy(form = s.form.withReceiptTotal(it.total), review = null) } ?: s }
+
+    fun itemizeReceipt() = _state.update { s -> s.review?.let { s.copy(form = s.form.withReceiptLines(it.lines), review = null) } ?: s }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }
 }

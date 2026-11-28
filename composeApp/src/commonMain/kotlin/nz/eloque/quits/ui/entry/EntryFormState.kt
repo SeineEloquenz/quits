@@ -210,6 +210,23 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
         ).withItemizedTotal()
 }
 
+/** Sets a scanned receipt's total. An itemized split becomes equal, since its total comes from its lines. */
+fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
+    (if (splitKind == SplitKind.ITEMIZED) withSplitKind(SplitKind.EQUAL) else this).withAmount(total.trim())
+
+/** Replaces the itemized lines with a scanned receipt's, shared by the current equal selection. */
+fun EntryFormState.withReceiptLines(lines: List<ReviewLine>): EntryFormState {
+    val base = if (splitKind == SplitKind.ITEMIZED) this else withSplitKind(SplitKind.ITEMIZED)
+    val participants = base.equalSelected.ifEmpty { members.map { it.id }.toSet() }
+    return base
+        .copy(
+            items =
+                lines
+                    .filter { Money.parse(it.amount, currency)?.isZero == false }
+                    .map { ItemInput(newId(), it.label.trim(), it.amount.trim(), participants, it.fee) },
+        ).withItemizedTotal()
+}
+
 /** Splits what is left of the total evenly across the members whose exact amount is still empty. */
 fun EntryFormState.withExactRemainderFilled(): EntryFormState {
     val remaining = remaining(splitInput) ?: return this

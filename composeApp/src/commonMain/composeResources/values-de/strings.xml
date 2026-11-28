@@ -348,4 +348,22 @@
     <string name="default_split_clear">Standard entfernen</string>
     <string name="editor_using_default">Standardaufteilung der Gruppe</string>
     <string name="editor_save_default">Als Gruppenstandard speichern</string>
+    <string name="scan_receipt">Beleg scannen</string>
+    <string name="scan_take_photo">Foto aufnehmen</string>
+    <string name="scan_choose_image">Bild auswählen</string>
+    <string name="scan_reading">Beleg wird gelesen…</string>
+    <string name="scan_failed">Der Beleg konnte nicht gelesen werden.</string>
+    <string name="review_title">Beleg prüfen</string>
+    <string name="review_items">Positionen</string>
+    <string name="review_fees">Steuern &amp; Gebühren</string>
+    <string name="review_fees_hint">Anteilig nach dem, was jede Person hatte</string>
+    <string name="review_total">Gesamt</string>
+    <string name="review_matches">Die Positionen ergeben die Summe.</string>
+    <string name="review_off_by">Die Positionen weichen um %1$s ab. Vergleiche die Beträge mit dem Foto.</string>
+    <string name="review_nothing">Keine Beträge gefunden. Versuche ein schärferes Foto vom ganzen Beleg.</string>
+    <string name="review_use_total">Summe übernehmen</string>
+    <string name="review_itemize">Aufschlüsseln</string>
+    <string name="review_replace_title">Positionen ersetzen?</string>
+    <string name="review_replace_message">Die gescannten Positionen ersetzen die bereits eingegebenen.</string>
+    <string name="review_replace">Ersetzen</string>
 </resources>

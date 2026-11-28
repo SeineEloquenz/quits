@@ -148,6 +148,34 @@ class EntryFormStateTest {
     }
 
     @Test
+    fun receipt_lines_replace_items_and_fees_become_proportional() {
+        val state =
+            form()
+                .withEqualToggled(c)
+                .withPayerToggled(a)
+                .withReceiptLines(
+                    listOf(
+                        ReviewLine("1", "Ramen", "900", fee = false),
+                        ReviewLine("2", "Gyoza", "0", fee = false),
+                        ReviewLine("3", "Tax", "90", fee = true),
+                    ),
+                )
+        assertEquals(SplitKind.ITEMIZED, state.splitKind)
+        assertEquals(listOf("Ramen", "Tax"), state.items.map { it.label })
+        assertEquals(listOf(false, true), state.items.map { it.proportional })
+        assertEquals(setOf(a, b), state.items.first().participants)
+        assertEquals("990", state.amount)
+        assertTrue(state.validate() is EntryValidation.Valid)
+    }
+
+    @Test
+    fun receipt_total_leaves_an_itemized_split() {
+        val state = form().withSplitKind(SplitKind.ITEMIZED).withReceiptTotal("1200")
+        assertEquals(SplitKind.EQUAL, state.splitKind)
+        assertEquals("1200", state.amount)
+    }
+
+    @Test
     fun renaming_keeps_the_member_id() {
         val state = form().withMemberRenamed(b, "Bea")
         assertEquals(MemberInput(b, "Bea"), state.members[1])

@@ -350,4 +350,22 @@
     <string name="default_split_clear">Clear default</string>
     <string name="editor_using_default">Using group default</string>
     <string name="editor_save_default">Save as group default</string>
+    <string name="scan_receipt">Scan receipt</string>
+    <string name="scan_take_photo">Take photo</string>
+    <string name="scan_choose_image">Choose image</string>
+    <string name="scan_reading">Reading receipt…</string>
+    <string name="scan_failed">Could not read the receipt.</string>
+    <string name="review_title">Check receipt</string>
+    <string name="review_items">Items</string>
+    <string name="review_fees">Tax &amp; fees</string>
+    <string name="review_fees_hint">Shared in proportion to what everyone had</string>
+    <string name="review_total">Total</string>
+    <string name="review_matches">The lines add up to the total.</string>
+    <string name="review_off_by">The lines are off by %1$s. Compare the amounts with the photo.</string>
+    <string name="review_nothing">No amounts found. Try a sharper photo of the whole receipt.</string>
+    <string name="review_use_total">Use total</string>
+    <string name="review_itemize">Itemize</string>
+    <string name="review_replace_title">Replace lines?</string>
+    <string name="review_replace_message">The scanned lines replace the lines already entered.</string>
+    <string name="review_replace">Replace</string>
 </resources>
