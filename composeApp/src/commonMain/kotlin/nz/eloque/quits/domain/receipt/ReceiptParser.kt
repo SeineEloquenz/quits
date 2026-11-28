@@ -36,7 +36,7 @@ fun parseReceipt(
     rows.forEach { row -> row.amounts = row.tokens.mapNotNull { token -> token.amount(currency, style) } }
     val layout = Layout(rows.filter { it.amounts.isNotEmpty() })
     if (layout.rows.isEmpty()) return ParsedReceipt(emptyList(), emptyList(), null)
-    val columns = layout.rows.indices.map { layout.column(it) }
+    val columns = layout.rows.indices.flatMap { t -> listOf(layout.column(t)) + layout.priceColumns.map { layout.column(t, it) } }
     val fallback = fallbackReading(layout)
     val reading =
         columns.mapNotNull { bestReading(it) }.maxByOrNull { it.score }
@@ -206,13 +206,33 @@ private class Layout(
     private val slope = medianSlope(rows.map { row -> row.center() to row.amounts.maxOf { it.token.right } })
     private val tolerance = 1.5f * (rows.map { it.bottom - it.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
 
-    /** The amounts above row [t] aligned with its rightmost amount, ending with that amount as the candidate total. */
-    fun column(t: Int): Column {
+    /** Slope-corrected right edges that enough amounts align to, as price columns. */
+    val priceColumns: List<Float> =
+        rows
+            .map { row -> row.amounts.maxOf { it.token.right } - slope * row.center() }
+            .sorted()
+            .fold(mutableListOf<MutableList<Float>>()) { clusters, edge ->
+                if (clusters.lastOrNull()?.let { edge - it.last() <= tolerance } ==
+                    true
+                ) {
+                    clusters.last() += edge
+                } else {
+                    clusters += mutableListOf(edge)
+                }
+                clusters
+            }.filter { it.size >= 3 }
+            .map { it.average().toFloat() }
+
+    /** The amounts above row [t] aligned with its rightmost amount or with [column], ending with that amount. */
+    fun column(
+        t: Int,
+        column: Float? = null,
+    ): Column {
         val anchor = rows[t]
         val total = anchor.amounts.maxBy { it.token.right }
         val aligned =
             rows.subList(0, t).mapNotNull { row ->
-                val x = total.token.right + slope * (row.center() - anchor.center())
+                val x = column?.let { it + slope * row.center() } ?: (total.token.right + slope * (row.center() - anchor.center()))
                 row.amounts
                     .filter { abs(it.token.right - x) <= tolerance }
                     .minByOrNull { abs(it.token.right - x) }
