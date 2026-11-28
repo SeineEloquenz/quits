@@ -26,9 +26,14 @@ let
 
   jdk = pkgs.jdk21;
 
+  ndkVersion = "28.0.13004108";
+
+  # ONNX Runtime's own Gradle build (androidApp/onnxruntime) needs platform 34 and build-tools 34.0.0.
   androidSdk = pkgs.androidenv.composeAndroidPackages {
-    inherit buildToolsVersions platformVersions;
-    includeNDK = false;
+    buildToolsVersions = buildToolsVersions ++ [ "34.0.0" ];
+    platformVersions = platformVersions ++ [ "34" ];
+    includeNDK = true;
+    ndkVersions = [ ndkVersion ];
     includeEmulator = false;
   };
 
@@ -48,6 +53,9 @@ in
       jdk
       pkgs.gradle
       androidSdk.androidsdk
+      pkgs.cmake
+      pkgs.ninja
+      (pkgs.python3.withPackages (ps: [ ps.flatbuffers ]))
 
       pkgs.nodejs
       pkgs.yarn
@@ -55,6 +63,7 @@ in
 
     env = {
       ANDROID_HOME = "${androidSdk.androidsdk}/libexec/android-sdk";
+      ANDROID_NDK_HOME = "${androidSdk.androidsdk}/libexec/android-sdk/ndk/${ndkVersion}";
       JAVA_HOME = "${jdk}";
 
       # aapt2 bundled in the AGP Maven artifact is a generic-Linux binary that NixOS cannot run.

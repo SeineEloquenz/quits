@@ -1,0 +1,5 @@
+[submodule "androidApp/onnxruntime/src"]
+	path = androidApp/onnxruntime/src
+	url = https://github.com/ente/onnxruntime-source.git
+	shallow = true
+	ignore = dirty

@@ -1,0 +1,30 @@
+diff --git a/cmake/onnxruntime_java.cmake b/cmake/onnxruntime_java.cmake
+index 76d1e90..3a573cc 100644
+--- a/cmake/onnxruntime_java.cmake
++++ b/cmake/onnxruntime_java.cmake
+@@ -19,7 +19,11 @@ else()
+   set(JAVA_DEPENDS onnxruntime)
+ endif()
+ 
+-set(GRADLE_EXECUTABLE "${JAVA_ROOT}/gradlew")
++if(DEFINED ENV{ORT_GRADLE})
++  set(GRADLE_EXECUTABLE "$ENV{ORT_GRADLE}")
++else()
++  set(GRADLE_EXECUTABLE "${JAVA_ROOT}/gradlew")
++endif()
+ 
+ set(COMMON_GRADLE_ARGS --console=plain)
+ if(WIN32)
+diff --git a/tools/ci_build/github/android/build_aar_package.py b/tools/ci_build/github/android/build_aar_package.py
+index 4211a41..7456f96 100644
+--- a/tools/ci_build/github/android/build_aar_package.py
++++ b/tools/ci_build/github/android/build_aar_package.py
+@@ -167,7 +167,7 @@ def _build_aar(args):
+     aar_publish_dir = os.path.join(build_dir, "aar_out", build_config)
+     os.makedirs(aar_publish_dir, exist_ok=True)
+ 
+-    gradle_path = os.path.join(JAVA_ROOT, "gradlew" if not is_windows() else "gradlew.bat")
++    gradle_path = os.environ.get("ORT_GRADLE") or os.path.join(JAVA_ROOT, "gradlew" if not is_windows() else "gradlew.bat")
+ 
+     # get the common gradle command args
+     gradle_command = [
