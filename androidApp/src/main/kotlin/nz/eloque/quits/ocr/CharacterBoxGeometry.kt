@@ -1,4 +1,4 @@
-package nz.eloque.quits.ocrpoc
+package nz.eloque.quits.ocr
 
 import android.graphics.PointF
 import kotlin.math.hypot

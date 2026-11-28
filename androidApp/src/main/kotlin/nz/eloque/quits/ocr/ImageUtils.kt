@@ -1,4 +1,4 @@
-package nz.eloque.quits.ocrpoc
+package nz.eloque.quits.ocr
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
