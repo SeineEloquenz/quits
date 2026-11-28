@@ -18,8 +18,10 @@ data class ReceiptItem(
     val price: Money,
 )
 
+/** A receipt's [items], the tax, service, discount and rounding [fees] on top of them, and its [total]. */
 data class ParsedReceipt(
     val items: List<ReceiptItem>,
+    val fees: List<ReceiptItem>,
     val total: Money?,
 )
 
@@ -124,7 +126,7 @@ fun parseReceipt(
             if (hasText) pendingLabel = row.label
             continue
         }
-        if (!row.amount.isPositive) continue
+        if (row.amount.isZero) continue
         if (items.isNotEmpty() && row.amount == items.fold(Money.zero(currency)) { a, i -> a + i.price }) {
             subtotal = row.amount
             break
@@ -134,9 +136,18 @@ fun parseReceipt(
         pendingLabel = null
     }
 
+    val totalRow = rows.indexOfFirst { it.kind == RowKind.TOTAL && it.amount?.isPositive == true }
+    val payment = rows.indexOfFirst { it.kind == RowKind.PAYMENT }.takeIf { it >= 0 } ?: rows.size
     val total =
-        rows.firstOrNull { it.kind == RowKind.TOTAL && it.amount?.isPositive == true }?.amount
-            ?: rows.takeWhile { it.kind != RowKind.PAYMENT }.lastOrNull { it.amount?.isPositive == true }?.amount
+        rows.getOrNull(totalRow)?.amount
+            ?: rows.take(payment).lastOrNull { it.amount?.isPositive == true }?.amount
             ?: subtotal
-    return ParsedReceipt(items, total)
+    val fees =
+        rows
+            .take(if (totalRow >= 0) totalRow else payment)
+            .filter { it.kind in FEE_KINDS && it.amount?.isZero == false }
+            .map { ReceiptItem(it.label, if (it.kind == RowKind.DISCOUNT && it.amount!!.isPositive) -it.amount else it.amount!!) }
+    return ParsedReceipt(items, fees, total)
 }
+
+private val FEE_KINDS = setOf(RowKind.TAX, RowKind.DISCOUNT, RowKind.ROUNDING)
