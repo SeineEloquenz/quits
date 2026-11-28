@@ -141,6 +141,15 @@ private fun Token.amount(
     style: Style,
 ): PricedToken? {
     val core = text.trim().trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
+    val minor = minorUnits(core, currency, style) ?: quantityTotal(core, currency, style) ?: return null
+    return PricedToken(this, Money(minor, currency))
+}
+
+private fun minorUnits(
+    core: String,
+    currency: Currency,
+    style: Style,
+): Long? {
     val match = style.number.matchEntire(core) ?: return null
     val (lead, whole, cents, trail) = match.destructured
     if (style.decimal != null && cents.isEmpty() && whole.all { it.isDigit() }) return null
@@ -152,9 +161,25 @@ private fun Token.amount(
             else -> wholeUnits * pow10(currency.decimalDigits)
         }
     if (minor == 0L) return null
-    val negative = lead == "-" || trail == "-"
-    return PricedToken(this, Money(if (negative) -minor else minor, currency))
+    return if (lead == "-" || trail == "-") -minor else minor
 }
+
+/** The line total of a quantity line OCR fused into one token, such as "2x4,909,80". */
+private fun quantityTotal(
+    core: String,
+    currency: Currency,
+    style: Style,
+): Long? {
+    val match = FUSED_QUANTITY.matchEntire(core) ?: return null
+    val quantity = match.groupValues[1].toLong()
+    val rest = match.groupValues[2]
+    return (1 until rest.length).firstNotNullOfOrNull { i ->
+        val unit = minorUnits(rest.substring(0, i), currency, style) ?: return@firstNotNullOfOrNull null
+        minorUnits(rest.substring(i), currency, style)?.takeIf { it == quantity * unit && it > 0 }
+    }
+}
+
+private val FUSED_QUANTITY = Regex("^(\\d{1,2})[xX×*](\\d.*)$")
 
 /** Groups lines whose vertical extents mostly overlap, ordered top to bottom and left to right. */
 private fun groupRows(lines: List<OcrLine>): List<Row> {
