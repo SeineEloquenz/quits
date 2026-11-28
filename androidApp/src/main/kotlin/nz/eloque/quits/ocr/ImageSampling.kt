@@ -1,4 +1,4 @@
-package nz.eloque.quits.ocrpoc
+package nz.eloque.quits.ocr
 
 object ImageSampling {
     fun calculateInSampleSize(

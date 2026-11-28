@@ -1,4 +1,4 @@
-package nz.eloque.quits.ocrpoc
+package nz.eloque.quits.ocr
 
 import ai.onnxruntime.OnnxTensorLike
 import ai.onnxruntime.OrtException
