@@ -3,6 +3,7 @@ package nz.eloque.quits.domain.receipt
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.pow10
+import kotlin.math.abs
 
 /** One recognized text line with its axis-aligned bounding box in image pixels. */
 data class OcrLine(
@@ -25,129 +26,353 @@ data class ParsedReceipt(
     val total: Money?,
 )
 
-private enum class RowKind { ITEM, SUBTOTAL, DISCOUNT, TAX, CHANGE, PAYMENT, ROUNDING, COUNT, TOTAL }
-
-private class Row(
-    val label: String,
-    val amount: Money?,
-) {
-    val kind: RowKind = classify(label)
-}
-
-private val keywords =
-    listOf(
-        RowKind.SUBTOTAL to listOf("subtotal", "subttl", "zwischensumme"),
-        RowKind.DISCOUNT to listOf("disc", "discount", "rabatt"),
-        RowKind.TAX to listOf("tax", "pb", "pb1", "ppn", "vat", "mwst", "ust", "service"),
-        RowKind.CHANGE to listOf("change", "kembali", "kembalian", "rückgeld", "wechselgeld"),
-        RowKind.PAYMENT to listOf("cash", "tunai", "card", "edc", "debit", "credit", "payment", "bar", "karte", "gegeben"),
-        RowKind.ROUNDING to listOf("rounding", "pembulatan", "rundung"),
-        RowKind.COUNT to listOf("items", "item", "qty"),
-        RowKind.TOTAL to listOf("total", "jumlah", "summe", "gesamt", "betrag"),
-    )
-
-private fun classify(label: String): RowKind {
-    val lower = label.lowercase()
-    val words = lower.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
-    val compact = words.joinToString("")
-    return keywords
-        .firstOrNull { (_, kws) -> kws.any { kw -> if (kw.length >= 5) kw in compact else kw in words } }
-        ?.first ?: RowKind.ITEM
-}
-
-private val amountPattern = Regex("^-?(?:rp\\.?)?(\\d{1,3}(?:[.,]\\d{3})+|\\d+)(?:[.,](\\d{2}))?$")
-
-/**
- * Parses a printed amount in [currency]. A separator followed by exactly two final digits is a decimal
- * point when the currency has minor units, any other separator groups thousands.
- */
-internal fun parseAmount(
-    text: String,
-    currency: Currency,
-): Money? {
-    val match = amountPattern.matchEntire(text.lowercase().replace(" ", "")) ?: return null
-    val whole = match.groupValues[1].filter { it.isDigit() }.toLongOrNull() ?: return null
-    val cents = match.groupValues[2]
-    val minor =
-        when {
-            cents.isEmpty() -> whole * pow10(currency.decimalDigits)
-            currency.decimalDigits == 2 -> whole * 100 + cents.toLong()
-            else -> return null
-        }
-    return Money(if (text.trimStart().startsWith("-")) -minor else minor, currency)
-}
-
-private fun groupRows(lines: List<OcrLine>): List<List<OcrLine>> {
-    val rows = mutableListOf<MutableList<OcrLine>>()
-    for (line in lines.sortedBy { it.top }) {
-        val row =
-            rows.lastOrNull()?.takeIf { row ->
-                val anchor = row.first()
-                val centerDistance = kotlin.math.abs((line.top + line.bottom) - (anchor.top + anchor.bottom)) / 2
-                centerDistance < 0.5f * minOf(line.bottom - line.top, anchor.bottom - anchor.top)
-            }
-        if (row != null) row += line else rows += mutableListOf(line)
-    }
-    return rows.map { row -> row.sortedBy { it.left } }
-}
-
-private val leadingQuantity = Regex("^\\d+\\s*[xX]?\\s*(?=\\p{L})")
-
-/** Extracts line items and the total from OCR lines of a receipt printed in [currency]. */
+/** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
 fun parseReceipt(
     lines: List<OcrLine>,
     currency: Currency,
 ): ParsedReceipt {
-    val minLeft = lines.minOfOrNull { it.left } ?: 0f
-    val maxRight = lines.maxOfOrNull { it.right } ?: 0f
-    val priceColumn = minLeft + 0.5f * (maxRight - minLeft)
-    val rows =
-        groupRows(lines).map { cells ->
-            val lastWordCell = cells.indexOfLast { cell -> cell.text.count { it.isLetter() } >= 2 }
-            val amountIndex =
-                cells.indexOfLast { it.right > priceColumn && parseAmount(it.text, currency) != null }
-                    .takeIf { it > lastWordCell } ?: -1
-            val amount = cells.getOrNull(amountIndex)?.let { parseAmount(it.text, currency) }
-            val label = cells.filterIndexed { i, _ -> i != amountIndex }.joinToString(" ") { it.text }.trim()
-            Row(label, amount)
-        }
-
-    val items = mutableListOf<ReceiptItem>()
-    var pendingLabel: String? = null
-    var subtotal: Money? = null
-    for (row in rows) {
-        if (row.kind != RowKind.ITEM) {
-            if (row.kind == RowKind.SUBTOTAL && row.amount != null) subtotal = row.amount
-            if (row.kind == RowKind.SUBTOTAL || row.kind == RowKind.TOTAL) break
-            continue
-        }
-        val hasText = row.label.any { it.isLetter() }
-        if (row.amount == null) {
-            if (hasText) pendingLabel = row.label
-            continue
-        }
-        if (row.amount.isZero) continue
-        if (items.isNotEmpty() && row.amount == items.fold(Money.zero(currency)) { a, i -> a + i.price }) {
-            subtotal = row.amount
-            break
-        }
-        val label = (if (hasText) row.label else pendingLabel.orEmpty()).replace(leadingQuantity, "")
-        items += ReceiptItem(label, row.amount)
-        pendingLabel = null
-    }
-
-    val totalRow = rows.indexOfFirst { it.kind == RowKind.TOTAL && it.amount?.isPositive == true }
-    val payment = rows.indexOfFirst { it.kind == RowKind.PAYMENT }.takeIf { it >= 0 } ?: rows.size
-    val total =
-        rows.getOrNull(totalRow)?.amount
-            ?: rows.take(payment).lastOrNull { it.amount?.isPositive == true }?.amount
-            ?: subtotal
-    val fees =
-        rows
-            .take(if (totalRow >= 0) totalRow else payment)
-            .filter { it.kind in FEE_KINDS && it.amount?.isZero == false }
-            .map { ReceiptItem(it.label, if (it.kind == RowKind.DISCOUNT && it.amount!!.isPositive) -it.amount else it.amount!!) }
-    return ParsedReceipt(items, fees, total)
+    val rows = groupRows(lines)
+    val style = Style.of(rows.flatMap { row -> row.tokens.map { it.text } })
+    rows.forEach { row -> row.amounts = row.tokens.mapNotNull { token -> token.amount(currency, style) } }
+    val layout = Layout(rows.filter { it.amounts.isNotEmpty() })
+    if (layout.rows.isEmpty()) return ParsedReceipt(emptyList(), emptyList(), null)
+    val columns = layout.rows.indices.map { layout.column(it) }
+    val fallback = fallbackReading(layout)
+    val reading =
+        columns.mapNotNull { bestReading(it) }.maxByOrNull { it.score }
+            ?: columns.filter { it.paidAgain }.flatMap { repairedReadings(it) }.maxByOrNull { it.score }
+            ?: fallback
+    val chosen = if (reading.trivial && (fallback.totalValue ?: 0) > (reading.totalValue ?: 0)) fallback else reading
+    return chosen.unlessTrivial().toReceipt(rows)
 }
 
-private val FEE_KINDS = setOf(RowKind.TAX, RowKind.DISCOUNT, RowKind.ROUNDING)
+private class Token(
+    val text: String,
+    val left: Float,
+    val right: Float,
+)
+
+private class Row(
+    val cells: List<OcrLine>,
+) {
+    val top = cells.minOf { it.top }
+    val bottom = cells.maxOf { it.bottom }
+    val tokens: List<Token> = cells.flatMap { tokenize(it) }
+    var amounts: List<PricedToken> = emptyList()
+}
+
+private class PricedToken(
+    val token: Token,
+    val money: Money,
+)
+
+private class PriceRow(
+    val row: Row,
+    val amount: PricedToken,
+) {
+    val value: Long get() = amount.money.minorUnits
+}
+
+/** Splits [line] at spaces, joining pieces OCR split inside a number ("11 ,40"), and spreads its width over the pieces by length. */
+private fun tokenize(line: OcrLine): List<Token> {
+    val raw = line.text.split(' ').filter { it.isNotEmpty() }
+    val merged = mutableListOf<String>()
+    for (piece in raw) {
+        val last = merged.lastOrNull()
+        if (last != null && last.last().isDigit() && SPLIT_DECIMAL.matches(piece)) {
+            merged[merged.lastIndex] = last + piece
+        } else {
+            merged += piece
+        }
+    }
+    val total = line.text.length.coerceAtLeast(1)
+    val width = line.right - line.left
+    var cursor = 0
+    return merged.map { text ->
+        val start = line.text.indexOf(text.first(), cursor).coerceAtLeast(cursor)
+        val end = (start + text.length).coerceAtMost(total)
+        cursor = end
+        Token(text, line.left + width * start / total, line.left + width * end / total)
+    }
+}
+
+private val SPLIT_DECIMAL = Regex("^[.,]\\d{2}\\S*$")
+private val DECIMAL_MARK = Regex("\\d([.,])\\d{2}(?!\\d)")
+
+/**
+ * How a receipt prints amounts: with the [decimal] mark it uses before two-digit cents, or as whole numbers
+ * when null. The other mark can then only group thousands.
+ */
+private class Style(
+    val decimal: Char?,
+) {
+    private val grouping =
+        if (decimal == ',') {
+            "[.']"
+        } else if (decimal == '.') {
+            "[,']"
+        } else {
+            "[.,']"
+        }
+    val number = Regex("^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" + (decimal?.let { "(?:\\$it(\\d{2})\\d?)?" } ?: "()") + "(-?)$")
+
+    companion object {
+        fun of(texts: List<String>): Style {
+            fun counts(pattern: Regex) =
+                texts.flatMap { text -> pattern.findAll(text).map { it.groupValues[1][0] } }.groupingBy { it }.eachCount()
+            val decimals = counts(DECIMAL_MARK)
+            val thousands = counts(THOUSANDS_MARK)
+            return Style(
+                listOf('.', ',')
+                    .map { it to (decimals[it] ?: 0) - (thousands[it] ?: 0) }
+                    .filter { it.second > 0 }
+                    .maxByOrNull { it.second }
+                    ?.first,
+            )
+        }
+    }
+}
+
+private val THOUSANDS_MARK = Regex("\\d([.,])\\d{3}(?!\\d)")
+
+/** The amount a token denotes in [currency], ignoring currency symbols and tax class marks. */
+private fun Token.amount(
+    currency: Currency,
+    style: Style,
+): PricedToken? {
+    val core = text.trim().trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
+    val match = style.number.matchEntire(core) ?: return null
+    val (lead, whole, cents, trail) = match.destructured
+    if (style.decimal != null && cents.isEmpty() && whole.all { it.isDigit() }) return null
+    val wholeUnits = whole.filter { it.isDigit() }.toLongOrNull() ?: return null
+    val minor =
+        when {
+            cents.isNotEmpty() && currency.decimalDigits == 2 -> wholeUnits * 100 + cents.toLong()
+            cents.isNotEmpty() -> return null
+            else -> wholeUnits * pow10(currency.decimalDigits)
+        }
+    if (minor == 0L) return null
+    val negative = lead == "-" || trail == "-"
+    return PricedToken(this, Money(if (negative) -minor else minor, currency))
+}
+
+/** Groups lines whose vertical extents mostly overlap, ordered top to bottom and left to right. */
+private fun groupRows(lines: List<OcrLine>): List<Row> {
+    val rows = mutableListOf<MutableList<OcrLine>>()
+    for (line in lines.sortedBy { (it.top + it.bottom) / 2 }) {
+        val row = rows.lastOrNull()
+        val anchor = row?.first()
+        val overlap = anchor?.let { minOf(it.bottom, line.bottom) - maxOf(it.top, line.top) } ?: 0f
+        val smaller = anchor?.let { minOf(it.bottom - it.top, line.bottom - line.top) } ?: 0f
+        if (row != null && overlap > 0.5f * smaller) row += line else rows += mutableListOf(line)
+    }
+    return rows.map { cells -> Row(cells.sortedBy { it.left }) }
+}
+
+private fun Row.center() = (top + bottom) / 2
+
+/** The amount rows of a receipt with the slant of its right-aligned amounts, which is nonzero on a tilted photo. */
+private class Layout(
+    val rows: List<Row>,
+) {
+    private val slope = medianSlope(rows.map { row -> row.center() to row.amounts.maxOf { it.token.right } })
+    private val tolerance = 1.5f * (rows.map { it.bottom - it.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
+
+    /** The amounts above row [t] aligned with its rightmost amount, ending with that amount as the candidate total. */
+    fun column(t: Int): Column {
+        val anchor = rows[t]
+        val total = anchor.amounts.maxBy { it.token.right }
+        val aligned =
+            rows.subList(0, t).mapNotNull { row ->
+                val x = total.token.right + slope * (row.center() - anchor.center())
+                row.amounts
+                    .filter { abs(it.token.right - x) <= tolerance }
+                    .minByOrNull { abs(it.token.right - x) }
+                    ?.let { PriceRow(row, it) }
+            }
+        val paidAgain = rows.drop(t + 1).any { row -> row.amounts.any { it.money == total.money } }
+        val printedBefore = rows.subList(0, t).filter { row -> row.amounts.any { it.money == total.money } }
+        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore)
+    }
+
+    /** Rightmost amounts of all rows, for when no column adds up. */
+    fun rightmost(): List<PriceRow> = rows.map { row -> PriceRow(row, row.amounts.maxBy { it.token.right }) }
+}
+
+/** Price rows ending with a candidate total, and whether that total is printed again below. */
+private class Column(
+    val priced: List<PriceRow>,
+    val paidAgain: Boolean,
+    /** Rows above the total that print the same amount, which a reading must explain as items. */
+    val printedBefore: List<Row>,
+)
+
+/** Theil–Sen slope of x over y. */
+private fun medianSlope(points: List<Pair<Float, Float>>): Float {
+    val slopes = mutableListOf<Float>()
+    for (i in points.indices) {
+        for (j in i + 1 until points.size) {
+            val dy = points[j].first - points[i].first
+            if (abs(dy) > 1e-3f) slopes += (points[j].second - points[i].second) / dy
+        }
+    }
+    if (slopes.isEmpty()) return 0f
+    slopes.sort()
+    return slopes[slopes.size / 2].coerceIn(-0.2f, 0.2f)
+}
+
+/** Indices into the price rows of the items, an optional subtotal, the fees and the total. */
+private class Reading(
+    val priced: List<PriceRow>,
+    val items: IntRange,
+    val subtotal: Int?,
+    val fees: List<Int>,
+    val total: Int?,
+    val paidAgain: Boolean,
+    val repaired: Map<Int, Long> = emptyMap(),
+) {
+    fun value(i: Int) = repaired[i] ?: priced[i].value
+
+    val totalValue: Long? get() = total?.let { value(it) }
+
+    val score: Double
+        get() {
+            val t = total ?: return 0.0
+            val gap = t - (subtotal ?: items.last)
+            return (items.count() + fees.size) * 2.0 + (if (subtotal != null) 3.0 else 0.0) + (if (paidAgain) 3.0 else 0.0) - gap * 0.1
+        }
+
+    val trivial: Boolean get() = items.count() == 1 && subtotal == null && fees.isEmpty()
+}
+
+/** The highest-scoring reading of [column] whose items, subtotal and fees add up exactly to its total. */
+private fun bestReading(
+    column: Column,
+    value: (Int) -> Long = { column.priced[it].value },
+): Reading? {
+    val priced = column.priced
+    val t = priced.lastIndex
+    val total = value(t)
+    if (total <= 0) return null
+    var best: Reading? = null
+
+    fun consider(reading: Reading) {
+        val itemRows = reading.items.map { priced[it].row }.toSet()
+        if (column.printedBefore.any { it !in itemRows }) return
+        if (best.let { it == null || reading.score > it.score }) best = reading
+    }
+    for (end in 0 until t) {
+        itemsSummingTo(end, total, value)?.let { start ->
+            consider(Reading(priced, start..end, null, emptyList(), t, column.paidAgain))
+        }
+    }
+    for (s in 1 until t) {
+        val fees = (s + 1 until t).toList()
+        if (fees.size > MAX_FEES || value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
+        itemsSummingTo(s - 1, value(s), value)?.let { start ->
+            consider(Reading(priced, start until s, s, fees, t, column.paidAgain))
+        }
+    }
+    return best
+}
+
+/** The first index of the longest run ending at [end] that sums to [target], or null. */
+private fun itemsSummingTo(
+    end: Int,
+    target: Long,
+    value: (Int) -> Long,
+): Int? {
+    var sum = 0L
+    var start: Int? = null
+    for (i in end downTo 0) {
+        sum += value(i)
+        if (sum == target) start = i
+    }
+    return start
+}
+
+/** Readings of [column] that add up once one amount has a digit replaced by one OCR commonly confuses it with. */
+private fun repairedReadings(column: Column): List<Reading> {
+    val priced = column.priced
+    return priced.indices.flatMap { i ->
+        confusions(priced[i].value).mapNotNull { alternative ->
+            bestReading(column) { if (it == i) alternative else priced[it].value }
+                ?.takeIf { it.items.count() >= 2 || it.subtotal != null }
+                ?.let { Reading(priced, it.items, it.subtotal, it.fees, it.total, it.paidAgain, mapOf(i to alternative)) }
+        }
+    }
+}
+
+private val CONFUSABLE = mapOf('0' to "68", '3' to "8", '5' to "6", '6' to "058", '8' to "036", '1' to "7", '7' to "1")
+
+private fun confusions(value: Long): List<Long> {
+    val digits = abs(value).toString()
+    return digits.indices.flatMap { i ->
+        CONFUSABLE[digits[i]].orEmpty().map { replacement ->
+            val changed = (digits.substring(0, i) + replacement + digits.substring(i + 1)).toLong()
+            if (value < 0) -changed else changed
+        }
+    }
+}
+
+/** A best guess when no reading adds up, taking the most often printed amount as the total. */
+private fun fallbackReading(layout: Layout): Reading {
+    val total =
+        layout
+            .rightmost()
+            .filter { it.value > 0 }
+            .groupBy { it.value }
+            .maxWithOrNull(compareBy<Map.Entry<Long, List<PriceRow>>> { it.value.size }.thenBy { it.key })
+            ?.key ?: return Reading(layout.rightmost(), IntRange.EMPTY, null, emptyList(), null, paidAgain = false)
+    val t = layout.rows.indexOfFirst { row -> row.amounts.maxBy { it.token.right }.money.minorUnits == total }
+    val column = layout.column(t)
+    val last = column.priced.lastIndex
+    return Reading(column.priced, if (last > 0) 0 until last else 0..0, null, emptyList(), last, column.paidAgain)
+}
+
+private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
+    val currency = priced.first().amount.money.currency
+    val items = items.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency)) }
+    val fees = fees.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency)) }
+    return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) })
+}
+
+/** The row's text without its amounts and quantity, or the nearest unpriced line above when the row is only numbers. */
+private fun Reading.labelOf(
+    i: Int,
+    rows: List<Row>,
+): String {
+    val row = priced[i].row
+    val own = labelText(row)
+    if (own.any { it.isLetter() }) return own
+    val pricedRows = priced.map { it.row }.toSet()
+    val index = rows.indexOf(row)
+    return (index - 1 downTo maxOf(0, index - 2))
+        .map { rows[it] }
+        .firstOrNull { it !in pricedRows && labelText(it).any { c -> c.isLetter() } }
+        ?.let { labelText(it) } ?: own
+}
+
+private fun labelText(row: Row): String =
+    row.tokens
+        .filter { token -> row.amounts.none { it.token === token } }
+        .joinToString(" ") { it.text }
+        .replace(LEADING_QUANTITY, "")
+        .trim()
+
+private val LEADING_QUANTITY = Regex("^\\d+\\s*[xX×]?\\s*(?=\\p{L})")
+
+private const val MAX_FEES = 4
+
+/** Parses a printed amount in [currency], or null if [text] isn't one. */
+internal fun parseAmount(
+    text: String,
+    currency: Currency,
+): Money? = Token(text, 0f, 0f).amount(currency, Style.of(listOf(text)))?.money
+
+/** Replaces a single item equal to the total with the prices above it, left unbalanced for the user to check. */
+private fun Reading.unlessTrivial(): Reading {
+    val above = items.first
+    if (!trivial || (0 until above).count { priced[it].value > 0 } < 2) return this
+    return Reading(priced, 0 until above, null, emptyList(), total, paidAgain, repaired)
+}
