@@ -143,6 +143,7 @@ data class EntryItemEntity(
     val amountMinor: Long,
     /** Preserves the order items were entered in, so they reconstruct in the same sequence. */
     val position: Int,
+    @ColumnInfo(defaultValue = "0") val proportional: Boolean = false,
 )
 
 @Entity(

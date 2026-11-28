@@ -21,7 +21,7 @@ import androidx.room3.RoomDatabaseConstructor
         DefaultSplitEntity::class,
         FxRateEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true,
 )
 @ConstructedBy(QuitsDatabaseConstructor::class)

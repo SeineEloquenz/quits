@@ -215,6 +215,8 @@
     <string name="editor_remove_item">Position entfernen</string>
     <string name="editor_items_total">Gesamt</string>
     <string name="editor_item_shared_by">Geteilt von</string>
+    <string name="editor_item_proportional">Nach Anteil der Positionen</string>
+    <string name="editor_item_proportional_marker">%1$s · nach Anteil</string>
     <string name="editor_item_select_all">Alle auswählen</string>
     <string name="editor_item_deselect_all">Alle abwählen</string>
     <string name="editor_shares_decrease">Anteile verringern</string>

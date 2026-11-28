@@ -132,6 +132,22 @@ class EntryFormStateTest {
     }
 
     @Test
+    fun proportional_draft_lines_reach_the_split() {
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .withPayerToggled(a)
+                .copy(draftLabel = "Pasta", draftAmount = "300", draftParticipants = setOf(a))
+                .withDraftSubmitted()
+                .copy(draftLabel = "Tax", draftAmount = "30", draftParticipants = setOf(a, b), draftProportional = true)
+                .withDraftSubmitted()
+        assertEquals(false, state.draftProportional)
+        val split = assertIs<Split.Itemized>(assertIs<EntryValidation.Valid>(state.validate()).bill.split)
+        assertEquals(listOf(false, true), split.items.map { it.proportional })
+        assertTrue(state.withItemEdited(state.items.last().id).draftProportional)
+    }
+
+    @Test
     fun renaming_keeps_the_member_id() {
         val state = form().withMemberRenamed(b, "Bea")
         assertEquals(MemberInput(b, "Bea"), state.members[1])

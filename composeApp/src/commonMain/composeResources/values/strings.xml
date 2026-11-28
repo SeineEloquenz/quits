@@ -217,6 +217,8 @@
     <string name="editor_remove_item">Remove item</string>
     <string name="editor_items_total">Total</string>
     <string name="editor_item_shared_by">Shared by</string>
+    <string name="editor_item_proportional">Split by item share</string>
+    <string name="editor_item_proportional_marker">%1$s · by item share</string>
     <string name="editor_item_select_all">Select all</string>
     <string name="editor_item_deselect_all">Deselect all</string>
     <string name="editor_shares_decrease">Decrease shares</string>

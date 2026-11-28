@@ -119,4 +119,37 @@ class SplitTest {
         assertEquals(usd(3000), shares.values.reduce { x, y -> x + y })
         assertTrue(shares.values.all { it.minorUnits in 997L..1003L }, "shares $shares")
     }
+
+    @Test
+    fun itemized_proportional_lines_follow_item_shares() {
+        val split =
+            Split.Itemized(
+                listOf(
+                    Split.Itemized.Item("Pasta", usd(3000), setOf(a)),
+                    Split.Itemized.Item("Steak", usd(1000), setOf(b)),
+                    Split.Itemized.Item("Tax", usd(1001), setOf(a, b, c), proportional = true),
+                    Split.Itemized.Item("Coupon", usd(-400), setOf(a, b), proportional = true),
+                ),
+            )
+        val shares = split.divide(usd(4601))
+        assertEquals(usd(3451), shares[a])
+        assertEquals(usd(1150), shares[b])
+        assertEquals(usd(0), shares[c])
+        assertEquals(usd(4601), shares.values.reduce { x, y -> x + y })
+    }
+
+    @Test
+    fun itemized_proportional_line_without_item_shares_is_equal() {
+        val split =
+            Split.Itemized(
+                listOf(
+                    Split.Itemized.Item("Pasta", usd(3000), setOf(a)),
+                    Split.Itemized.Item("Service", usd(300), setOf(b, c), proportional = true),
+                ),
+            )
+        val shares = split.divide(usd(3300))
+        assertEquals(usd(3000), shares[a])
+        assertEquals(usd(150), shares[b])
+        assertEquals(usd(150), shares[c])
+    }
 }

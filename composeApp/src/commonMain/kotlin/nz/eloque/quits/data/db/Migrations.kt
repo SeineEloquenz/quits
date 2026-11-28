@@ -175,3 +175,11 @@ val MIGRATION_9_10 =
             connection.execSQL("UPDATE group_sync SET lastSeq = 0")
         }
     }
+
+/** Adds proportional itemized lines. Entries using them sync with their own split type, so no sync reset. */
+val MIGRATION_10_11 =
+    object : Migration(10, 11) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.execSQL("ALTER TABLE `entry_item` ADD COLUMN `proportional` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
