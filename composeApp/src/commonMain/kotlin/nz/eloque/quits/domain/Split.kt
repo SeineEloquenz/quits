@@ -84,9 +84,8 @@ sealed interface Split {
     }
 
     /**
-     * Itemized: a receipt's line [items], each shared equally among its participants; item amounts must
-     * sum to the total (like [Exact]). Per-item largest-remainder shares are summed per member, so every
-     * device computes identical shares.
+     * Itemized: a receipt's line [items]; item amounts must sum to the total (like [Exact]). Per-item
+     * largest-remainder shares are summed per member, so every device computes identical shares.
      */
     data class Itemized(
         val items: List<Item>,
@@ -94,6 +93,8 @@ sealed interface Split {
         init {
             require(items.isNotEmpty()) { "an itemized split needs at least one item" }
         }
+
+        val hasProportional: Boolean get() = items.any { it.proportional }
 
         override fun divide(
             total: Money,
@@ -103,21 +104,36 @@ sealed interface Split {
             require(sum == total) {
                 "items (${sum.toDecimalString()}) must equal the total (${total.toDecimalString()})"
             }
-            val minorByMember = mutableMapOf<MemberId, Long>()
+            val regular = mutableMapOf<MemberId, Long>()
             items.forEachIndexed { index, item ->
+                if (item.proportional) return@forEachIndexed
                 val members = item.participants.toList()
                 distribute(item.amount, members, members.map { 1L }, seed?.let { "$it/$index" }).forEach { (member, share) ->
+                    regular[member] = (regular[member] ?: 0L) + share.minorUnits
+                }
+            }
+            val minorByMember = regular.toMutableMap()
+            items.forEachIndexed { index, item ->
+                if (!item.proportional) return@forEachIndexed
+                val members = item.participants.toList()
+                val weights = members.map { (regular[it] ?: 0L).coerceAtLeast(0L) }
+                val seedForItem = seed?.let { "$it/$index" }
+                distribute(item.amount, members, if (weights.sum() > 0) weights else members.map { 1L }, seedForItem).forEach { (member, share) ->
                     minorByMember[member] = (minorByMember[member] ?: 0L) + share.minorUnits
                 }
             }
             return minorByMember.mapValues { Money(it.value, total.currency) }
         }
 
-        /** A single receipt line: [label], costing [amount], shared equally among [participants]. */
+        /**
+         * A single receipt line: [label], costing [amount], shared among [participants]. Shared equally, or when
+         * [proportional] (tax, service, discounts) in proportion to each participant's share of the other lines.
+         */
         data class Item(
             val label: String,
             val amount: Money,
             val participants: Set<MemberId>,
+            val proportional: Boolean = false,
         ) {
             init {
                 require(participants.isNotEmpty()) { "an item needs at least one participant" }

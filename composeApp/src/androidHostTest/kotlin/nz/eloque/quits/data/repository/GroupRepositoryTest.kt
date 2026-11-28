@@ -186,6 +186,32 @@ class GroupRepositoryTest {
         }
 
     @Test
+    fun proportional_items_round_trip_under_their_own_split_type() =
+        runTest {
+            repo.saveGroup(sampleGroup())
+            val entry =
+                Entry(
+                    EntryId("e-tax"),
+                    "Dinner",
+                    listOf(Payment(a, Money(3300, usd))),
+                    Split.Itemized(
+                        listOf(
+                            Split.Itemized.Item("Pasta", Money(2000, usd), setOf(a)),
+                            Split.Itemized.Item("Steak", Money(1000, usd), setOf(b)),
+                            Split.Itemized.Item("Tax", Money(300, usd), setOf(a, b), proportional = true),
+                        ),
+                    ),
+                )
+            repo.upsertEntry(GroupId("g"), entry)
+
+            assertEquals("ITEMIZED_PROPORTIONAL", db.entryDao().byId("e-tax")?.entry?.splitType)
+            val loaded = repo.load(GroupId("g"))!!.entries.first { it.id == EntryId("e-tax") }
+            assertEquals(entry.split, loaded.split)
+            assertTrue(loaded.splitSupported)
+            assertEquals(Money(2200, usd), loaded.shareOf(a))
+        }
+
+    @Test
     fun unknown_split_type_degrades_to_exact_and_is_marked_unsupported() =
         runTest {
             repo.saveGroup(sampleGroup())

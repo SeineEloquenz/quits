@@ -38,11 +38,41 @@ class MigrationTest {
                     .databaseBuilder<QuitsDatabase>(context, path)
                     .setDriver(AndroidSQLiteDriver())
                     .setQueryCoroutineContext(Dispatchers.IO)
-                    .addMigrations(MIGRATION_9_10)
+                    .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
                     .build()
             try {
                 assertEquals(0, db.groupSyncDao().byGroup("g1")?.lastSeq)
                 assertEquals(null, db.defaultSplitDao().byGroup("g1"))
+            } finally {
+                db.close()
+                context.deleteDatabase("migration-test.db")
+            }
+        }
+
+    @Test
+    fun migrating_10_to_11_keeps_items_equal() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val path = context.getDatabasePath("migration-test.db").apply { parentFile?.mkdirs() }.path
+            AndroidSQLiteDriver().open(path).use { connection ->
+                createSchema(connection::execSQL, 10)
+                connection.execSQL("INSERT INTO groups VALUES ('g1', 'Trip', 'EUR', 0, 'd', 0, 0)")
+                connection.execSQL(
+                    "INSERT INTO entry VALUES ('e1', 'g1', 'Dinner', 100, 'EUR', 1.0, NULL, 0, 0, NULL, 'ITEMIZED', 'EXPENSE', 0, 'd', 0, 0)",
+                )
+                connection.execSQL("INSERT INTO entry_item VALUES ('e1:item:0', 'e1', 'Pasta', 100, 0)")
+                connection.execSQL("PRAGMA user_version = 10")
+            }
+
+            val db =
+                Room
+                    .databaseBuilder<QuitsDatabase>(context, path)
+                    .setDriver(AndroidSQLiteDriver())
+                    .setQueryCoroutineContext(Dispatchers.IO)
+                    .addMigrations(MIGRATION_10_11)
+                    .build()
+            try {
+                assertEquals(false, db.entryDao().byId("e1")?.items?.single()?.item?.proportional)
             } finally {
                 db.close()
                 context.deleteDatabase("migration-test.db")

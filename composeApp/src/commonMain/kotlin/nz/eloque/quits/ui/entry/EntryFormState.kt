@@ -25,6 +25,7 @@ data class ItemInput(
     val label: String = "",
     val amount: String = "",
     val participants: Set<MemberId> = emptySet(),
+    val proportional: Boolean = false,
 )
 
 /** The editable inputs that describe a [Bill]. */
@@ -56,6 +57,7 @@ data class EntryFormState(
     val draftParticipants: Set<MemberId> = emptySet(),
     /** The entry's spentAt, so previews hand out leftover minor units like the saved [Bill]. */
     val seed: Long? = null,
+    val draftProportional: Boolean = false,
 ) {
     val isForeign: Boolean get() = baseCurrency != null && currency != baseCurrency
 }
@@ -150,7 +152,7 @@ fun EntryFormState.withSplit(split: Split): EntryFormState =
         items =
             if (split is Split.Itemized) {
                 split.items.map {
-                    ItemInput(newId(), it.label, it.amount.toDecimalString(), it.participants)
+                    ItemInput(newId(), it.label, it.amount.toDecimalString(), it.participants, it.proportional)
                 }
             } else {
                 emptyList()
@@ -185,9 +187,10 @@ fun EntryFormState.withAllDraftParticipantsToggled(): EntryFormState {
 fun EntryFormState.withDraftSubmitted(): EntryFormState {
     if (!isDraftValid()) return this
     return copy(
-        items = items + ItemInput(newId(), draftLabel.trim(), draftAmount.trim(), draftParticipants),
+        items = items + ItemInput(newId(), draftLabel.trim(), draftAmount.trim(), draftParticipants, draftProportional),
         draftLabel = "",
         draftAmount = "",
+        draftProportional = false,
     ).withItemizedTotal()
 }
 
@@ -203,6 +206,7 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
             draftLabel = item.label,
             draftAmount = item.amount,
             draftParticipants = item.participants,
+            draftProportional = item.proportional,
         ).withItemizedTotal()
 }
 
@@ -363,11 +367,11 @@ fun EntryFormState.validate(): EntryValidation {
 private fun ItemInput.toItem(currency: Currency): Split.Itemized.Item? {
     val money = Money.parse(amount.trim(), currency) ?: return null
     if (money.isZero || participants.isEmpty()) return null
-    return Split.Itemized.Item(label.trim(), money, participants)
+    return Split.Itemized.Item(label.trim(), money, participants, proportional)
 }
 
 private fun EntryFormState.draftItem(): Split.Itemized.Item? =
-    ItemInput("draft", draftLabel, draftAmount, draftParticipants).toItem(currency)
+    ItemInput("draft", draftLabel, draftAmount, draftParticipants, draftProportional).toItem(currency)
 
 /** True once the draft line can be committed (a valid positive amount and at least one participant). */
 fun EntryFormState.isDraftValid(): Boolean = draftItem() != null
