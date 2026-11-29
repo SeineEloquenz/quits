@@ -10,7 +10,6 @@
     <string name="action_add">Add</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_reset">Reset</string>
     <string name="action_record">Record</string>
     <string name="action_dismiss">Dismiss</string>
     <string name="action_delete">Delete</string>
@@ -22,11 +21,9 @@
     <!-- Content descriptions -->
     <string name="cd_settings">Settings</string>
     <string name="cd_back">Back</string>
-    <string name="cd_sync">Sync</string>
     <string name="cd_invite_qr">Invite QR code</string>
     <string name="cd_rename">Rename %1$s</string>
     <string name="cd_remove">Remove %1$s</string>
-    <string name="cd_delete">Delete %1$s</string>
     <string name="cd_menu">Open groups menu</string>
     <string name="cd_more">More options</string>
     <string name="cd_open_menu">Open actions</string>
@@ -40,10 +37,7 @@
     <!-- Groups list -->
     <string name="groups_new_group">New group</string>
     <string name="groups_base_currency">Base currency</string>
-    <string name="groups_join_group">Join group</string>
-    <string name="groups_heading">Groups</string>
     <string name="groups_join_not_found">No group found for code "%1$s"</string>
-    <string name="groups_member_count">%1$d members · %2$s</string>
     <string name="cd_add_group">Add a group</string>
 
     <!-- Add group: start a new group or join one -->
@@ -99,9 +93,6 @@
     <string name="settle_up_from">From</string>
     <string name="settle_up_to">To</string>
     <string name="detail_transfer_row">%1$s → %2$s</string>
-    <string name="settle_up_confirm_title">Record settlement?</string>
-    <string name="settle_up_confirm_body">Record that %1$s paid %2$s %3$s?</string>
-    <string name="detail_members">Members</string>
     <string name="detail_add_member">Add member</string>
     <string name="detail_expenses">Activity</string>
     <string name="detail_expenses_empty">Nothing here yet.</string>
@@ -228,11 +219,8 @@
     <string name="editor_item_shared_by">Shared by</string>
     <string name="editor_item_select_all">Select all</string>
     <string name="editor_item_deselect_all">Deselect all</string>
-    <string name="editor_placeholder_shares">shares</string>
-    <string name="editor_shares_suffix">×</string>
     <string name="editor_shares_decrease">Decrease shares</string>
     <string name="editor_shares_increase">Increase shares</string>
-    <string name="editor_placeholder_percent">%</string>
     <string name="editor_placeholder_amount">amount</string>
     <string name="editor_save_changes">Save changes</string>
     <string name="editor_save_expense">Save expense</string>
@@ -251,7 +239,6 @@
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_sync">Sync</string>
     <string name="relay_info_entry">Sync server</string>
     <string name="relay_info_entry_desc">Limits and policies of the server this app syncs with.</string>
     <string name="relay_info_title">Sync server</string>
@@ -279,7 +266,6 @@
     <string name="settings_advanced_desc">Relay and sync configuration. The defaults work out of the box — change these only to point at your own relay.</string>
     <string name="settings_relay_url">Relay URL</string>
     <string name="settings_instance_secret">Instance password (optional)</string>
-    <string name="settings_saved">Saved</string>
 
     <!-- About -->
     <string name="about_title">About</string>
@@ -290,6 +276,7 @@
     <string name="about_libraries">Libraries</string>
 
     <!-- Currency picker -->
+    <string name="search_member">Search members</string>
     <string name="search_currency">Search currency</string>
 
     <!-- Errors / notices -->
