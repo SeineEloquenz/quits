@@ -61,13 +61,14 @@ class ReceiptParserTest {
         val lines =
             receiptRow("Pierogi", "1x26,0026,00", 0) + receiptRow("2[REG]Lemoniada", "2x4,909,80B", 1) +
                 receiptRow("1[REG]BLACK SAKURA", "4,00", 2) +
-                receiptRow("Suma", "39,80", 3) + receiptRow("Karta", "39,80", 4)
+                receiptRow("1x 1 Pfund Fritten", "6,50", 3) +
+                receiptRow("Suma", "46,30", 4) + receiptRow("Karta", "46,30", 5)
         val parsed = parseReceipt(lines, eur)
         assertEquals(
-            listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L),
+            listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L, "1 Pfund Fritten" to 650L),
             parsed.items.map { it.label to it.price.minorUnits },
         )
-        assertEquals(Money(3_980, eur), parsed.total)
+        assertEquals(Money(4_630, eur), parsed.total)
     }
 
     @Test
