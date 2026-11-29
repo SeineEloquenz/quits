@@ -349,19 +349,18 @@ class EntryEditorViewModel(
 
     fun dismissReview() = _state.update { it.copy(review = null) }
 
-    fun setReviewCurrency(currency: Currency) {
-        val review = _state.value.review ?: return
-        viewModelScope.launch {
-            val read = withContext(Dispatchers.Default) { review.inCurrency(currency) }
-            _state.update { if (it.review == review) it.copy(review = read, reviewEdited = true) else it }
+    fun setReviewCurrency(currency: Currency) =
+        _state.update { s ->
+            val review = s.review ?: return@update s
+            val read = review.inCurrency(currency)
+            s.copy(review = read, reviewEdited = s.reviewEdited || read != review)
         }
-    }
 
     fun applyReview() {
         val review = _state.value.review ?: return
         if (review.currency != _state.value.form.currency) setCurrency(review.currency)
         _state.update {
-            it.copy(form = it.form.withReview(review), review = null, appliedReview = review.takeIf { review.items.isNotEmpty() })
+            it.copy(form = it.form.withReview(review), review = null, appliedReview = review.takeIf { review.itemized })
         }
     }
 
@@ -369,7 +368,7 @@ class EntryEditorViewModel(
     fun reopenReview() =
         _state.update { s ->
             val applied = s.appliedReview ?: return@update s
-            val review = applied.reopened(s.form.items, applied.currency).inCurrency(s.form.currency)
+            val review = applied.reopened(s.form.items).inCurrency(s.form.currency)
             s.copy(review = review, reviewReopened = true, reviewEdited = false)
         }
 

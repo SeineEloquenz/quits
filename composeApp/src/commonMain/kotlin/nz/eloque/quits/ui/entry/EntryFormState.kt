@@ -220,7 +220,7 @@ fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
 /** Applies a checked receipt: its currency, then its lines, or only its total when it has no items. */
 fun EntryFormState.withReview(review: ReceiptReview): EntryFormState {
     val form = withCurrency(review.currency)
-    return if (review.items.isEmpty()) form.withReceiptTotal(review.total) else form.withReceiptLines(review.lines)
+    return if (review.itemized) form.withReceiptLines(review.lines) else form.withReceiptTotal(review.total)
 }
 
 /** Replaces the itemized lines and any half-typed one with a scanned receipt's. Fees are shared by everyone who had an item. */

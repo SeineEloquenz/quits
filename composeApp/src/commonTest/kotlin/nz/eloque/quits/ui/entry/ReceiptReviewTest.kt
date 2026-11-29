@@ -19,6 +19,9 @@ class ReceiptReviewTest {
         receiptRow("Kaffee", "3,40", 0) + receiptRow("Sahne", "0", 1) + receiptRow("Kuchen", "4,10", 2) +
             receiptRow("Summe", "7,50", 3) + receiptRow("Karte", "7,50", 4)
 
+    private val yen =
+        receiptRow("Ramen", "1200", 0) + receiptRow("Gyoza", "400", 1) + receiptRow("Total", "1600", 2) + receiptRow("Card", "1600", 3)
+
     private fun review() = receiptReview(ByteArray(0), ocr, eur, eur)
 
     private fun form() = EntryFormState(members = listOf(MemberInput(a, "A"), MemberInput(b, "B")), currency = eur)
@@ -98,8 +101,6 @@ class ReceiptReviewTest {
 
     @Test
     fun a_removed_line_takes_the_amount_read_in_the_new_currency() {
-        val yen =
-            receiptRow("Ramen", "1200", 0) + receiptRow("Gyoza", "400", 1) + receiptRow("Total", "1600", 2) + receiptRow("Card", "1600", 3)
         val review = receiptReview(ByteArray(0), yen, eur, null)
         val gyoza = review.lines.first { it.label == "Gyoza" }.id
         val read = review.withoutLine(gyoza).inCurrency(jpy)
@@ -125,7 +126,7 @@ class ReceiptReviewTest {
         val applied =
             review.tapped(cream, null)!!.withoutLine(review.lines[1].id).withEveryone(listOf(a, b), onlyUnassigned = false)
         val form = form().withReview(applied)
-        val reopened = applied.reopened(form.items, applied.currency).inCurrency(form.currency)
+        val reopened = applied.reopened(form.items).inCurrency(form.currency)
         assertEquals(listOf("Kaffee"), reopened.lines.map { it.label })
         assertTrue(reopened.lines.all { it.box != null && it.people == setOf(a, b) })
         assertTrue(reopened.skipped.any { it.id == cream })
@@ -135,12 +136,26 @@ class ReceiptReviewTest {
 
     @Test
     fun reopening_after_the_expense_changed_currency_reads_the_amounts_again() {
-        val yen =
-            receiptRow("Ramen", "1200", 0) + receiptRow("Gyoza", "400", 1) + receiptRow("Total", "1600", 2) + receiptRow("Card", "1600", 3)
         val applied = receiptReview(ByteArray(0), yen, jpy, jpy).withEveryone(listOf(a), onlyUnassigned = false)
         val form = form().withReview(applied).withCurrency(eur)
-        val reopened = applied.reopened(form.items, applied.currency).inCurrency(form.currency)
+        val reopened = applied.reopened(form.items).inCurrency(form.currency)
         assertTrue(reopened.ready)
         assertEquals(listOf(setOf(a), setOf(a)), reopened.lines.map { it.people })
+    }
+
+    @Test
+    fun a_switch_to_other_decimals_keeps_the_fee_toggle() {
+        val review = receiptReview(ByteArray(0), yen, jpy, jpy)
+        val gyoza = review.lines.first { it.label == "Gyoza" }.id
+        val euros = review.withLine(gyoza) { it.copy(fee = true) }.inCurrency(eur)
+        assertTrue(euros.lines.first { it.label == "Gyoza" }.fee)
+    }
+
+    @Test
+    fun a_receipt_with_only_free_items_applies_its_total() {
+        val bag = review().copy(lines = listOf(ReviewLine("bag", "Bag", "0.00", fee = false)), total = "16.00")
+        assertFalse(bag.itemized)
+        assertTrue(bag.ready)
+        assertEquals("16.00", form().withReview(bag).amount)
     }
 }

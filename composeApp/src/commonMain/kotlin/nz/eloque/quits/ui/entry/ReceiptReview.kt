@@ -41,8 +41,11 @@ data class ReceiptReview(
     /** Lines whose amount doesn't read in [currency]. */
     val unreadable: List<ReviewLine> get() = lines.filter { Money.parse(it.amount, currency) == null }
 
+    /** Whether any item costs something. Otherwise applying uses only the total, since free items are dropped. */
+    val itemized: Boolean get() = items.any { Money.parse(it.amount, currency)?.isZero != true }
+
     val ready: Boolean
-        get() = unreadable.isEmpty() && if (items.isEmpty()) Money.parse(total, currency) != null else unassigned.isEmpty()
+        get() = unreadable.isEmpty() && if (itemized) unassigned.isEmpty() else Money.parse(total, currency) != null
 }
 
 private fun ReceiptItem.toLine(fee: Boolean) = ReviewLine(newId(), label, price.toDecimalString(), fee, box = box)
@@ -78,7 +81,7 @@ fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
     val found =
         read.lines
             .filter { it.box !in removed }
-            .map { line -> mine[line.box]?.let { line.copy(id = it.id, label = it.label, people = it.people) } ?: line }
+            .map { line -> mine[line.box]?.let { line.copy(id = it.id, label = it.label, people = it.people, fee = it.fee) } ?: line }
     val kept = lines.filter { line -> line.box == null || found.none { it.box == line.box } }
     val (fees, items) = (found + kept).partition { it.fee }
     val shown = (found + kept).mapNotNull { it.box }.toSet()
@@ -91,21 +94,17 @@ fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
 }
 
 /** The receipt as applied, reopened with the itemized lines as the form has them now. */
-fun ReceiptReview.reopened(
-    items: List<ItemInput>,
-    currency: Currency,
-): ReceiptReview {
+fun ReceiptReview.reopened(items: List<ItemInput>): ReceiptReview {
     val current =
         items.map { ReviewLine(it.id, it.label, it.amount, it.proportional, if (it.proportional) emptySet() else it.participants, it.box) }
     val dropped = lines.filter { line -> items.none { it.id == line.id } }.map { it.id }
-    return dropped.fold(this) { review, id -> review.withoutLine(id) }.copy(currency = currency, lines = current)
+    return dropped.fold(this) { review, id -> review.withoutLine(id) }.copy(lines = current)
 }
 
 /** The total minus the lines, or null while an amount doesn't parse. */
 fun ReceiptReview.difference(): Money? {
     val total = Money.parse(total, currency) ?: return null
-    val amounts = lines.map { Money.parse(it.amount, currency) ?: return null }
-    return amounts.fold(total) { left, amount -> left - amount }
+    return lines.fold(total) { left, line -> left - (Money.parse(line.amount, currency) ?: return null) }
 }
 
 fun ReceiptReview.withLine(

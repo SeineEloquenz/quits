@@ -244,7 +244,6 @@ fun <T> SearchablePickerRow(
     itemLabel: (T) -> String,
     modifier: Modifier = Modifier,
     searchLabel: String = "Search",
-    emptyLabel: String = stringResource(Res.string.search_no_match),
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -264,7 +263,6 @@ fun <T> SearchablePickerRow(
             itemKey = itemKey,
             itemLabel = itemLabel,
             searchLabel = searchLabel,
-            emptyLabel = emptyLabel,
         )
     }
 }
@@ -279,7 +277,6 @@ fun <T> SearchablePickerSheet(
     itemKey: (T) -> Any,
     itemLabel: (T) -> String,
     searchLabel: String,
-    emptyLabel: String = stringResource(Res.string.search_no_match),
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         var query by remember { mutableStateOf("") }
@@ -309,7 +306,11 @@ fun <T> SearchablePickerSheet(
                 }
                 if (results.isEmpty()) {
                     item {
-                        Text(emptyLabel, Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outline)
+                        Text(
+                            stringResource(Res.string.search_no_match),
+                            Modifier.padding(vertical = 14.dp),
+                            color = MaterialTheme.colorScheme.outline,
+                        )
                     }
                 }
             }
