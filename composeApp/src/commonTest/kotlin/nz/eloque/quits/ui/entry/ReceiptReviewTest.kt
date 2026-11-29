@@ -18,7 +18,8 @@ class ReceiptReviewTest {
         row: Int,
     ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
 
-    private val ocr = row("Kaffee", "3,40", 0) + row("Kuchen", "4,10", 1) + row("Summe", "7,50", 2) + row("Karte", "7,50", 3)
+    private val ocr =
+        row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Kuchen", "4,10", 2) + row("Summe", "7,50", 3) + row("Karte", "7,50", 4)
 
     private fun review() = receiptReview(ByteArray(0), ocr, Currency.of("EUR"), Currency.of("EUR"), replacesItems = false)
 
@@ -40,5 +41,17 @@ class ReceiptReviewTest {
         val dollars = review.inCurrency(Currency.of("USD"))
         assertEquals(Currency.of("USD"), dollars.currency)
         assertEquals(review.lines.map { it.people }, dollars.lines.map { it.people })
+    }
+
+    @Test
+    fun a_skipped_line_can_be_added_in_place_and_removed_again() {
+        val review = review()
+        val cream = review.skipped.first { it.label == "Sahne" }
+        val added = review.withSkippedAdded(cream.id, a)
+        assertEquals(listOf("Kaffee", "Sahne", "Kuchen"), added.lines.map { it.label })
+        assertEquals(setOf(a), added.lines[1].people)
+        val removed = added.withoutLine(cream.id)
+        assertEquals(review.lines, removed.lines)
+        assertTrue(removed.skipped.any { it.id == cream.id && it.people.isEmpty() })
     }
 }

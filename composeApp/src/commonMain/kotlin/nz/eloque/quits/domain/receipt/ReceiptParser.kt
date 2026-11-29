@@ -34,6 +34,8 @@ data class ParsedReceipt(
     val fees: List<ReceiptItem>,
     val total: Money?,
     val totalBox: ImageBox? = null,
+    /** Lines ending in an amount, or a price of 0, that the reading left out, such as subtotals, payments and free items. */
+    val skipped: List<ReceiptItem> = emptyList(),
 )
 
 /** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
@@ -424,8 +426,21 @@ private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
     val items = items.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
     val fees = fees.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
     val totalBox = total?.takeIf { computedTotal == null }?.let { priced[it].row.box }
-    return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) }, totalBox)
+    val used = (this.items + this.fees + listOfNotNull(total)).map { priced[it].row }.toSet()
+    val skipped =
+        rows
+            .filter { it !in used }
+            .mapNotNull { row ->
+                val last = row.tokens.lastOrNull() ?: return@mapNotNull null
+                val amount = row.amounts.firstOrNull { it.token === last }?.money
+                if (amount == null && !ZERO.matches(last.text)) return@mapNotNull null
+                ReceiptItem(labelText(row).replace(TRAILING_ZERO, ""), amount ?: Money.zero(currency), row.box)
+            }
+    return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) }, totalBox, skipped)
 }
+
+private val ZERO = Regex("^-?0([.,]0+)?$")
+private val TRAILING_ZERO = Regex("\\s+-?0([.,]0+)?$")
 
 /** The row's text without its amounts and quantity, or the nearest unpriced line above when the row is only numbers. */
 private fun Reading.labelOf(

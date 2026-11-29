@@ -71,6 +71,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -127,6 +128,7 @@ import nz.eloque.quits.ui.components.MemberAvatar
 import nz.eloque.quits.ui.components.display
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 private const val TOTAL = "total"
 
@@ -157,10 +159,13 @@ fun ReceiptReviewScreen(
     val tap = { id: String ->
         selected = id
         val who = person
-        if (who != null && review.items.any { it.id == id }) {
-            onChange { it.withPersonToggled(id, who) }
-        } else {
-            editing = if (editing == id) null else id
+        when {
+            review.skipped.any { it.id == id } -> {
+                onChange { it.withSkippedAdded(id, who) }
+                if (who == null) editing = id
+            }
+            who != null && review.items.any { it.id == id } -> onChange { it.withPersonToggled(id, who) }
+            else -> editing = if (editing == id) null else id
         }
     }
     val suggestions =
@@ -362,8 +367,11 @@ private fun ReceiptPhoto(
     val item = MaterialTheme.colorScheme.primary
     val fee = MaterialTheme.colorScheme.tertiary
     val total = MaterialTheme.colorScheme.secondary
+    val other = MaterialTheme.colorScheme.outline
+    val skipped = review.skipped.map { it.id }.toSet()
     val boxes =
-        review.lines.mapNotNull { line -> line.box?.let { Triple(line.id, it, if (line.fee) fee else item) } } +
+        review.skipped.mapNotNull { line -> line.box?.let { Triple(line.id, it, other) } } +
+            review.lines.mapNotNull { line -> line.box?.let { Triple(line.id, it, if (line.fee) fee else item) } } +
             listOfNotNull(review.totalBox?.let { Triple(TOTAL, it, total) })
     val scroll = rememberScrollState()
     var view by remember { mutableStateOf(IntSize.Zero) }
@@ -395,19 +403,26 @@ private fun ReceiptPhoto(
                         drawContent()
                         val scale = size.width / bitmap.width
                         val pad = 3.dp.toPx()
+                        val dashes = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
                         boxes.forEach { (id, box, color) ->
-                            val topLeft = Offset(box.left * scale - pad, box.top * scale - pad)
-                            val area = Size((box.right - box.left) * scale + 2 * pad, (box.bottom - box.top) * scale + 2 * pad)
-                            drawRect(color.copy(alpha = if (id == selected) 0.35f else 0.15f), topLeft, area)
-                            drawRect(color, topLeft, area, style = Stroke(if (id == selected) 3.dp.toPx() else 1.5.dp.toPx()))
+                            val grow = if (id in skipped) -pad else pad
+                            val topLeft = Offset(box.left * scale - grow, box.top * scale - grow)
+                            val area = Size((box.right - box.left) * scale + 2 * grow, (box.bottom - box.top) * scale + 2 * grow)
+                            if (id in skipped) {
+                                drawRect(color, topLeft, area, style = Stroke(1.5.dp.toPx(), pathEffect = dashes))
+                            } else {
+                                drawRect(color.copy(alpha = if (id == selected) 0.35f else 0.15f), topLeft, area)
+                                drawRect(color, topLeft, area, style = Stroke(if (id == selected) 3.dp.toPx() else 1.5.dp.toPx()))
+                            }
                         }
                     }.pointerInput(boxes) {
                         detectTapGestures { tap ->
                             val scale = size.width.toFloat() / bitmap.width
                             boxes
-                                .firstOrNull { (_, box, _) ->
+                                .filter { (_, box, _) ->
                                     tap.x / scale in box.left..box.right && tap.y / scale in box.top - 8f..box.bottom + 8f
-                                }?.let { onTap(it.first) }
+                                }.minByOrNull { (_, box, _) -> abs(tap.y / scale - (box.top + box.bottom) / 2) }
+                                ?.let { onTap(it.first) }
                         }
                     },
         )

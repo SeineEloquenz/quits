@@ -28,6 +28,8 @@ class ReceiptReview(
     val lines: List<ReviewLine>,
     val total: String,
     val totalBox: ImageBox?,
+    /** Lines read on the photo but left out, which the user can add as items. */
+    val skipped: List<ReviewLine>,
     /** Whether applying it replaces itemized lines the form already had. */
     val replacesItems: Boolean,
 ) {
@@ -35,8 +37,9 @@ class ReceiptReview(
         currency: Currency = this.currency,
         lines: List<ReviewLine> = this.lines,
         total: String = this.total,
+        skipped: List<ReviewLine> = this.skipped,
         replacesItems: Boolean = this.replacesItems,
-    ) = ReceiptReview(image, ocr, currency, detected, lines, total, totalBox, replacesItems)
+    ) = ReceiptReview(image, ocr, currency, detected, lines, total, totalBox, skipped, replacesItems)
 
     val items: List<ReviewLine> get() = lines.filterNot { it.fee }
 
@@ -62,6 +65,7 @@ fun receiptReview(
             parsed.fees.map { ReviewLine(newId(), it.label, it.price.toDecimalString(), fee = true, box = it.box) },
         parsed.total?.toDecimalString().orEmpty(),
         parsed.totalBox,
+        parsed.skipped.map { ReviewLine(newId(), it.label, it.price.toDecimalString(), fee = false, box = it.box) },
         replacesItems,
     )
 }
@@ -85,7 +89,25 @@ fun ReceiptReview.withLine(
     transform: (ReviewLine) -> ReviewLine,
 ): ReceiptReview = copy(lines = lines.map { if (it.id == id) transform(it) else it })
 
-fun ReceiptReview.withoutLine(id: String): ReceiptReview = copy(lines = lines.filterNot { it.id == id })
+/** Removes a line, keeping one read on the photo as a skipped line that can be added again. */
+fun ReceiptReview.withoutLine(id: String): ReceiptReview {
+    val line = lines.firstOrNull { it.id == id } ?: return this
+    val back = if (line.box != null) skipped + line.copy(people = emptySet(), fee = false) else skipped
+    return copy(lines = lines - line, skipped = back)
+}
+
+/** Adds the skipped line [id] as an item, in its place on the receipt, had by [person] if one is given. */
+fun ReceiptReview.withSkippedAdded(
+    id: String,
+    person: MemberId?,
+): ReceiptReview {
+    val line = skipped.firstOrNull { it.id == id } ?: return this
+    val (fees, items) = lines.partition { it.fee }
+    val top = line.box?.top ?: Float.MAX_VALUE
+    val at = items.indexOfFirst { (it.box?.top ?: Float.MAX_VALUE) > top }.takeIf { it >= 0 } ?: items.size
+    val added = line.copy(people = setOfNotNull(person))
+    return copy(lines = items.take(at) + added + items.drop(at) + fees, skipped = skipped - line)
+}
 
 fun ReceiptReview.withPersonToggled(
     id: String,
