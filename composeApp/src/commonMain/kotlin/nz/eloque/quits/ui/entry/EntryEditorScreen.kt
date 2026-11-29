@@ -37,6 +37,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +61,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import nz.eloque.compose_kit.components.SectionCard
@@ -70,6 +72,7 @@ import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.DefaultSplit
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.GroupId
+import nz.eloque.quits.domain.Money
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_add
 import nz.eloque.quits.resources.action_cancel
@@ -82,11 +85,14 @@ import nz.eloque.quits.resources.cd_category_color_option
 import nz.eloque.quits.resources.editor_category_name
 import nz.eloque.quits.resources.editor_category_new
 import nz.eloque.quits.resources.editor_category_new_title
+import nz.eloque.quits.resources.editor_edit_receipt
 import nz.eloque.quits.resources.editor_label_category
 import nz.eloque.quits.resources.editor_label_note
 import nz.eloque.quits.resources.editor_label_title
+import nz.eloque.quits.resources.editor_receipt_shares
 import nz.eloque.quits.resources.editor_save_default
 import nz.eloque.quits.resources.editor_using_default
+import nz.eloque.quits.resources.review_total
 import nz.eloque.quits.resources.scan_choose_image
 import nz.eloque.quits.resources.scan_reading
 import nz.eloque.quits.resources.scan_receipt
@@ -104,6 +110,7 @@ import nz.eloque.quits.ui.components.ListFieldCard
 import nz.eloque.quits.ui.components.ListRowDivider
 import nz.eloque.quits.ui.components.ListTextRow
 import nz.eloque.quits.ui.components.LoadingBox
+import nz.eloque.quits.ui.components.MemberAvatar
 import nz.eloque.quits.ui.components.ReceiptImagePicker
 import nz.eloque.quits.ui.components.display
 import nz.eloque.quits.ui.components.rememberReceiptImagePicker
@@ -174,7 +181,9 @@ fun EntryEditorScreen(
                         fieldModifier = Modifier.focusRequester(titleFocus),
                     )
                     ListRowDivider()
-                    EntryForm(state.form, viewModel) {
+                    val receiptSummary: (@Composable () -> Unit)? =
+                        state.appliedReview?.let { { ReceiptShares(state.form, viewModel::reopenReview) } }
+                    EntryForm(state.form, viewModel, itemizedSummary = receiptSummary) {
                         val current = if (state.kind == EntryKind.EXPENSE) state.form.toDefaultSplit() else null
                         if (current != null && current == state.groupDefault) {
                             if (!state.editing) {
@@ -240,11 +249,12 @@ fun EntryEditorScreen(
         state.review?.let { review ->
             ReceiptReviewScreen(
                 review = review,
-                currency = state.form.currency,
-                replacesItems = state.form.splitKind == SplitKind.ITEMIZED && state.form.items.isNotEmpty(),
+                members = state.form.members,
+                formCurrency = state.form.currency,
+                recentCurrencies = state.recentCurrencies,
                 onChange = viewModel::updateReview,
-                onUseTotal = viewModel::useReceiptTotal,
-                onItemize = viewModel::itemizeReceipt,
+                onCurrency = viewModel::setReviewCurrency,
+                onDone = viewModel::applyReview,
                 onDismiss = viewModel::dismissReview,
             )
         }
@@ -511,4 +521,38 @@ private fun CategoryDialog(
             }
         },
     )
+}
+
+/** What each member owes for lines that came from a scanned receipt. */
+@Composable
+private fun ReceiptShares(
+    form: EntryFormState,
+    onEdit: () -> Unit,
+) {
+    val shares = form.itemizedShares().orEmpty()
+    Column(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.editor_receipt_shares),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(onClick = onEdit) { Text(stringResource(Res.string.editor_edit_receipt)) }
+        }
+        form.members.forEach { member ->
+            Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                MemberAvatar(member.name, member.id, size = 32.dp)
+                Text(member.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(start = 12.dp))
+                Text((shares[member.id] ?: Money.zero(form.currency)).display(), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        HorizontalDivider(Modifier.padding(vertical = 4.dp))
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+            Text(stringResource(Res.string.review_total), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Money.parse(form.amount, form.currency)?.let {
+                Text(it.display(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }

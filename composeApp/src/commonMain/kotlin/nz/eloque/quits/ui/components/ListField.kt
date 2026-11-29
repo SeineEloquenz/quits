@@ -229,7 +229,6 @@ fun InlineEntryField(
  * A [ListPickerRow] that opens a searchable bottom sheet — the row-styled counterpart of compose-kit's
  * `SearchablePickerField`, for pickers with too many options for a dropdown (e.g. currency).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> SearchablePickerRow(
     icon: ImageVector,
@@ -255,37 +254,59 @@ fun <T> SearchablePickerRow(
     )
 
     if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }) {
-            var query by remember { mutableStateOf("") }
-            val results = remember(query) { search(query) }
+        SearchablePickerSheet(
+            onDismiss = { open = false },
+            onSelected = onSelected,
+            search = search,
+            itemKey = itemKey,
+            itemLabel = itemLabel,
+            searchLabel = searchLabel,
+            emptyLabel = emptyLabel,
+        )
+    }
+}
 
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = { Text(searchLabel) },
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
-                    items(results, key = itemKey) { item ->
-                        Text(
-                            itemLabel(item),
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    onSelected(item)
-                                    open = false
-                                }
-                                .padding(vertical = 14.dp),
-                        )
-                    }
-                    if (results.isEmpty()) {
-                        item {
-                            Text(emptyLabel, Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outline)
-                        }
+/** A bottom sheet that searches [search] and hands the tapped item to [onSelected]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> SearchablePickerSheet(
+    onDismiss: () -> Unit,
+    onSelected: (T) -> Unit,
+    search: (query: String) -> List<T>,
+    itemKey: (T) -> Any,
+    itemLabel: (T) -> String,
+    searchLabel: String,
+    emptyLabel: String = "No match",
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        var query by remember { mutableStateOf("") }
+        val results = remember(query) { search(query) }
+
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(searchLabel) },
+                singleLine = true,
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(8.dp))
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 480.dp)) {
+                items(results, key = itemKey) { item ->
+                    Text(
+                        itemLabel(item),
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                onSelected(item)
+                                onDismiss()
+                            }.padding(vertical = 14.dp),
+                    )
+                }
+                if (results.isEmpty()) {
+                    item {
+                        Text(emptyLabel, Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outline)
                     }
                 }
             }

@@ -14,9 +14,18 @@ data class OcrLine(
     val bottom: Float,
 )
 
+/** A rectangle in image pixels. */
+data class ImageBox(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+)
+
 data class ReceiptItem(
     val label: String,
     val price: Money,
+    val box: ImageBox? = null,
 )
 
 /** A receipt's [items], the tax, service, discount and rounding [fees] on top of them, and its [total]. */
@@ -24,6 +33,7 @@ data class ParsedReceipt(
     val items: List<ReceiptItem>,
     val fees: List<ReceiptItem>,
     val total: Money?,
+    val totalBox: ImageBox? = null,
 )
 
 /** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
@@ -59,6 +69,7 @@ private class Row(
     val top = cells.minOf { it.top }
     val bottom = cells.maxOf { it.bottom }
     val tokens: List<Token> = cells.flatMap { tokenize(it) }
+    val box get() = ImageBox(cells.minOf { it.left }, top, cells.maxOf { it.right }, bottom)
     var amounts: List<PricedToken> = emptyList()
 }
 
@@ -410,9 +421,10 @@ private fun fallbackReading(layout: Layout): Reading {
 
 private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
     val currency = priced.first().amount.money.currency
-    val items = items.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency)) }
-    val fees = fees.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency)) }
-    return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) })
+    val items = items.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
+    val fees = fees.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
+    val totalBox = total?.takeIf { computedTotal == null }?.let { priced[it].row.box }
+    return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) }, totalBox)
 }
 
 /** The row's text without its amounts and quantity, or the nearest unpriced line above when the row is only numbers. */

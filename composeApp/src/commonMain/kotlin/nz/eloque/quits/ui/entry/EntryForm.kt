@@ -115,6 +115,7 @@ fun EntryForm(
     state: EntryFormState,
     actions: EntryFormViewModel,
     splitOnly: Boolean = false,
+    itemizedSummary: (@Composable () -> Unit)? = null,
     belowSplit: @Composable () -> Unit = {},
 ) {
     if (!splitOnly) {
@@ -185,12 +186,14 @@ fun EntryForm(
                 )
             }
         }
-        Text(
-            stringResource(state.splitKind.descriptionRes()),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline,
-        )
-        Spacer(Modifier.height(12.dp))
+        if (state.splitKind != SplitKind.ITEMIZED || itemizedSummary == null) {
+            Text(
+                stringResource(state.splitKind.descriptionRes()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+            Spacer(Modifier.height(12.dp))
+        }
         when (state.splitKind) {
             SplitKind.EQUAL -> {
                 MemberFlow(state.members, state.equalSelected, actions::toggleEqual)
@@ -249,6 +252,8 @@ fun EntryForm(
                     }
                 }
             }
+
+            SplitKind.ITEMIZED if itemizedSummary != null -> itemizedSummary()
 
             SplitKind.ITEMIZED -> {
                 ItemizedEditor(
