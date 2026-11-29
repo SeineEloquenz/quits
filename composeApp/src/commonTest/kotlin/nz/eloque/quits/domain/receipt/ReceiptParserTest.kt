@@ -23,6 +23,9 @@ class ReceiptParserTest {
         assertEquals(Money(545_500, eur), parseAmount("5.455", eur))
         assertEquals(null, parseAmount("E0.000", eur))
         assertEquals(null, parseAmount("1[REG]BLACK", jpy))
+        val kwd = Currency.of("KWD")
+        assertEquals(Money(1_250, kwd), parseAmount("1.250", kwd))
+        assertEquals(Money(12_500, kwd), parseAmount("KWD 12.500", kwd))
     }
 
     @Test
