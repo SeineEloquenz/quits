@@ -14,13 +14,14 @@ class ReceiptCurrencyTest {
     fun reads_the_platform_symbol_next_to_an_amount() {
         assertEquals(Currency.of("EUR"), detect("Summe 12,50 ${symbol("EUR")}"))
         assertEquals(Currency.of("GBP"), detect("Total ${symbol("GBP")}12.50"))
-        assertEquals(Currency.of("CHF"), detect("Total ${symbol("CHF")} 12.50"))
+        assertEquals(Currency.of("JPY"), detect("Total ${symbol("JPY")}1200"))
     }
 
     @Test
-    fun reads_the_code_next_to_an_amount() {
-        assertEquals(Currency.of("EUR"), detect("SUMME EUR 12,50"))
-        assertEquals(Currency.of("IDR"), detect("TOTAL 205.590 IDR"))
+    fun reads_a_code_printed_next_to_amounts_on_several_lines() {
+        assertEquals(Currency.of("EUR"), detect("SUMME EUR 12,50", "KARTE EUR 12,50"))
+        assertEquals(Currency.of("IDR"), detect("TOTAL 205.590 IDR", "DEBIT 205.590 IDR"))
+        assertEquals(null, detect("BALL PEN 1.99", "Total 1.99"))
     }
 
     @Test
