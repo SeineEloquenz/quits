@@ -45,7 +45,7 @@ fun parseReceipt(
     tuning: ReceiptTuning = ReceiptTuning(),
 ): ParsedReceipt {
     val rows = groupRows(lines)
-    val style = Style.of(rows.flatMap { row -> row.tokens.map { it.text } })
+    val style = Style.of(rows.flatMap { row -> row.tokens.map { it.text } }, currency)
     rows.forEach { row -> row.amounts = row.tokens.mapNotNull { token -> token.amount(currency, style) } }
     val layout = Layout(rows.filter { it.amounts.isNotEmpty() }, tuning)
     if (layout.rows.isEmpty()) return ParsedReceipt(emptyList(), emptyList(), null)
@@ -113,9 +113,10 @@ private fun tokenize(line: OcrLine): List<Token> {
 private val SPLIT_DECIMAL = Regex("^[.,]\\d{2}\\S*$")
 private val DECIMAL_MARK = Regex("\\d([.,])\\d{2}(?!\\d)")
 
-/** The [decimal] mark a receipt prints before cents, or null when it prints whole numbers. */
+/** The [decimal] mark a receipt prints before its [fraction] digits, or null when it prints whole numbers. */
 private class Style(
     val decimal: Char?,
+    val fraction: Int,
 ) {
     private val grouping =
         if (decimal == ',') {
@@ -127,21 +128,32 @@ private class Style(
         }
     val number =
         Regex(
-            "^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" + (decimal?.let { "(?:[.,](\\d{2})|\\$it(\\d{2})\\d)?" } ?: "()()") + "(-?)$",
+            "^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" +
+                when {
+                    decimal == null -> "()()"
+                    fraction == 3 -> "(?:\\$decimal(\\d{3}))?()"
+                    else -> "(?:[.,](\\d{2})|\\$decimal(\\d{2})\\d)?"
+                } + "(-?)$",
         )
 
     companion object {
-        fun of(texts: List<String>): Style {
+        fun of(
+            texts: List<String>,
+            currency: Currency,
+        ): Style {
             fun counts(pattern: Regex) =
                 texts.flatMap { text -> pattern.findAll(text).map { it.groupValues[1][0] } }.groupingBy { it }.eachCount()
-            val decimals = counts(DECIMAL_MARK)
             val thousands = counts(THOUSANDS_MARK)
+            // With three fraction digits, a mark before three digits is the decimal point, as in 1.250 dinar.
+            if (currency.decimalDigits == 3) return Style(thousands.maxByOrNull { it.value }?.key, 3)
+            val decimals = counts(DECIMAL_MARK)
             return Style(
                 listOf('.', ',')
                     .map { it to (decimals[it] ?: 0) - (thousands[it] ?: 0) }
                     .filter { it.second > 0 }
                     .maxByOrNull { it.second }
                     ?.first,
+                2,
             )
         }
     }
@@ -173,7 +185,7 @@ private fun minorUnits(
     val wholeUnits = whole.filter { it.isDigit() }.toLongOrNull() ?: return null
     val minor =
         when {
-            cents.isNotEmpty() && currency.decimalDigits == 2 -> wholeUnits * 100 + cents.toLong()
+            cents.isNotEmpty() && cents.length == currency.decimalDigits -> wholeUnits * pow10(currency.decimalDigits) + cents.toLong()
             cents.isNotEmpty() -> return null
             else -> wholeUnits * pow10(currency.decimalDigits)
         }
@@ -471,7 +483,7 @@ private val LEADING_QUANTITY = Regex("^\\d+\\s*[xX×]?\\s*(?=[\\p{L}\\[(])")
 internal fun parseAmount(
     text: String,
     currency: Currency,
-): Money? = Token(text, 0f, 0f).amount(currency, Style.of(listOf(text)))?.money
+): Money? = Token(text, 0f, 0f).amount(currency, Style.of(listOf(text), currency))?.money
 
 /** Replaces a single item equal to the total with the prices above it, left unbalanced for the user to check. */
 private fun Reading.unlessTrivial(): Reading {
