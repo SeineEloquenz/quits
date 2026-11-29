@@ -69,6 +69,20 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun reports_the_lines_it_left_out() {
+        fun row(
+            label: String,
+            amount: String,
+            row: Int,
+        ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
+        val lines = row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Summe", "3,40", 2) + row("Karte", "3,40", 3)
+        val parsed = parseReceipt(lines, eur)
+        assertEquals(listOf("Kaffee"), parsed.items.map { it.label })
+        assertEquals(listOf("Sahne" to 0L, "Karte" to 340L), parsed.skipped.map { it.label to it.price.minorUnits })
+        assertEquals(30f, parsed.skipped.first().box?.top)
+    }
+
+    @Test
     fun reads_nothing_without_a_positive_amount() {
         assertEquals(ParsedReceipt(emptyList(), emptyList(), null), parseReceipt(emptyList(), eur))
         val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", 0f, 0f, 200f, 20f)), eur)
