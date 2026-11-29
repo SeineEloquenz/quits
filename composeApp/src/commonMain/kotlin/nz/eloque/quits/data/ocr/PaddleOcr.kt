@@ -29,15 +29,8 @@ class PaddleOcr(
                         runtime.model("cls.ort").use { cls -> read(pixels, TextDetector(det), Recognizer(rec, dictionary), cls) }
                     }
                 }
-            if (scale <
-                1
-            ) {
-                lines.map {
-                    it.copy(left = it.left / scale, top = it.top / scale, right = it.right / scale, bottom = it.bottom / scale)
-                }
-            } else {
-                lines
-            }
+            val back = 1 / scale.coerceAtMost(1f)
+            lines.map { it.copy(left = it.left * back, top = it.top * back, right = it.right * back, bottom = it.bottom * back) }
         }
 
     private suspend fun read(

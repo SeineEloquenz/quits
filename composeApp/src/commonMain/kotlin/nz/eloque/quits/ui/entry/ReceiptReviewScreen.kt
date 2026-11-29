@@ -38,6 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
@@ -95,6 +96,7 @@ import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.action_ok
+import nz.eloque.quits.resources.editor_add_item
 import nz.eloque.quits.resources.editor_item_label
 import nz.eloque.quits.resources.editor_placeholder_amount
 import nz.eloque.quits.resources.editor_remove_item
@@ -126,6 +128,7 @@ import nz.eloque.quits.resources.review_unassigned
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.MemberAvatar
 import nz.eloque.quits.ui.components.display
+import nz.eloque.quits.util.newId
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -266,6 +269,12 @@ fun ReceiptReviewScreen(
                             onChange { it.withEveryone(members.map { m -> m.id }) }
                         },
                         onTap = tap,
+                        onAdd = {
+                            val id = newId()
+                            onChange { it.withLineAdded(ReviewLine(id, "", "", fee = false, people = setOfNotNull(person))) }
+                            selected = id
+                            editing = id
+                        },
                         onChange = onChange,
                         handle = handle,
                         modifier = modifier,
@@ -440,6 +449,7 @@ private fun LinesPanel(
     onPerson: (MemberId) -> Unit,
     onEveryone: () -> Unit,
     onTap: (String) -> Unit,
+    onAdd: () -> Unit,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
     handle: (@Composable () -> Unit)?,
     modifier: Modifier,
@@ -492,6 +502,12 @@ private fun LinesPanel(
                         onTap = { onTap(line.id) },
                         onChange = onChange,
                     )
+                }
+                item {
+                    TextButton(onClick = onAdd) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Text(stringResource(Res.string.editor_add_item), Modifier.padding(start = 8.dp))
+                    }
                 }
                 item(key = TOTAL) { TotalCard(review, bitmap, TOTAL == selected, TOTAL == editing, { onTap(TOTAL) }, onChange) }
             }
