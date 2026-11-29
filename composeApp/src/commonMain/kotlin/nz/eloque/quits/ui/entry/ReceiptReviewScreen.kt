@@ -8,11 +8,11 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,9 +40,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -62,6 +64,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -79,6 +82,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
@@ -88,6 +94,8 @@ import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
@@ -98,7 +106,9 @@ import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.action_ok
 import nz.eloque.quits.resources.editor_add_item
 import nz.eloque.quits.resources.editor_item_label
-import nz.eloque.quits.resources.editor_placeholder_amount
+import nz.eloque.quits.resources.editor_item_proportional
+import nz.eloque.quits.resources.editor_item_shared_by
+import nz.eloque.quits.resources.editor_label_amount
 import nz.eloque.quits.resources.editor_remove_item
 import nz.eloque.quits.resources.review_all_assigned
 import nz.eloque.quits.resources.review_currency_detected
@@ -107,14 +117,18 @@ import nz.eloque.quits.resources.review_currency_from_receipt
 import nz.eloque.quits.resources.review_currency_other
 import nz.eloque.quits.resources.review_currency_recent
 import nz.eloque.quits.resources.review_discard
+import nz.eloque.quits.resources.review_discard_changes_title
 import nz.eloque.quits.resources.review_discard_title
 import nz.eloque.quits.resources.review_done
 import nz.eloque.quits.resources.review_everyone
-import nz.eloque.quits.resources.review_fees_hint
-import nz.eloque.quits.resources.review_had_by
+import nz.eloque.quits.resources.review_everyone_all
+import nz.eloque.quits.resources.review_everyone_rest
 import nz.eloque.quits.resources.review_hint_person
 import nz.eloque.quits.resources.review_hint_pick
+import nz.eloque.quits.resources.review_keep_currency
 import nz.eloque.quits.resources.review_matches
+import nz.eloque.quits.resources.review_mismatch_message
+import nz.eloque.quits.resources.review_mismatch_title
 import nz.eloque.quits.resources.review_nobody
 import nz.eloque.quits.resources.review_nothing
 import nz.eloque.quits.resources.review_off_by
@@ -122,13 +136,19 @@ import nz.eloque.quits.resources.review_replace
 import nz.eloque.quits.resources.review_replace_message
 import nz.eloque.quits.resources.review_replace_title
 import nz.eloque.quits.resources.review_resize
+import nz.eloque.quits.resources.review_skipped
+import nz.eloque.quits.resources.review_tap_to_add
 import nz.eloque.quits.resources.review_title
 import nz.eloque.quits.resources.review_total
+import nz.eloque.quits.resources.review_total_only
 import nz.eloque.quits.resources.review_unassigned
+import nz.eloque.quits.resources.review_use_lines
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.MemberAvatar
+import nz.eloque.quits.ui.components.currencyLabel
 import nz.eloque.quits.ui.components.display
 import nz.eloque.quits.util.newId
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -143,12 +163,15 @@ fun ReceiptReviewScreen(
     members: List<MemberInput>,
     formCurrency: Currency,
     recentCurrencies: List<Currency>,
+    replacesItems: Boolean,
+    reopened: Boolean,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
     onCurrency: (Currency) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var confirmReplace by remember { mutableStateOf(false) }
+    var confirmMismatch by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var pickCurrency by remember { mutableStateOf(false) }
     var currencyMenu by remember { mutableStateOf(false) }
@@ -156,8 +179,12 @@ fun ReceiptReviewScreen(
     var currencySeen by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
-    val bitmap = remember(review.image) { runCatching { review.image.decodeToImageBitmap() }.getOrNull() }
-    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = { confirmDiscard = true })
+    val initial = remember { review }
+    val bitmap by produceState<ImageBitmap?>(null, review.image) {
+        value = withContext(Dispatchers.Default) { runCatching { review.image.decodeToImageBitmap() }.getOrNull() }
+    }
+    val close = { if (review == initial) onDismiss() else confirmDiscard = true }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
 
     val tap = { id: String ->
         selected = id
@@ -171,6 +198,8 @@ fun ReceiptReviewScreen(
             else -> editing = if (editing == id) null else id
         }
     }
+    val apply = { if (replacesItems) confirmReplace = true else onDone() }
+    val mismatch = review.difference()?.takeIf { !it.isZero && review.items.isNotEmpty() }
     val suggestions =
         buildList {
             review.detected?.let { add(it to Res.string.review_currency_from_receipt) }
@@ -186,7 +215,7 @@ fun ReceiptReviewScreen(
             TopAppBar(
                 title = { Text(stringResource(Res.string.review_title)) },
                 navigationIcon = {
-                    IconButton(onClick = { confirmDiscard = true }) {
+                    IconButton(onClick = close) {
                         Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_cancel))
                     }
                 },
@@ -200,11 +229,16 @@ fun ReceiptReviewScreen(
                             label = { Text(review.currency.code) },
                             trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
                             colors =
-                                if (detectedOther != null) {
-                                    AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)
-                                } else {
-                                    AssistChipDefaults.assistChipColors()
-                                },
+                                AssistChipDefaults.assistChipColors(
+                                    containerColor =
+                                        if (detectedOther !=
+                                            null
+                                        ) {
+                                            MaterialTheme.colorScheme.tertiaryContainer
+                                        } else {
+                                            Color.Transparent
+                                        },
+                                ),
                             modifier = Modifier.padding(end = 8.dp),
                         )
                         DropdownMenu(expanded = currencyMenu, onDismissRequest = { currencyMenu = false }) {
@@ -212,7 +246,7 @@ fun ReceiptReviewScreen(
                                 DropdownMenuItem(
                                     text = {
                                         Column {
-                                            Text("${currency.code} · ${Currencies.displayName(currency)}")
+                                            Text(currencyLabel(currency))
                                             Note(stringResource(reason), MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     },
@@ -234,10 +268,7 @@ fun ReceiptReviewScreen(
                 },
             )
             detectedOther?.let { detected ->
-                Row(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.tertiaryContainer).padding(start = 16.dp, end = 4.dp)) {
                     Text(
                         stringResource(
                             Res.string.review_currency_detected,
@@ -246,9 +277,15 @@ fun ReceiptReviewScreen(
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                        modifier = Modifier.padding(top = 8.dp, end = 12.dp),
                     )
-                    TextButton(onClick = { currencySeen = true }) { Text(stringResource(Res.string.action_ok)) }
+                    Row(Modifier.align(Alignment.End)) {
+                        TextButton(onClick = {
+                            currencySeen = true
+                            onCurrency(formCurrency)
+                        }) { Text(stringResource(Res.string.review_keep_currency, formCurrency.code)) }
+                        TextButton(onClick = { currencySeen = true }) { Text(stringResource(Res.string.action_ok)) }
+                    }
                 }
             }
             BoxWithConstraints(Modifier.weight(1f)) {
@@ -262,11 +299,12 @@ fun ReceiptReviewScreen(
                         editing = editing,
                         onPerson = {
                             person = if (person == it) null else it
+                            selected = null
                             editing = null
                         },
-                        onEveryone = {
+                        onEveryone = { onlyUnassigned ->
                             person = null
-                            onChange { it.withEveryone(members.map { m -> m.id }) }
+                            onChange { it.withEveryone(members.map { m -> m.id }, onlyUnassigned) }
                         },
                         onTap = tap,
                         onAdd = {
@@ -291,8 +329,7 @@ fun ReceiptReviewScreen(
                     var panelHeight by remember { mutableStateOf(heights[1]) }
                     val drag =
                         rememberDraggableState { delta ->
-                            panelHeight =
-                                (panelHeight - with(density) { delta.toDp() }).coerceIn(heights[0], heights[2])
+                            panelHeight = (panelHeight - with(density) { delta.toDp() }).coerceIn(heights[0], heights[2])
                         }
                     ReceiptPhoto(bitmap, review, selected, tap, panelHeight, Modifier.fillMaxSize())
                     panel(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelHeight)) {
@@ -300,39 +337,41 @@ fun ReceiptReviewScreen(
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(28.dp)
+                                .height(48.dp)
                                 .draggable(drag, Orientation.Vertical)
                                 .clickable(onClickLabel = resize) {
                                     panelHeight =
                                         heights.firstOrNull { it > panelHeight + 1.dp } ?: heights[0]
-                                },
+                                }
+                                .semantics { contentDescription = resize },
                             contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                Modifier.size(
-                                    36.dp,
-                                    4.dp,
-                                ).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.outlineVariant),
-                            )
-                        }
+                        ) { BottomSheetDefaults.DragHandle() }
                     }
                 }
             }
             HorizontalDivider()
             Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val firstUnassigned = review.items.firstOrNull { it.people.isEmpty() }
                 val (status, color) =
                     when {
                         review.lines.isEmpty() && review.total.isBlank() ->
                             stringResource(Res.string.review_nothing) to
                                 MaterialTheme.colorScheme.error
-                        review.items.isEmpty() -> "" to MaterialTheme.colorScheme.onSurface
-                        review.unassigned > 0 ->
-                            stringResource(Res.string.review_unassigned, review.unassigned) to
-                                MaterialTheme.colorScheme.tertiary
+                        review.items.isEmpty() -> stringResource(Res.string.review_total_only) to MaterialTheme.colorScheme.onSurfaceVariant
+                        firstUnassigned != null ->
+                            stringResource(Res.string.review_unassigned, review.unassigned) to MaterialTheme.colorScheme.tertiary
                         else -> stringResource(Res.string.review_all_assigned) to MaterialTheme.colorScheme.primary
                     }
-                Text(status, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Button(onClick = { if (review.replacesItems) confirmReplace = true else onDone() }, enabled = review.ready) {
+                Text(
+                    status,
+                    color = color,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier =
+                        Modifier.weight(1f).then(
+                            if (firstUnassigned != null) Modifier.clickable { selected = firstUnassigned.id } else Modifier,
+                        ),
+                )
+                Button(onClick = { if (mismatch != null) confirmMismatch = true else apply() }, enabled = review.ready) {
                     Text(stringResource(Res.string.review_done))
                 }
             }
@@ -342,9 +381,24 @@ fun ReceiptReviewScreen(
     if (confirmDiscard) {
         AlertDialog(
             onDismissRequest = { confirmDiscard = false },
-            title = { Text(stringResource(Res.string.review_discard_title)) },
+            title = { Text(stringResource(if (reopened) Res.string.review_discard_changes_title else Res.string.review_discard_title)) },
             confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.review_discard)) } },
             dismissButton = { TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(Res.string.action_cancel)) } },
+        )
+    }
+    if (confirmMismatch && mismatch != null) {
+        val lines = review.lines.mapNotNull { Money.parse(it.amount, review.currency) }.fold(Money.zero(review.currency)) { a, b -> a + b }
+        AlertDialog(
+            onDismissRequest = { confirmMismatch = false },
+            title = { Text(stringResource(Res.string.review_mismatch_title)) },
+            text = { Text(stringResource(Res.string.review_mismatch_message, lines.display(), amountText(review.total, review.currency))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmMismatch = false
+                    apply()
+                }) { Text(stringResource(Res.string.review_use_lines)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmMismatch = false }) { Text(stringResource(Res.string.action_cancel)) } },
         )
     }
     if (confirmReplace) {
@@ -438,6 +492,7 @@ private fun ReceiptPhoto(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinesPanel(
     review: ReceiptReview,
@@ -447,13 +502,15 @@ private fun LinesPanel(
     selected: String?,
     editing: String?,
     onPerson: (MemberId) -> Unit,
-    onEveryone: () -> Unit,
+    onEveryone: (onlyUnassigned: Boolean) -> Unit,
     onTap: (String) -> Unit,
     onAdd: () -> Unit,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
     handle: (@Composable () -> Unit)?,
     modifier: Modifier,
 ) {
+    var everyoneMenu by remember { mutableStateOf(false) }
+    var showSkipped by remember { mutableStateOf(false) }
     Surface(
         modifier,
         shape = if (handle != null) RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp) else RoundedCornerShape(0.dp),
@@ -462,20 +519,27 @@ private fun LinesPanel(
     ) {
         Column {
             handle?.invoke() ?: Spacer(Modifier.height(8.dp))
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                verticalArrangement = Arrangement.Center,
             ) {
-                members.forEach { member ->
-                    FilterChip(
-                        selected = person == member.id,
-                        onClick = { onPerson(member.id) },
-                        label = { Text(member.name) },
-                        leadingIcon = { MemberAvatar(member.name, member.id, size = 24.dp) },
-                    )
+                members.forEach { member -> PersonChip(member, person == member.id) { onPerson(member.id) } }
+                Box(Modifier.align(Alignment.CenterVertically)) {
+                    TextButton(onClick = {
+                        if (review.items.any { it.people.isNotEmpty() }) everyoneMenu = true else onEveryone(false)
+                    }) { Text(stringResource(Res.string.review_everyone)) }
+                    DropdownMenu(expanded = everyoneMenu, onDismissRequest = { everyoneMenu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.review_everyone_rest)) }, onClick = {
+                            everyoneMenu = false
+                            onEveryone(true)
+                        })
+                        DropdownMenuItem(text = { Text(stringResource(Res.string.review_everyone_all)) }, onClick = {
+                            everyoneMenu = false
+                            onEveryone(false)
+                        })
+                    }
                 }
-                TextButton(onClick = onEveryone) { Text(stringResource(Res.string.review_everyone)) }
             }
             Text(
                 person?.let { id -> stringResource(Res.string.review_hint_person, members.firstOrNull { it.id == id }?.name.orEmpty()) }
@@ -486,22 +550,21 @@ private fun LinesPanel(
             )
             val list = rememberLazyListState()
             LaunchedEffect(selected) {
-                val index =
-                    review.lines.indexOfFirst { it.id == selected }.takeIf { it >= 0 } ?: review.lines.size.takeIf { selected == TOTAL }
-                index?.let { list.animateScrollToItem(it) }
+                val index = if (selected == TOTAL) review.lines.size + 1 else review.lines.indexOfFirst { it.id == selected }
+                if (index >= 0) list.animateScrollToItem(index)
             }
             LazyColumn(Modifier.weight(1f).padding(horizontal = 8.dp), state = list) {
                 items(review.lines, key = { it.id }) { line ->
-                    LineCard(
-                        line = line,
-                        review = review,
+                    ReviewCard(
                         bitmap = bitmap,
-                        members = members,
+                        box = line.box,
+                        label = line.label,
+                        amount = amountText(line.amount, review.currency),
                         highlighted = line.id == selected || (person != null && person in line.people),
-                        editing = line.id == editing,
                         onTap = { onTap(line.id) },
-                        onChange = onChange,
-                    )
+                    ) {
+                        LineDetails(line, members, line.id == editing, onChange)
+                    }
                 }
                 item {
                     TextButton(onClick = onAdd) {
@@ -509,23 +572,69 @@ private fun LinesPanel(
                         Text(stringResource(Res.string.editor_add_item), Modifier.padding(start = 8.dp))
                     }
                 }
-                item(key = TOTAL) { TotalCard(review, bitmap, TOTAL == selected, TOTAL == editing, { onTap(TOTAL) }, onChange) }
+                item(key = TOTAL) {
+                    ReviewCard(
+                        bitmap = bitmap,
+                        box = review.totalBox,
+                        label = stringResource(Res.string.review_total),
+                        amount = amountText(review.total, review.currency),
+                        highlighted = selected == TOTAL,
+                        onTap = { onTap(TOTAL) },
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    ) {
+                        review.difference()?.takeIf { review.lines.isNotEmpty() }?.let { difference ->
+                            Note(
+                                if (difference.isZero) {
+                                    stringResource(
+                                        Res.string.review_matches,
+                                    )
+                                } else {
+                                    stringResource(Res.string.review_off_by, difference.display())
+                                },
+                                if (difference.isZero) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            )
+                        }
+                        if (editing == TOTAL) {
+                            Field(review.total, { value ->
+                                onChange { it.copy(total = value) }
+                            }, Res.string.review_total, decimal = true, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                if (review.skipped.isNotEmpty()) {
+                    item {
+                        TextButton(onClick = { showSkipped = !showSkipped }) {
+                            Text(stringResource(Res.string.review_skipped, review.skipped.size))
+                            Icon(if (showSkipped) Icons.Default.ExpandLess else Icons.Default.ExpandMore, contentDescription = null)
+                        }
+                    }
+                }
+                if (showSkipped) {
+                    items(review.skipped.sortedBy { it.box?.top }, key = { it.id }) { line ->
+                        ReviewCard(bitmap, line.box, line.label, amountText(line.amount, review.currency), false, { onTap(line.id) }) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Note(stringResource(Res.string.review_tap_to_add), MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** A tappable line of the receipt with its strip of the photo, its [label] and [amount], and [content] below. */
 @Composable
-private fun LineCard(
-    line: ReviewLine,
-    review: ReceiptReview,
+private fun ReviewCard(
     bitmap: ImageBitmap?,
-    members: List<MemberInput>,
+    box: ImageBox?,
+    label: String,
+    amount: String,
     highlighted: Boolean,
-    editing: Boolean,
     onTap: () -> Unit,
-    onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
+    style: TextStyle = MaterialTheme.typography.bodyLarge,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         onClick = onTap,
@@ -533,94 +642,74 @@ private fun LineCard(
         color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
     ) {
-        Column(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (bitmap != null && line.box != null) LineCrop(bitmap, line.box)
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (bitmap != null && box != null) LineCrop(bitmap, box)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(line.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                Text(amountText(line.amount, review.currency), style = MaterialTheme.typography.bodyLarge)
+                Text(label, style = style, modifier = Modifier.weight(1f))
+                Text(amount, style = style)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                when {
-                    line.fee -> Note(stringResource(Res.string.review_fees_hint), MaterialTheme.colorScheme.onSurfaceVariant)
-                    line.people.isEmpty() -> Note(stringResource(Res.string.review_nobody), MaterialTheme.colorScheme.tertiary)
-                    else -> members.filter { it.id in line.people }.forEach { MemberAvatar(it.name, it.id, size = 22.dp) }
-                }
-            }
-            if (editing) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = line.label,
-                        onValueChange = { value -> onChange { it.withLine(line.id) { l -> l.copy(label = value) } } },
-                        placeholder = { Text(stringResource(Res.string.editor_item_label)) },
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    AmountField(line.amount, { value ->
-                        onChange { it.withLine(line.id) { l -> l.copy(amount = value) } }
-                    }, Modifier.width(120.dp))
-                }
-                if (!line.fee) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Note(
-                            stringResource(Res.string.review_had_by),
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                            Modifier.align(Alignment.CenterVertically),
-                        )
-                        members.forEach { member ->
-                            FilterChip(
-                                selected = member.id in line.people,
-                                onClick = { onChange { it.withPersonToggled(line.id, member.id) } },
-                                label = { Text(member.name) },
-                                leadingIcon = { MemberAvatar(member.name, member.id, size = 24.dp) },
-                            )
-                        }
-                    }
-                }
-                TextButton(onClick = { onChange { it.withoutLine(line.id) } }) {
-                    Text(stringResource(Res.string.editor_remove_item), color = MaterialTheme.colorScheme.error)
-                }
-            }
+            content()
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TotalCard(
-    review: ReceiptReview,
-    bitmap: ImageBitmap?,
-    highlighted: Boolean,
+private fun LineDetails(
+    line: ReviewLine,
+    members: List<MemberInput>,
     editing: Boolean,
-    onTap: () -> Unit,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
 ) {
-    Surface(
-        onClick = onTap,
-        shape = MaterialTheme.shapes.medium,
-        color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
-        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp),
+    val had = members.filter { it.id in line.people }
+    Row(
+        Modifier.semantics(mergeDescendants = true) { contentDescription = had.joinToString { it.name } },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (bitmap != null && review.totalBox != null) LineCrop(bitmap, review.totalBox)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(Res.string.review_total), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                Text(amountText(review.total, review.currency), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
-            review.difference()?.takeIf { review.lines.isNotEmpty() }?.let { difference ->
-                Note(
-                    if (difference.isZero) {
-                        stringResource(
-                            Res.string.review_matches,
-                        )
-                    } else {
-                        stringResource(Res.string.review_off_by, difference.display())
-                    },
-                    if (difference.isZero) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                )
-            }
-            if (editing) AmountField(review.total, { value -> onChange { it.copy(total = value) } }, Modifier.fillMaxWidth())
+        when {
+            line.fee -> Note(stringResource(Res.string.editor_item_proportional), MaterialTheme.colorScheme.onSurfaceVariant)
+            had.isEmpty() -> Note(stringResource(Res.string.review_nobody), MaterialTheme.colorScheme.tertiary)
+            else -> had.forEach { MemberAvatar(it.name, it.id, size = 22.dp) }
         }
     }
+    if (!editing) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Field(line.label, { value ->
+            onChange { it.withLine(line.id) { l -> l.copy(label = value) } }
+        }, Res.string.editor_item_label, decimal = false, Modifier.weight(1f))
+        Field(line.amount, { value ->
+            onChange { it.withLine(line.id) { l -> l.copy(amount = value) } }
+        }, Res.string.editor_label_amount, decimal = true, Modifier.width(128.dp))
+    }
+    if (!line.fee) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Note(
+                stringResource(Res.string.editor_item_shared_by),
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                Modifier.align(Alignment.CenterVertically),
+            )
+            members.forEach { member ->
+                PersonChip(member, member.id in line.people) { onChange { it.withPersonToggled(line.id, member.id) } }
+            }
+        }
+    }
+    TextButton(onClick = { onChange { it.withoutLine(line.id) } }) {
+        Text(stringResource(Res.string.editor_remove_item), color = MaterialTheme.colorScheme.error)
+    }
 }
+
+@Composable
+private fun PersonChip(
+    member: MemberInput,
+    selected: Boolean,
+    onClick: () -> Unit,
+) = FilterChip(
+    selected = selected,
+    onClick = onClick,
+    label = { Text(member.name) },
+    leadingIcon = { MemberAvatar(member.name, member.id, size = 24.dp) },
+)
 
 /** The strip of the photo that [box] covers, at a fixed height. */
 @Composable
@@ -658,17 +747,17 @@ private fun amountText(
 ): String = Money.parse(amount, currency)?.display() ?: amount
 
 @Composable
-private fun AmountField(
+private fun Field(
     value: String,
     onValueChange: (String) -> Unit,
+    label: StringResource,
+    decimal: Boolean,
     modifier: Modifier,
-) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(stringResource(Res.string.editor_placeholder_amount)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-        modifier = modifier,
-    )
-}
+) = OutlinedTextField(
+    value = value,
+    onValueChange = onValueChange,
+    label = { Text(stringResource(label)) },
+    singleLine = true,
+    keyboardOptions = if (decimal) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
+    modifier = modifier,
+)

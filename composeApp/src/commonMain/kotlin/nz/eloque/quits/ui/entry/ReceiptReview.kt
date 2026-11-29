@@ -5,6 +5,7 @@ import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
+import nz.eloque.quits.domain.receipt.ReceiptItem
 import nz.eloque.quits.domain.receipt.parseReceipt
 import nz.eloque.quits.util.newId
 
@@ -19,7 +20,8 @@ data class ReviewLine(
 )
 
 /** A scanned receipt while the user checks it against the photo and says who had what. */
-class ReceiptReview(
+@Suppress("ArrayInDataClass")
+data class ReceiptReview(
     val image: ByteArray,
     val ocr: List<OcrLine>,
     val currency: Currency,
@@ -30,30 +32,24 @@ class ReceiptReview(
     val totalBox: ImageBox?,
     /** Lines read on the photo but left out, which the user can add as items. */
     val skipped: List<ReviewLine>,
-    /** Whether applying it replaces itemized lines the form already had. */
-    val replacesItems: Boolean,
 ) {
-    fun copy(
-        currency: Currency = this.currency,
-        lines: List<ReviewLine> = this.lines,
-        total: String = this.total,
-        skipped: List<ReviewLine> = this.skipped,
-        replacesItems: Boolean = this.replacesItems,
-    ) = ReceiptReview(image, ocr, currency, detected, lines, total, totalBox, skipped, replacesItems)
-
     val items: List<ReviewLine> get() = lines.filterNot { it.fee }
 
     val unassigned: Int get() = items.count { it.people.isEmpty() }
 
-    val ready: Boolean get() = if (items.isEmpty()) Money.parse(total, currency) != null else unassigned == 0
+    val ready: Boolean
+        get() =
+            lines.all { Money.parse(it.amount, currency) != null } &&
+                if (items.isEmpty()) Money.parse(total, currency) != null else unassigned == 0
 }
+
+private fun ReceiptItem.toLine(fee: Boolean) = ReviewLine(newId(), label, price.toDecimalString(), fee, box = box)
 
 fun receiptReview(
     image: ByteArray,
     ocr: List<OcrLine>,
     currency: Currency,
     detected: Currency?,
-    replacesItems: Boolean,
 ): ReceiptReview {
     val parsed = parseReceipt(ocr, currency)
     return ReceiptReview(
@@ -61,49 +57,45 @@ fun receiptReview(
         ocr,
         currency,
         detected,
-        parsed.items.map { ReviewLine(newId(), it.label, it.price.toDecimalString(), fee = false, box = it.box) } +
-            parsed.fees.map { ReviewLine(newId(), it.label, it.price.toDecimalString(), fee = true, box = it.box) },
+        parsed.items.map { it.toLine(fee = false) } + parsed.fees.map { it.toLine(fee = true) },
         parsed.total?.toDecimalString().orEmpty(),
         parsed.totalBox,
-        parsed.skipped.map { ReviewLine(newId(), it.label, it.price.toDecimalString(), fee = false, box = it.box) },
-        replacesItems,
+        parsed.skipped.map { it.toLine(fee = false) },
     )
 }
 
-/** Reads the amounts again in [currency], keeping the lines the user added, removed, renamed or assigned. */
+/**
+ * Switches to [currency]. Amounts keep their meaning when the number of decimals stays the same. Otherwise they are
+ * read again, keeping each line's name and people and the lines the user removed or the new reading misses.
+ */
 fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
-    val parsed = receiptReview(image, ocr, this.currency, detected, replacesItems).lines.map { it.box }.toSet()
+    if (currency.decimalDigits == this.currency.decimalDigits) return copy(currency = currency)
+    val read = receiptReview(image, ocr, currency, detected)
     val mine = lines.filter { it.box != null }.associateBy { it.box }
-    var read = receiptReview(image, ocr, currency, detected, replacesItems)
-    read.lines.filter { it.box in parsed && it.box !in mine }.forEach { read = read.withoutLine(it.id) }
-    read.skipped.filter { it.box in mine && it.box !in parsed }.forEach { read = read.withSkippedAdded(it.id, null) }
-    read = read.copy(lines = read.lines.map { line -> mine[line.box]?.let { line.copy(label = it.label, people = it.people) } ?: line })
-    return lines.filter { it.box == null }.fold(read) { review, line -> review.withLineAdded(line) }
+    val removed = skipped.mapNotNull { it.box }.toSet()
+    val found =
+        read.lines
+            .filter { it.box !in removed }
+            .map { line -> mine[line.box]?.let { line.copy(id = it.id, label = it.label, people = it.people) } ?: line }
+    val kept = lines.filter { line -> line.box == null || found.none { it.box == line.box } }
+    val (fees, items) = (found + kept).partition { it.fee }
+    val shown = (found + kept).mapNotNull { it.box }.toSet()
+    return read.copy(
+        lines = items.sortedBy { it.box?.top ?: Float.MAX_VALUE } + fees,
+        total = read.total.ifBlank { total },
+        skipped = (read.skipped + skipped).filter { it.box !in shown }.distinctBy { it.box },
+    )
 }
 
 /** The receipt as applied, reopened with the itemized lines as the form has them now. */
 fun ReceiptReview.reopened(
     items: List<ItemInput>,
     currency: Currency,
-    total: String,
 ): ReceiptReview {
-    val boxes = lines.associate { it.id to it.box }
     val current =
-        items.map { item ->
-            ReviewLine(
-                item.id,
-                item.label,
-                item.amount,
-                item.proportional,
-                if (item.proportional) emptySet() else item.participants,
-                boxes[item.id],
-            )
-        }
-    val dropped =
-        lines.filter { line ->
-            line.box != null && items.none { it.id == line.id }
-        }.map { it.copy(people = emptySet(), fee = false) }
-    return copy(currency = currency, lines = current, total = total, skipped = skipped + dropped, replacesItems = false)
+        items.map { ReviewLine(it.id, it.label, it.amount, it.proportional, if (it.proportional) emptySet() else it.participants, it.box) }
+    val dropped = lines.filter { line -> items.none { it.id == line.id } }.map { it.id }
+    return dropped.fold(this) { review, id -> review.withoutLine(id) }.copy(currency = currency, lines = current)
 }
 
 /** The total minus the lines, or null while an amount doesn't parse. */
@@ -149,5 +141,20 @@ fun ReceiptReview.withPersonToggled(
     member: MemberId,
 ): ReceiptReview = withLine(id) { if (member in it.people) it.copy(people = it.people - member) else it.copy(people = it.people + member) }
 
-fun ReceiptReview.withEveryone(members: Collection<MemberId>): ReceiptReview =
-    copy(lines = lines.map { if (it.fee) it else it.copy(people = members.toSet()) })
+/** Gives [members] every item, or only the items nobody has yet when [onlyUnassigned]. */
+fun ReceiptReview.withEveryone(
+    members: Collection<MemberId>,
+    onlyUnassigned: Boolean,
+): ReceiptReview =
+    copy(
+        lines =
+            lines.map {
+                if (it.fee ||
+                    (onlyUnassigned && it.people.isNotEmpty())
+                ) {
+                    it
+                } else {
+                    it.copy(people = members.toSet())
+                }
+            },
+    )
