@@ -70,11 +70,40 @@ fun receiptReview(
     )
 }
 
-/** Reads the receipt again in [currency], keeping who had each line when the same lines come out. */
+/** Reads the amounts again in [currency], keeping the lines the user added, removed, renamed or assigned. */
 fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
-    val read = receiptReview(image, ocr, currency, detected, replacesItems)
-    if (read.lines.size != lines.size) return read
-    return read.copy(lines = read.lines.zip(lines) { new, old -> new.copy(people = old.people) })
+    val parsed = receiptReview(image, ocr, this.currency, detected, replacesItems).lines.map { it.box }.toSet()
+    val mine = lines.filter { it.box != null }.associateBy { it.box }
+    var read = receiptReview(image, ocr, currency, detected, replacesItems)
+    read.lines.filter { it.box in parsed && it.box !in mine }.forEach { read = read.withoutLine(it.id) }
+    read.skipped.filter { it.box in mine && it.box !in parsed }.forEach { read = read.withSkippedAdded(it.id, null) }
+    read = read.copy(lines = read.lines.map { line -> mine[line.box]?.let { line.copy(label = it.label, people = it.people) } ?: line })
+    return lines.filter { it.box == null }.fold(read) { review, line -> review.withLineAdded(line) }
+}
+
+/** The receipt as applied, reopened with the itemized lines as the form has them now. */
+fun ReceiptReview.reopened(
+    items: List<ItemInput>,
+    currency: Currency,
+    total: String,
+): ReceiptReview {
+    val boxes = lines.associate { it.id to it.box }
+    val current =
+        items.map { item ->
+            ReviewLine(
+                item.id,
+                item.label,
+                item.amount,
+                item.proportional,
+                if (item.proportional) emptySet() else item.participants,
+                boxes[item.id],
+            )
+        }
+    val dropped =
+        lines.filter { line ->
+            line.box != null && items.none { it.id == line.id }
+        }.map { it.copy(people = emptySet(), fee = false) }
+    return copy(currency = currency, lines = current, total = total, skipped = skipped + dropped, replacesItems = false)
 }
 
 /** The total minus the lines, or null while an amount doesn't parse. */
@@ -94,6 +123,12 @@ fun ReceiptReview.withoutLine(id: String): ReceiptReview {
     val line = lines.firstOrNull { it.id == id } ?: return this
     val back = if (line.box != null) skipped + line.copy(people = emptySet(), fee = false) else skipped
     return copy(lines = lines - line, skipped = back)
+}
+
+/** Adds [line] as the last item, before the fees. */
+fun ReceiptReview.withLineAdded(line: ReviewLine): ReceiptReview {
+    val (fees, items) = lines.partition { it.fee }
+    return copy(lines = items + line + fees)
 }
 
 /** Adds the skipped line [id] as an item, in its place on the receipt, had by [person] if one is given. */

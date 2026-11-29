@@ -355,19 +355,7 @@ class EntryEditorViewModel(
     fun reopenReview() =
         _state.update { s ->
             val applied = s.appliedReview ?: return@update s
-            val lines =
-                s.form.items.map { item ->
-                    val box = applied.lines.firstOrNull { it.id == item.id }?.box
-                    ReviewLine(
-                        item.id,
-                        item.label,
-                        item.amount,
-                        item.proportional,
-                        if (item.proportional) emptySet() else item.participants,
-                        box,
-                    )
-                }
-            s.copy(review = applied.copy(currency = s.form.currency, lines = lines, total = s.form.amount, replacesItems = false))
+            s.copy(review = applied.reopened(s.form.items, s.form.currency, s.form.amount))
         }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }

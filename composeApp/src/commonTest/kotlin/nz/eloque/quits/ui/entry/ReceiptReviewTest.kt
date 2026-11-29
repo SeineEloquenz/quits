@@ -54,4 +54,36 @@ class ReceiptReviewTest {
         assertEquals(review.lines, removed.lines)
         assertTrue(removed.skipped.any { it.id == cream.id && it.people.isEmpty() })
     }
+
+    @Test
+    fun another_currency_keeps_what_the_user_changed() {
+        val review = review()
+        val cream = review.skipped.first { it.label == "Sahne" }
+        val cake = review.lines.first { it.label == "Kuchen" }
+        val changed =
+            review
+                .withSkippedAdded(cream.id, a)
+                .withoutLine(cake.id)
+                .withLine(review.lines.first().id) { it.copy(label = "Cappuccino", people = setOf(b)) }
+                .withLineAdded(ReviewLine("tip", "Tip", "1,00", fee = false, people = setOf(a)))
+        val dollars = changed.inCurrency(Currency.of("USD"))
+        assertEquals(listOf("Cappuccino", "Sahne", "Tip"), dollars.lines.map { it.label })
+        assertEquals(listOf(setOf(b), setOf(a), setOf(a)), dollars.lines.map { it.people })
+        assertTrue(dollars.skipped.any { it.label == "Kuchen" })
+    }
+
+    @Test
+    fun reopening_keeps_boxes_and_returns_dropped_lines_to_the_photo() {
+        val review = review()
+        val cream = review.skipped.first { it.label == "Sahne" }
+        val applied = review.withSkippedAdded(cream.id, a).withEveryone(listOf(a, b))
+        val form =
+            EntryFormState(members = listOf(MemberInput(a, "A"), MemberInput(b, "B")), currency = Currency.of("EUR"))
+                .withReceiptLines(applied.lines)
+        val reopened = applied.reopened(form.items, form.currency, form.amount)
+        assertEquals(listOf("Kaffee", "Kuchen"), reopened.lines.map { it.label })
+        assertTrue(reopened.lines.all { it.box != null && it.people == setOf(a, b) })
+        assertTrue(reopened.skipped.any { it.id == cream.id })
+        assertEquals("7.50", reopened.total)
+    }
 }
