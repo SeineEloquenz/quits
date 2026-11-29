@@ -10,7 +10,6 @@
     <string name="action_add">Hinzufügen</string>
     <string name="action_ok">OK</string>
     <string name="action_cancel">Abbrechen</string>
-    <string name="action_reset">Zurücksetzen</string>
     <string name="action_record">Verbuchen</string>
     <string name="action_dismiss">Schließen</string>
     <string name="action_delete">Löschen</string>
@@ -20,11 +19,9 @@
     <!-- Content descriptions -->
     <string name="cd_settings">Einstellungen</string>
     <string name="cd_back">Zurück</string>
-    <string name="cd_sync">Synchronisieren</string>
     <string name="cd_invite_qr">Einladungs-QR-Code</string>
     <string name="cd_rename">%1$s umbenennen</string>
     <string name="cd_remove">%1$s entfernen</string>
-    <string name="cd_delete">%1$s löschen</string>
     <string name="cd_menu">Gruppenmenü öffnen</string>
     <string name="cd_more">Weitere Optionen</string>
     <string name="cd_open_menu">Aktionen öffnen</string>
@@ -38,10 +35,7 @@
     <!-- Groups list -->
     <string name="groups_new_group">Neue Gruppe</string>
     <string name="groups_base_currency">Basiswährung</string>
-    <string name="groups_join_group">Gruppe beitreten</string>
-    <string name="groups_heading">Gruppen</string>
     <string name="groups_join_not_found">Keine Gruppe für Code "%1$s" gefunden</string>
-    <string name="groups_member_count">%1$d Mitglieder · %2$s</string>
     <string name="cd_add_group">Gruppe hinzufügen</string>
 
     <!-- Add group screen -->
@@ -97,9 +91,6 @@
     <string name="settle_up_record_title">Zahlung erfassen</string>
     <string name="settle_up_all_settled">Alles ausgeglichen</string>
     <string name="detail_transfer_row">%1$s → %2$s</string>
-    <string name="settle_up_confirm_title">Zahlung erfassen?</string>
-    <string name="settle_up_confirm_body">Erfassen, dass %1$s %2$s %3$s gezahlt hat?</string>
-    <string name="detail_members">Mitglieder</string>
     <string name="detail_add_member">Mitglied hinzufügen</string>
     <string name="detail_expenses">Aktivität</string>
     <string name="detail_expenses_empty">Noch nichts vorhanden.</string>
@@ -226,11 +217,8 @@
     <string name="editor_item_shared_by">Geteilt von</string>
     <string name="editor_item_select_all">Alle auswählen</string>
     <string name="editor_item_deselect_all">Alle abwählen</string>
-    <string name="editor_placeholder_shares">Anteile</string>
-    <string name="editor_shares_suffix">×</string>
     <string name="editor_shares_decrease">Anteile verringern</string>
     <string name="editor_shares_increase">Anteile erhöhen</string>
-    <string name="editor_placeholder_percent">%</string>
     <string name="editor_placeholder_amount">Betrag</string>
     <string name="editor_save_changes">Änderungen speichern</string>
     <string name="editor_save_expense">Ausgabe speichern</string>
@@ -249,7 +237,6 @@
 
     <!-- Settings -->
     <string name="settings_title">Einstellungen</string>
-    <string name="settings_sync">Synchronisierung</string>
     <string name="relay_info_entry">Sync-Server</string>
     <string name="relay_info_entry_desc">Limits und Regeln des Servers, mit dem diese App synchronisiert.</string>
     <string name="relay_info_title">Sync-Server</string>
@@ -277,7 +264,6 @@
     <string name="settings_advanced_desc">Relay- und Sync-Konfiguration. Die Voreinstellungen funktionieren sofort — ändere sie nur, um dein eigenes Relay zu nutzen.</string>
     <string name="settings_relay_url">Relay-URL</string>
     <string name="settings_instance_secret">Relay-Passwort (optional)</string>
-    <string name="settings_saved">Gespeichert</string>
 
     <!-- About -->
     <string name="about_title">Über</string>
@@ -288,6 +274,7 @@
     <string name="about_libraries">Bibliotheken</string>
 
     <!-- Currency picker -->
+    <string name="search_member">Mitglieder suchen</string>
     <string name="search_currency">Währung suchen</string>
 
     <!-- Errors / notices -->

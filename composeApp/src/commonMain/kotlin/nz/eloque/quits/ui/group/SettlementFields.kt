@@ -16,6 +16,7 @@ import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.editor_label_amount
 import nz.eloque.quits.resources.editor_label_note
 import nz.eloque.quits.resources.error_invalid_total
+import nz.eloque.quits.resources.search_member
 import nz.eloque.quits.resources.settle_up_from
 import nz.eloque.quits.resources.settle_up_to
 import nz.eloque.quits.ui.components.DateTimeRows
@@ -55,6 +56,7 @@ fun SettlementFields(
                 search = { query -> members.filter { it.name.contains(query, ignoreCase = true) } },
                 itemKey = { it.id.value },
                 itemLabel = { it.name },
+                searchLabel = stringResource(Res.string.search_member),
             )
             ListRowDivider()
             SearchablePickerRow(
@@ -66,6 +68,7 @@ fun SettlementFields(
                 search = { query -> members.filter { it.name.contains(query, ignoreCase = true) } },
                 itemKey = { it.id.value },
                 itemLabel = { it.name },
+                searchLabel = stringResource(Res.string.search_member),
             )
             ListRowDivider()
             val amountValid = isValidAmountInput(amount, currency)
