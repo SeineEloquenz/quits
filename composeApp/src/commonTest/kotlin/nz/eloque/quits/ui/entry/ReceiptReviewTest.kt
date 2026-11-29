@@ -2,6 +2,7 @@ package nz.eloque.quits.ui.entry
 
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
+import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +18,18 @@ class ReceiptReviewTest {
         label: String,
         amount: String,
         row: Int,
-    ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
+    ) = listOf(
+        OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
+        OcrLine(
+            amount,
+            ImageBox(
+                250f,
+                row * 30f,
+                400f,
+                row * 30f + 20f,
+            ),
+        ),
+    )
 
     private val ocr =
         row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Kuchen", "4,10", 2) + row("Summe", "7,50", 3) + row("Karte", "7,50", 4)
@@ -104,5 +116,16 @@ class ReceiptReviewTest {
         assertTrue(reopened.skipped.any { it.id == cream.id })
         assertEquals("7.50", reopened.total)
         assertFalse(reopened.difference()!!.isZero)
+    }
+
+    @Test
+    fun a_tap_adds_a_skipped_line_assigns_the_picked_person_or_opens_the_line() {
+        val review = review()
+        val coffee = review.lines[0].id
+        val cream = review.skipped.first { it.label == "Sahne" }.id
+        assertEquals(setOf(a), review.tapped(coffee, a)?.lines?.get(0)?.people)
+        assertEquals(null, review.tapped(coffee, null))
+        assertEquals(setOf(b), review.tapped(cream, b)?.lines?.first { it.id == cream }?.people)
+        assertTrue(review.tapped(cream, null)!!.lines.any { it.id == cream })
     }
 }

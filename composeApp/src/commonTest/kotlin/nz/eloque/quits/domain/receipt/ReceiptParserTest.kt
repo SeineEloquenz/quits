@@ -34,7 +34,7 @@ class ReceiptParserTest {
             text: String,
             row: Int,
             right: Float = 400f,
-        ) = OcrLine(text, right - 10f * text.length, row * 30f, right, row * 30f + 20f)
+        ) = OcrLine(text, ImageBox(right - 10f * text.length, row * 30f, right, row * 30f + 20f))
         val lines =
             listOf(
                 line("Kaffee", 0, 100f),
@@ -59,7 +59,18 @@ class ReceiptParserTest {
             label: String,
             amount: String,
             row: Int,
-        ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
+        ) = listOf(
+            OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
+            OcrLine(
+                amount,
+                ImageBox(
+                    250f,
+                    row * 30f,
+                    400f,
+                    row * 30f + 20f,
+                ),
+            ),
+        )
         val lines =
             row("Pierogi", "1x26,0026,00", 0) + row("2[REG]Lemoniada", "2x4,909,80B", 1) + row("1[REG]BLACK SAKURA", "4,00", 2) +
                 row("Suma", "39,80", 3) + row("Karta", "39,80", 4)
@@ -77,7 +88,18 @@ class ReceiptParserTest {
             label: String,
             amount: String,
             row: Int,
-        ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
+        ) = listOf(
+            OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
+            OcrLine(
+                amount,
+                ImageBox(
+                    250f,
+                    row * 30f,
+                    400f,
+                    row * 30f + 20f,
+                ),
+            ),
+        )
         val lines = row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Summe", "3,40", 2) + row("Karte", "3,40", 3)
         val parsed = parseReceipt(lines, eur)
         assertEquals(listOf("Kaffee"), parsed.items.map { it.label })
@@ -88,7 +110,7 @@ class ReceiptParserTest {
     @Test
     fun reads_nothing_without_a_positive_amount() {
         assertEquals(ParsedReceipt(emptyList(), emptyList(), null), parseReceipt(emptyList(), eur))
-        val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", 0f, 0f, 200f, 20f)), eur)
+        val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", ImageBox(0f, 0f, 200f, 20f))), eur)
         assertEquals(null, refund.total)
         assertEquals(emptyList(), refund.items)
     }

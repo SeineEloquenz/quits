@@ -9,13 +9,7 @@ class ReceiptCurrencyTest {
     private fun detect(vararg texts: String) =
         detectCurrency(
             texts.mapIndexed { row, text ->
-                OcrLine(
-                    text,
-                    0f,
-                    row * 30f,
-                    400f,
-                    row * 30f + 20f,
-                )
+                OcrLine(text, ImageBox(0f, row * 30f, 400f, row * 30f + 20f))
             },
         )
 

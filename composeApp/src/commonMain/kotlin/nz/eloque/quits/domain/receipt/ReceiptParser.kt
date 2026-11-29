@@ -5,21 +5,18 @@ import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.pow10
 import kotlin.math.abs
 
-/** One recognized text line with its axis-aligned bounding box in image pixels. */
-data class OcrLine(
-    val text: String,
-    val left: Float,
-    val top: Float,
-    val right: Float,
-    val bottom: Float,
-)
-
 /** A rectangle in image pixels. */
 data class ImageBox(
     val left: Float,
     val top: Float,
     val right: Float,
     val bottom: Float,
+)
+
+/** One recognized text line with its axis-aligned bounding [box]. */
+data class OcrLine(
+    val text: String,
+    val box: ImageBox,
 )
 
 data class ReceiptItem(
@@ -68,10 +65,10 @@ private class Token(
 private class Row(
     val cells: List<OcrLine>,
 ) {
-    val top = cells.minOf { it.top }
-    val bottom = cells.maxOf { it.bottom }
+    val box = ImageBox(cells.minOf { it.box.left }, cells.minOf { it.box.top }, cells.maxOf { it.box.right }, cells.maxOf { it.box.bottom })
+    val top = box.top
+    val bottom = box.bottom
     val tokens: List<Token> = cells.flatMap { tokenize(it) }
-    val box get() = ImageBox(cells.minOf { it.left }, top, cells.maxOf { it.right }, bottom)
     var amounts: List<PricedToken> = emptyList()
 }
 
@@ -100,13 +97,13 @@ private fun tokenize(line: OcrLine): List<Token> {
         }
     }
     val total = line.text.length.coerceAtLeast(1)
-    val width = line.right - line.left
+    val width = line.box.right - line.box.left
     var cursor = 0
     return merged.map { text ->
         val start = line.text.indexOf(text.first(), cursor).coerceAtLeast(cursor)
         val end = (start + text.length).coerceAtMost(total)
         cursor = end
-        Token(text, line.left + width * start / total, line.left + width * end / total)
+        Token(text, line.box.left + width * start / total, line.box.left + width * end / total)
     }
 }
 
@@ -216,14 +213,14 @@ private val FUSED_QUANTITY = Regex("^(\\d{1,2})[xX×*](\\d.*)$")
 /** Groups lines whose vertical extents mostly overlap, ordered top to bottom and left to right. */
 private fun groupRows(lines: List<OcrLine>): List<Row> {
     val rows = mutableListOf<MutableList<OcrLine>>()
-    for (line in lines.sortedBy { (it.top + it.bottom) / 2 }) {
+    for (line in lines.sortedBy { (it.box.top + it.box.bottom) / 2 }) {
         val row = rows.lastOrNull()
         val anchor = row?.first()
-        val overlap = anchor?.let { minOf(it.bottom, line.bottom) - maxOf(it.top, line.top) } ?: 0f
-        val smaller = anchor?.let { minOf(it.bottom - it.top, line.bottom - line.top) } ?: 0f
+        val overlap = anchor?.let { minOf(it.box.bottom, line.box.bottom) - maxOf(it.box.top, line.box.top) } ?: 0f
+        val smaller = anchor?.let { minOf(it.box.bottom - it.box.top, line.box.bottom - line.box.top) } ?: 0f
         if (row != null && overlap > 0.5f * smaller) row += line else rows += mutableListOf(line)
     }
-    return rows.map { cells -> Row(cells.sortedBy { it.left }) }
+    return rows.map { cells -> Row(cells.sortedBy { it.box.left }) }
 }
 
 private fun Row.center() = (top + bottom) / 2
@@ -435,8 +432,10 @@ private fun fallbackReading(layout: Layout): Reading {
 
 private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
     val currency = priced.first().amount.money.currency
-    val items = items.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
-    val fees = fees.map { i -> ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box) }
+
+    fun item(i: Int) = ReceiptItem(labelOf(i, rows), Money(value(i), currency), priced[i].row.box)
+    val items = items.map(::item)
+    val fees = fees.map(::item)
     val totalBox = total?.takeIf { computedTotal == null }?.let { priced[it].row.box }
     val used = (this.items + this.fees + listOfNotNull(total)).map { priced[it].row }.toSet()
     val skipped =

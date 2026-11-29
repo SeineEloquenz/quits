@@ -141,6 +141,17 @@ fun ReceiptReview.withPersonToggled(
     member: MemberId,
 ): ReceiptReview = withLine(id) { if (member in it.people) it.copy(people = it.people - member) else it.copy(people = it.people + member) }
 
+/** What tapping line [id] does with [person] picked, or null when the tap only opens the line for editing. */
+fun ReceiptReview.tapped(
+    id: String,
+    person: MemberId?,
+): ReceiptReview? =
+    when {
+        skipped.any { it.id == id } -> withSkippedAdded(id, person)
+        person != null && items.any { it.id == id } -> withPersonToggled(id, person)
+        else -> null
+    }
+
 /** Gives [members] every item, or only the items nobody has yet when [onlyUnassigned]. */
 fun ReceiptReview.withEveryone(
     members: Collection<MemberId>,

@@ -2,6 +2,7 @@ package nz.eloque.quits.data.ocr
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.ReceiptOcr
 import nz.eloque.quits.ui.components.RECEIPT_MAX_PIXELS
@@ -30,7 +31,7 @@ class PaddleOcr(
                     }
                 }
             val back = 1 / scale.coerceAtMost(1f)
-            lines.map { it.copy(left = it.left * back, top = it.top * back, right = it.right * back, bottom = it.bottom * back) }
+            lines.map { it.copy(box = with(it.box) { ImageBox(left * back, top * back, right * back, bottom * back) }) }
         }
 
     private suspend fun read(
@@ -64,7 +65,7 @@ class PaddleOcr(
         }
         return boxes.indices.filter { results[it].second >= MIN_RECOGNITION_SCORE }.map { i ->
             val box = boxes[i]
-            OcrLine(results[i].first, box.minOf { it.x }, box.minOf { it.y }, box.maxOf { it.x }, box.maxOf { it.y })
+            OcrLine(results[i].first, ImageBox(box.minOf { it.x }, box.minOf { it.y }, box.maxOf { it.x }, box.maxOf { it.y }))
         }
     }
 

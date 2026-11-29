@@ -34,7 +34,7 @@ internal fun loadFixtures(dir: File): List<ReceiptFixture> =
             o["total"]!!.jsonPrimitive.longOrNull,
             (Json.parseToJsonElement(File(dir, "ocr/$name.json").readText()) as JsonArray).map { e ->
                 val b = e.jsonObject["b"]!!.jsonArray.map { it.jsonPrimitive.float }
-                OcrLine(e.jsonObject["t"]!!.jsonPrimitive.content, b[0], b[1], b[2], b[3])
+                OcrLine(e.jsonObject["t"]!!.jsonPrimitive.content, ImageBox(b[0], b[1], b[2], b[3]))
             },
         )
     }
