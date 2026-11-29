@@ -169,6 +169,19 @@ class EntryFormStateTest {
     }
 
     @Test
+    fun receipt_lines_replace_a_half_typed_line_and_keep_their_place_on_the_photo() {
+        val box = nz.eloque.quits.domain.receipt.ImageBox(1f, 2f, 3f, 4f)
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .copy(draftLabel = "Wine", draftAmount = "500")
+                .withReceiptLines(listOf(ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a), box = box)))
+        assertEquals("", state.draftLabel)
+        assertEquals(box, state.items.single().box)
+        assertEquals("900", state.withDraftSubmitted().amount)
+    }
+
+    @Test
     fun receipt_total_leaves_an_itemized_split() {
         val state = form().withSplitKind(SplitKind.ITEMIZED).withReceiptTotal("1200")
         assertEquals(SplitKind.EQUAL, state.splitKind)

@@ -75,6 +75,10 @@ data class EntryEditorUiState(
     val scanning: Boolean = false,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
+    /** Whether applying [review] replaces itemized lines that didn't come from it. */
+    val reviewReplacesItems: Boolean = false,
+    /** Whether [review] was opened again from lines already applied. */
+    val reviewReopened: Boolean = false,
     /** The receipt the itemized lines came from, for checking them against it again. */
     val appliedReview: ReceiptReview? = null,
     /** The currencies of the group's latest entries, newest first. */
@@ -329,8 +333,12 @@ class EntryEditorViewModel(
             } else {
                 val detected = detectCurrency(lines)
                 _state.update {
-                    val replaces = it.form.splitKind == SplitKind.ITEMIZED && it.form.items.isNotEmpty()
-                    it.copy(scanning = false, review = receiptReview(image, lines, detected ?: it.form.currency, detected, replaces))
+                    it.copy(
+                        scanning = false,
+                        review = receiptReview(image, lines, detected ?: it.form.currency, detected),
+                        reviewReplacesItems = it.form.splitKind == SplitKind.ITEMIZED && it.form.items.isNotEmpty(),
+                        reviewReopened = false,
+                    )
                 }
             }
         }
@@ -355,7 +363,7 @@ class EntryEditorViewModel(
     fun reopenReview() =
         _state.update { s ->
             val applied = s.appliedReview ?: return@update s
-            s.copy(review = applied.reopened(s.form.items, s.form.currency, s.form.amount))
+            s.copy(review = applied.reopened(s.form.items, s.form.currency), reviewReplacesItems = false, reviewReopened = true)
         }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }

@@ -354,7 +354,6 @@
     <string name="scan_reading">Beleg wird gelesen…</string>
     <string name="scan_failed">Der Beleg konnte nicht gelesen werden.</string>
     <string name="review_title">Beleg</string>
-    <string name="review_fees_hint">Anteilig nach dem, was jede Person hatte</string>
     <string name="review_total">Gesamt</string>
     <string name="review_matches">Die Positionen ergeben die Summe.</string>
     <string name="review_off_by">Die Positionen weichen um %1$s ab. Vergleiche die Beträge mit dem Foto.</string>
@@ -369,15 +368,24 @@
     <string name="review_unassigned">Noch %1$d zuzuordnen</string>
     <string name="review_all_assigned">Jede Position ist zugeordnet</string>
     <string name="review_done">Fertig</string>
-    <string name="review_currency_detected">Dieser Beleg ist in %1$s. Die Ausgabe war in %2$s.</string>
+    <string name="review_currency_detected">Beträge als %1$s gelesen. Fertig stellt die Ausgabe von %2$s um.</string>
     <string name="review_resize">Liste vergrößern oder verkleinern</string>
     <string name="editor_edit_receipt">Am Beleg bearbeiten</string>
     <string name="review_hint_person">Tippe auf alles, was %1$s hatte, in der Liste oder auf dem Foto.</string>
-    <string name="review_had_by">Hatten</string>
     <string name="review_currency_from_receipt">Vom Beleg gelesen</string>
     <string name="review_currency_expense">Währung dieser Ausgabe</string>
     <string name="review_currency_recent">Zuletzt in dieser Gruppe verwendet</string>
     <string name="review_currency_other">Andere Währung…</string>
-    <string name="editor_receipt_shares">Bezahlt für, laut Beleg</string>
+    <string name="editor_receipt_shares">Pro Person laut Beleg</string>
+    <string name="review_everyone_rest">Alle teilen den Rest</string>
+    <string name="review_everyone_all">Alle teilen alles</string>
+    <string name="review_skipped">Auch auf dem Beleg (%1$d)</string>
+    <string name="review_tap_to_add">Zum Hinzufügen tippen</string>
+    <string name="review_mismatch_title">Positionen ergeben nicht die Summe</string>
+    <string name="review_mismatch_message">Die Positionen ergeben %1$s, der Beleg sagt %2$s. Die Ausgabe wird %1$s.</string>
+    <string name="review_use_lines">Positionen verwenden</string>
+    <string name="review_keep_currency">%1$s behalten</string>
+    <string name="review_discard_changes_title">Änderungen verwerfen?</string>
+    <string name="review_total_only">Fertig übernimmt nur die Summe</string>
     <string name="review_discard">Verwerfen</string>
 </resources>

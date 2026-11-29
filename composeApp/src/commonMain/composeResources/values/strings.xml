@@ -356,7 +356,6 @@
     <string name="scan_reading">Reading receipt…</string>
     <string name="scan_failed">Could not read the receipt.</string>
     <string name="review_title">Receipt</string>
-    <string name="review_fees_hint">Shared in proportion to what everyone had</string>
     <string name="review_total">Total</string>
     <string name="review_matches">The lines add up to the total.</string>
     <string name="review_off_by">The lines are off by %1$s. Compare the amounts with the photo.</string>
@@ -371,15 +370,24 @@
     <string name="review_unassigned">%1$d left to assign</string>
     <string name="review_all_assigned">Every item has someone</string>
     <string name="review_done">Done</string>
-    <string name="review_currency_detected">This receipt is in %1$s. The expense was in %2$s.</string>
+    <string name="review_currency_detected">Amounts read as %1$s. Done changes the expense from %2$s.</string>
     <string name="review_resize">Resize the list</string>
     <string name="editor_edit_receipt">Edit on receipt</string>
     <string name="review_hint_person">Tap everything %1$s had, in the list or on the photo.</string>
-    <string name="review_had_by">Had by</string>
     <string name="review_currency_from_receipt">Read from the receipt</string>
     <string name="review_currency_expense">This expense's currency</string>
     <string name="review_currency_recent">Used recently in this group</string>
     <string name="review_currency_other">Other currency…</string>
-    <string name="editor_receipt_shares">Paid for, from the receipt</string>
+    <string name="editor_receipt_shares">Per person, from the receipt</string>
+    <string name="review_everyone_rest">Everyone shares the rest</string>
+    <string name="review_everyone_all">Everyone shares everything</string>
+    <string name="review_skipped">Also on the receipt (%1$d)</string>
+    <string name="review_tap_to_add">Tap to add</string>
+    <string name="review_mismatch_title">Lines don't match the total</string>
+    <string name="review_mismatch_message">The lines add up to %1$s, but the receipt says %2$s. The expense will be %1$s.</string>
+    <string name="review_use_lines">Use the lines</string>
+    <string name="review_keep_currency">Keep %1$s</string>
+    <string name="review_discard_changes_title">Discard changes?</string>
+    <string name="review_total_only">Done uses only the total</string>
     <string name="review_discard">Discard</string>
 </resources>
