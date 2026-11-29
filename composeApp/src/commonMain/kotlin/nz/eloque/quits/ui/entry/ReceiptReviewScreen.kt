@@ -200,20 +200,14 @@ fun ReceiptReviewScreen(
         selected = id
         scrollRequest++
     }
-    val tap = { id: String, fromPhoto: Boolean ->
-        if (fromPhoto) jumpTo(id) else selected = id
+    val tap = { id: String ->
+        jumpTo(id)
         val who = person
-        when {
-            review.tapped(id, who) == null -> editing = if (editing == id) null else id
-            review.skipped.any { it.id == id } -> {
-                onChange { it.tapped(id, who) ?: it }
-                editing = id
-            }
-            else -> onChange { it.tapped(id, who) ?: it }
-        }
+        if (review.tapped(id, who) == null) editing = if (editing == id) null else id else onChange { it.tapped(id, who) ?: it }
+        if (review.skipped.any { it.id == id }) editing = id
     }
     val apply = { if (replacesItems) confirmReplace = true else onDone() }
-    val mismatch = review.difference()?.takeIf { !it.isZero && review.items.isNotEmpty() }
+    val mismatch = review.difference()?.takeIf { !it.isZero && review.itemized }
     val suggestions =
         buildList {
             review.detected?.let { add(it to Res.string.review_currency_from_receipt) }
@@ -313,7 +307,7 @@ fun ReceiptReviewScreen(
                             person = null
                             onChange { it.withEveryone(members.map { m -> m.id }, onlyUnassigned) }
                         },
-                        onTap = { tap(it, false) },
+                        onTap = tap,
                         onAdd = {
                             val id = newId()
                             onChange { it.withLineAdded(ReviewLine(id, "", "", fee = false, people = setOfNotNull(person))) }
@@ -327,7 +321,7 @@ fun ReceiptReviewScreen(
                 }
                 if (wide) {
                     Row(Modifier.fillMaxSize()) {
-                        ReceiptPhoto(bitmap, review, selected, { tap(it, true) }, 0.dp, Modifier.weight(0.45f).fillMaxHeight())
+                        ReceiptPhoto(bitmap, review, selected, tap, 0.dp, Modifier.weight(0.45f).fillMaxHeight())
                         panel(Modifier.weight(0.55f).fillMaxHeight(), null)
                     }
                 } else {
@@ -338,7 +332,7 @@ fun ReceiptReviewScreen(
                         rememberDraggableState { delta ->
                             panelHeight = (panelHeight - with(density) { delta.toDp() }).coerceIn(heights[0], heights[2])
                         }
-                    ReceiptPhoto(bitmap, review, selected, { tap(it, true) }, panelHeight, Modifier.fillMaxSize())
+                    ReceiptPhoto(bitmap, review, selected, tap, panelHeight, Modifier.fillMaxSize())
                     panel(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(panelHeight)) {
                         val resize = stringResource(Res.string.review_resize)
                         Box(
@@ -360,46 +354,19 @@ fun ReceiptReviewScreen(
             Row(Modifier.fillMaxWidth().padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 val unreadable =
                     review.unreadable.map { it.id } +
-                        listOfNotNull(TOTAL.takeIf { review.items.isEmpty() && Money.parse(review.total, review.currency) == null })
+                        listOfNotNull(TOTAL.takeIf { !review.itemized && Money.parse(review.total, review.currency) == null })
                 val unassigned = review.unassigned
-                val (status, color, target) =
+                val target = unreadable.firstOrNull() ?: unassigned.firstOrNull()?.id
+                val (status, color) =
                     when {
-                        review.lines.isEmpty() && review.total.isBlank() ->
-                            Triple(
-                                stringResource(Res.string.review_nothing),
-                                colors.error,
-                                null,
-                            )
-                        unreadable.isNotEmpty() ->
-                            Triple(
-                                stringResource(Res.string.review_check_amounts, unreadable.size),
-                                colors.error,
-                                unreadable.first(),
-                            )
-                        review.items.isEmpty() -> Triple(stringResource(Res.string.review_total_only), colors.onSurfaceVariant, null)
-                        unassigned.isNotEmpty() ->
-                            Triple(
-                                stringResource(Res.string.review_unassigned, unassigned.size),
-                                colors.tertiary,
-                                unassigned.first().id,
-                            )
-                        else -> Triple(stringResource(Res.string.review_all_assigned), colors.primary, null)
+                        review.lines.isEmpty() && review.total.isBlank() -> stringResource(Res.string.review_nothing) to colors.error
+                        unreadable.isNotEmpty() -> stringResource(Res.string.review_check_amounts, unreadable.size) to colors.error
+                        !review.itemized -> stringResource(Res.string.review_total_only) to colors.onSurfaceVariant
+                        unassigned.isNotEmpty() -> stringResource(Res.string.review_unassigned, unassigned.size) to colors.tertiary
+                        else -> stringResource(Res.string.review_all_assigned) to colors.primary
                     }
-                Text(
-                    status,
-                    color = color,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier =
-                        Modifier.weight(1f).then(
-                            if (target !=
-                                null
-                            ) {
-                                Modifier.clickable(role = Role.Button) { jumpTo(target) }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                )
+                val jump = target?.let { Modifier.clickable(role = Role.Button) { jumpTo(it) } } ?: Modifier
+                Text(status, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).then(jump))
                 Button(onClick = { if (mismatch != null) confirmMismatch = true else apply() }, enabled = review.ready) {
                     Text(stringResource(Res.string.review_done))
                 }
@@ -566,7 +533,7 @@ private fun LinesPanel(
     ) {
         Column {
             handle?.invoke() ?: Spacer(Modifier.height(8.dp))
-            if (review.items.isNotEmpty()) {
+            if (review.itemized) {
                 FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -619,12 +586,10 @@ private fun LinesPanel(
                         amount = amountText(line.amount, review.currency),
                         highlighted = line.id == selected || (person != null && person in line.people),
                         tapLabel =
-                            if (person == null || line.fee) {
-                                edit
-                            } else if (person in line.people) {
-                                remove
-                            } else {
-                                add
+                            when {
+                                person == null || line.fee -> edit
+                                person in line.people -> remove
+                                else -> add
                             },
                         onTap = { onTap(line.id) },
                     ) {
@@ -748,10 +713,7 @@ private fun LineDetails(
             line.fee -> Note(stringResource(Res.string.editor_item_proportional), MaterialTheme.colorScheme.onSurfaceVariant)
             had.isEmpty() -> Note(stringResource(Res.string.review_nobody), MaterialTheme.colorScheme.tertiary)
             members.size > 1 && had.size == members.size ->
-                Note(
-                    stringResource(Res.string.review_everyone),
-                    MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Note(stringResource(Res.string.review_everyone), MaterialTheme.colorScheme.onSurfaceVariant)
             else -> had.forEach { MemberAvatar(it.name, it.id, size = 22.dp) }
         }
     }
