@@ -66,8 +66,6 @@ private class Row(
     val cells: List<OcrLine>,
 ) {
     val box = ImageBox(cells.minOf { it.box.left }, cells.minOf { it.box.top }, cells.maxOf { it.box.right }, cells.maxOf { it.box.bottom })
-    val top = box.top
-    val bottom = box.bottom
     val tokens: List<Token> = cells.flatMap { tokenize(it) }
     var amounts: List<PricedToken> = emptyList()
 }
@@ -140,9 +138,9 @@ private class Style(
         ): Style {
             fun counts(pattern: Regex) =
                 texts.flatMap { text -> pattern.findAll(text).map { it.groupValues[1][0] } }.groupingBy { it }.eachCount()
+            // With three fraction digits, the mark before the last three digits is the decimal point, as in 1,250.500 dinar.
+            if (currency.decimalDigits == 3) return Style(counts(FRACTION_MARK).maxByOrNull { it.value }?.key, 3)
             val thousands = counts(THOUSANDS_MARK)
-            // With three fraction digits, a mark before three digits is the decimal point, as in 1.250 dinar.
-            if (currency.decimalDigits == 3) return Style(thousands.maxByOrNull { it.value }?.key, 3)
             val decimals = counts(DECIMAL_MARK)
             return Style(
                 listOf('.', ',')
@@ -157,6 +155,7 @@ private class Style(
 }
 
 private val THOUSANDS_MARK = Regex("\\d([.,])\\d{3}(?!\\d)")
+private val FRACTION_MARK = Regex("\\d([.,])\\d{3}(?![\\d.,'])")
 
 /** The amount a token denotes in [currency], ignoring currency symbols and tax class marks. */
 private fun Token.amount(
@@ -223,7 +222,7 @@ private fun groupRows(lines: List<OcrLine>): List<Row> {
     return rows.map { cells -> Row(cells.sortedBy { it.box.left }) }
 }
 
-private fun Row.center() = (top + bottom) / 2
+private fun Row.center() = (box.top + box.bottom) / 2
 
 private val Row.rightmostValue: Long get() = amounts.maxBy { it.token.right }.money.minorUnits
 
@@ -233,7 +232,7 @@ private class Layout(
     tuning: ReceiptTuning,
 ) {
     private val slope = medianSlope(rows.map { row -> row.center() to row.amounts.maxOf { it.token.right } })
-    private val tolerance = tuning.alignment * (rows.map { it.bottom - it.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
+    private val tolerance = tuning.alignment * (rows.map { it.box.bottom - it.box.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
 
     /** Slope-corrected right edges that enough amounts align to, as price columns. */
     val priceColumns: List<Float> =

@@ -217,6 +217,12 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
 fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
     (if (splitKind == SplitKind.ITEMIZED) withSplitKind(SplitKind.EQUAL) else this).withAmount(total.trim())
 
+/** Applies a checked receipt: its currency, then its lines, or only its total when it has no items. */
+fun EntryFormState.withReview(review: ReceiptReview): EntryFormState {
+    val form = withCurrency(review.currency)
+    return if (review.items.isEmpty()) form.withReceiptTotal(review.total) else form.withReceiptLines(review.lines)
+}
+
 /** Replaces the itemized lines and any half-typed one with a scanned receipt's. Fees are shared by everyone who had an item. */
 fun EntryFormState.withReceiptLines(lines: List<ReviewLine>): EntryFormState {
     val base = if (splitKind == SplitKind.ITEMIZED) this else withSplitKind(SplitKind.ITEMIZED)

@@ -84,6 +84,7 @@ import nz.eloque.quits.resources.editor_label_rate
 import nz.eloque.quits.resources.editor_over_assigned
 import nz.eloque.quits.resources.editor_placeholder_amount
 import nz.eloque.quits.resources.editor_rate_fetching
+import nz.eloque.quits.resources.editor_receipt_invalid
 import nz.eloque.quits.resources.editor_receipt_shares
 import nz.eloque.quits.resources.editor_remaining
 import nz.eloque.quits.resources.editor_remaining_done
@@ -813,7 +814,7 @@ private fun ReceiptShares(
     state: EntryFormState,
     onEdit: () -> Unit,
 ) {
-    val shares = state.itemizedShares().orEmpty()
+    val shares = state.itemizedShares()
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(Res.string.editor_receipt_shares),
@@ -823,8 +824,16 @@ private fun ReceiptShares(
         )
         TextButton(onClick = onEdit) { Text(stringResource(Res.string.editor_edit_receipt)) }
     }
-    state.members.forEach { member ->
-        SplitInputRow(member, preview = null) { Text((shares[member.id] ?: Money.zero(state.currency)).display()) }
+    if (shares == null) {
+        Text(
+            stringResource(Res.string.editor_receipt_invalid),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    } else {
+        state.members.forEach { member ->
+            SplitInputRow(member, preview = null) { Text((shares[member.id] ?: Money.zero(state.currency)).display()) }
+        }
     }
     ItemsTotal(state.items, state.currency)
 }

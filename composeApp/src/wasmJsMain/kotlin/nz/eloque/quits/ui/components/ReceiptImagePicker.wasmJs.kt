@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
+import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import org.khronos.webgl.Int8Array
 import org.khronos.webgl.get
 import kotlin.js.Promise

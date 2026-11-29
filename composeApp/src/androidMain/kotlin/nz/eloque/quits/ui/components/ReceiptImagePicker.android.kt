@@ -17,6 +17,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.sqrt

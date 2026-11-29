@@ -2,39 +2,26 @@ package nz.eloque.quits.ui.entry
 
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
-import nz.eloque.quits.domain.receipt.ImageBox
-import nz.eloque.quits.domain.receipt.OcrLine
+import nz.eloque.quits.domain.receipt.receiptRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReceiptReviewTest {
     private val a = MemberId("a")
     private val b = MemberId("b")
     private val eur = Currency.of("EUR")
-
-    private fun row(
-        label: String,
-        amount: String,
-        row: Int,
-    ) = listOf(
-        OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
-        OcrLine(
-            amount,
-            ImageBox(
-                250f,
-                row * 30f,
-                400f,
-                row * 30f + 20f,
-            ),
-        ),
-    )
+    private val jpy = Currency.of("JPY")
 
     private val ocr =
-        row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Kuchen", "4,10", 2) + row("Summe", "7,50", 3) + row("Karte", "7,50", 4)
+        receiptRow("Kaffee", "3,40", 0) + receiptRow("Sahne", "0", 1) + receiptRow("Kuchen", "4,10", 2) +
+            receiptRow("Summe", "7,50", 3) + receiptRow("Karte", "7,50", 4)
 
     private fun review() = receiptReview(ByteArray(0), ocr, eur, eur)
+
+    private fun form() = EntryFormState(members = listOf(MemberInput(a, "A"), MemberInput(b, "B")), currency = eur)
 
     @Test
     fun is_ready_once_every_item_has_someone_and_every_amount_reads() {
@@ -43,10 +30,19 @@ class ReceiptReviewTest {
         assertEquals(400f, review.lines.first().box?.right)
         assertFalse(review.ready)
         val first = review.withPersonToggled(review.lines[0].id, a)
-        assertEquals(1, first.unassigned)
+        assertEquals(1, first.unassigned.size)
         val both = first.withPersonToggled(review.lines[1].id, b)
         assertTrue(both.ready)
-        assertFalse(both.withLineAdded(ReviewLine("tip", "Tip", "", fee = false, people = setOf(a))).ready)
+        val tip = both.withLineAdded(ReviewLine("tip", "Tip", "", fee = false, people = setOf(a)))
+        assertEquals(listOf("tip"), tip.unreadable.map { it.id })
+        assertFalse(tip.ready)
+    }
+
+    @Test
+    fun a_free_item_needs_nobody() {
+        val review = review().withEveryone(listOf(a), onlyUnassigned = false)
+        val cream = review.skipped.first { it.label == "Sahne" }.id
+        assertTrue(review.tapped(cream, null)!!.ready)
     }
 
     @Test
@@ -57,24 +53,28 @@ class ReceiptReviewTest {
     }
 
     @Test
-    fun a_skipped_line_can_be_added_in_place_and_removed_again() {
+    fun a_tap_assigns_the_picked_person_adds_a_skipped_line_for_nobody_or_opens_the_line() {
         val review = review()
-        val cream = review.skipped.first { it.label == "Sahne" }
-        val added = review.withSkippedAdded(cream.id, a)
+        val coffee = review.lines[0].id
+        val cream = review.skipped.first { it.label == "Sahne" }.id
+        assertEquals(setOf(a), review.tapped(coffee, a)?.lines?.get(0)?.people)
+        assertNull(review.tapped(coffee, null))
+        val added = review.tapped(cream, b)!!
         assertEquals(listOf("Kaffee", "Sahne", "Kuchen"), added.lines.map { it.label })
-        assertEquals(setOf(a), added.lines[1].people)
-        val removed = added.withoutLine(cream.id)
+        assertEquals(emptySet(), added.lines[1].people)
+        val removed = added.withoutLine(cream)
         assertEquals(review.lines, removed.lines)
-        assertTrue(removed.skipped.any { it.id == cream.id && it.people.isEmpty() })
+        assertTrue(removed.skipped.any { it.id == cream })
     }
 
     private fun changed(): ReceiptReview {
         val review = review()
-        val cream = review.skipped.first { it.label == "Sahne" }
-        val cake = review.lines.first { it.label == "Kuchen" }
+        val cream = review.skipped.first { it.label == "Sahne" }.id
+        val cake = review.lines.first { it.label == "Kuchen" }.id
         return review
-            .withSkippedAdded(cream.id, a)
-            .withoutLine(cake.id)
+            .tapped(cream, null)!!
+            .withPersonToggled(cream, a)
+            .withoutLine(cake)
             .withLine(review.lines.first().id) { it.copy(label = "Cappuccino", amount = "3.60", people = setOf(b)) }
             .withLineAdded(ReviewLine("tip", "Tip", "1.00", fee = false, people = setOf(a)))
     }
@@ -90,42 +90,57 @@ class ReceiptReviewTest {
 
     @Test
     fun a_currency_with_other_decimals_reads_again_and_keeps_lines_names_and_people() {
-        val back = changed().inCurrency(Currency.of("JPY")).inCurrency(eur)
+        val back = changed().inCurrency(jpy).inCurrency(eur)
         assertEquals(listOf("Cappuccino", "Sahne", "Tip"), back.lines.map { it.label })
         assertEquals(listOf(setOf(b), setOf(a), setOf(a)), back.lines.map { it.people })
-        assertTrue(back.skipped.any { it.label == "Kuchen" })
+        assertEquals("4.10", back.skipped.first { it.label == "Kuchen" }.amount)
+    }
+
+    @Test
+    fun a_removed_line_takes_the_amount_read_in_the_new_currency() {
+        val yen =
+            receiptRow("Ramen", "1200", 0) + receiptRow("Gyoza", "400", 1) + receiptRow("Total", "1600", 2) + receiptRow("Card", "1600", 3)
+        val review = receiptReview(ByteArray(0), yen, eur, null)
+        val gyoza = review.lines.first { it.label == "Gyoza" }.id
+        val read = review.withoutLine(gyoza).inCurrency(jpy)
+        assertEquals("400", read.skipped.first { it.label == "Gyoza" }.amount)
+    }
+
+    @Test
+    fun applying_sets_the_currency_then_the_lines_or_only_the_total() {
+        val review = review().withEveryone(listOf(a, b), onlyUnassigned = false).inCurrency(Currency.of("USD"))
+        val applied = form().withReview(review)
+        assertEquals(Currency.of("USD"), applied.currency)
+        assertEquals(SplitKind.ITEMIZED, applied.splitKind)
+        assertEquals("7.50", applied.amount)
+        val totalOnly = form().withSplitKind(SplitKind.ITEMIZED).withReview(review.copy(lines = emptyList()))
+        assertEquals(SplitKind.EQUAL, totalOnly.splitKind)
+        assertEquals("7.50", totalOnly.amount)
     }
 
     @Test
     fun reopening_keeps_boxes_the_printed_total_and_returns_dropped_lines_to_the_photo() {
         val review = review()
-        val cream = review.skipped.first { it.label == "Sahne" }
+        val cream = review.skipped.first { it.label == "Sahne" }.id
         val applied =
-            review.withSkippedAdded(
-                cream.id,
-                a,
-            ).withoutLine(review.lines[1].id).withEveryone(listOf(a, b), onlyUnassigned = false)
-        val form =
-            EntryFormState(
-                members = listOf(MemberInput(a, "A"), MemberInput(b, "B")),
-                currency = eur,
-            ).withReceiptLines(applied.lines)
-        val reopened = applied.reopened(form.items, form.currency)
+            review.tapped(cream, null)!!.withoutLine(review.lines[1].id).withEveryone(listOf(a, b), onlyUnassigned = false)
+        val form = form().withReview(applied)
+        val reopened = applied.reopened(form.items, applied.currency).inCurrency(form.currency)
         assertEquals(listOf("Kaffee"), reopened.lines.map { it.label })
         assertTrue(reopened.lines.all { it.box != null && it.people == setOf(a, b) })
-        assertTrue(reopened.skipped.any { it.id == cream.id })
+        assertTrue(reopened.skipped.any { it.id == cream })
         assertEquals("7.50", reopened.total)
         assertFalse(reopened.difference()!!.isZero)
     }
 
     @Test
-    fun a_tap_adds_a_skipped_line_assigns_the_picked_person_or_opens_the_line() {
-        val review = review()
-        val coffee = review.lines[0].id
-        val cream = review.skipped.first { it.label == "Sahne" }.id
-        assertEquals(setOf(a), review.tapped(coffee, a)?.lines?.get(0)?.people)
-        assertEquals(null, review.tapped(coffee, null))
-        assertEquals(setOf(b), review.tapped(cream, b)?.lines?.first { it.id == cream }?.people)
-        assertTrue(review.tapped(cream, null)!!.lines.any { it.id == cream })
+    fun reopening_after_the_expense_changed_currency_reads_the_amounts_again() {
+        val yen =
+            receiptRow("Ramen", "1200", 0) + receiptRow("Gyoza", "400", 1) + receiptRow("Total", "1600", 2) + receiptRow("Card", "1600", 3)
+        val applied = receiptReview(ByteArray(0), yen, jpy, jpy).withEveryone(listOf(a), onlyUnassigned = false)
+        val form = form().withReview(applied).withCurrency(eur)
+        val reopened = applied.reopened(form.items, applied.currency).inCurrency(form.currency)
+        assertTrue(reopened.ready)
+        assertEquals(listOf(setOf(a), setOf(a)), reopened.lines.map { it.people })
     }
 }

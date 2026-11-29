@@ -7,6 +7,7 @@ import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.mid
+import nz.eloque.quits.domain.receipt.ImageBox
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -170,7 +171,7 @@ class EntryFormStateTest {
 
     @Test
     fun receipt_lines_replace_a_half_typed_line_and_keep_their_place_on_the_photo() {
-        val box = nz.eloque.quits.domain.receipt.ImageBox(1f, 2f, 3f, 4f)
+        val box = ImageBox(1f, 2f, 3f, 4f)
         val state =
             form()
                 .withSplitKind(SplitKind.ITEMIZED)

@@ -2,6 +2,7 @@ package nz.eloque.quits.ui.entry
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.data.repository.GroupRepository
@@ -75,10 +77,10 @@ data class EntryEditorUiState(
     val scanning: Boolean = false,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
-    /** Whether applying [review] replaces itemized lines that didn't come from it. */
-    val reviewReplacesItems: Boolean = false,
     /** Whether [review] was opened again from lines already applied. */
     val reviewReopened: Boolean = false,
+    /** Whether the user changed [review] since it opened. */
+    val reviewEdited: Boolean = false,
     /** The receipt the itemized lines came from, for checking them against it again. */
     val appliedReview: ReceiptReview? = null,
     /** The currencies of the group's latest entries, newest first. */
@@ -331,31 +333,35 @@ class EntryEditorViewModel(
             if (lines == null) {
                 _state.update { it.copy(scanning = false, error = getString(Res.string.scan_failed)) }
             } else {
-                val detected = detectCurrency(lines)
-                _state.update {
-                    it.copy(
-                        scanning = false,
-                        review = receiptReview(image, lines, detected ?: it.form.currency, detected),
-                        reviewReplacesItems = it.form.splitKind == SplitKind.ITEMIZED && it.form.items.isNotEmpty(),
-                        reviewReopened = false,
-                    )
-                }
+                val currency = _state.value.form.currency
+                val review =
+                    withContext(Dispatchers.Default) {
+                        val detected = detectCurrency(lines)
+                        receiptReview(image, lines, detected ?: currency, detected)
+                    }
+                _state.update { it.copy(scanning = false, review = review, reviewReopened = false, reviewEdited = false) }
             }
         }
     }
 
-    fun updateReview(transform: (ReceiptReview) -> ReceiptReview) = _state.update { it.copy(review = it.review?.let(transform)) }
+    fun updateReview(transform: (ReceiptReview) -> ReceiptReview) =
+        _state.update { it.copy(review = it.review?.let(transform), reviewEdited = it.review != null) }
 
     fun dismissReview() = _state.update { it.copy(review = null) }
 
-    fun setReviewCurrency(currency: Currency) = updateReview { it.inCurrency(currency) }
+    fun setReviewCurrency(currency: Currency) {
+        val review = _state.value.review ?: return
+        viewModelScope.launch {
+            val read = withContext(Dispatchers.Default) { review.inCurrency(currency) }
+            _state.update { if (it.review == review) it.copy(review = read, reviewEdited = true) else it }
+        }
+    }
 
     fun applyReview() {
         val review = _state.value.review ?: return
         if (review.currency != _state.value.form.currency) setCurrency(review.currency)
         _state.update {
-            val form = if (review.items.isEmpty()) it.form.withReceiptTotal(review.total) else it.form.withReceiptLines(review.lines)
-            it.copy(form = form, review = null, appliedReview = review.takeIf { review.items.isNotEmpty() })
+            it.copy(form = it.form.withReview(review), review = null, appliedReview = review.takeIf { review.items.isNotEmpty() })
         }
     }
 
@@ -363,7 +369,8 @@ class EntryEditorViewModel(
     fun reopenReview() =
         _state.update { s ->
             val applied = s.appliedReview ?: return@update s
-            s.copy(review = applied.reopened(s.form.items, s.form.currency), reviewReplacesItems = false, reviewReopened = true)
+            val review = applied.reopened(s.form.items, applied.currency).inCurrency(s.form.currency)
+            s.copy(review = review, reviewReopened = true, reviewEdited = false)
         }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }

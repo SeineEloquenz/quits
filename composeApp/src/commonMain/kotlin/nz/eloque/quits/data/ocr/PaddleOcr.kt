@@ -4,8 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
+import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import nz.eloque.quits.domain.receipt.ReceiptOcr
-import nz.eloque.quits.ui.components.RECEIPT_MAX_PIXELS
 import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.math.ceil
 import kotlin.math.max
