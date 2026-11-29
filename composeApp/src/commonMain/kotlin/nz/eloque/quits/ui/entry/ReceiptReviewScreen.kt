@@ -189,13 +189,11 @@ fun ReceiptReviewScreen(
     val tap = { id: String ->
         selected = id
         val who = person
-        when {
-            review.skipped.any { it.id == id } -> {
-                onChange { it.withSkippedAdded(id, who) }
-                if (who == null) editing = id
-            }
-            who != null && review.items.any { it.id == id } -> onChange { it.withPersonToggled(id, who) }
-            else -> editing = if (editing == id) null else id
+        if (review.tapped(id, who) == null) {
+            editing = if (editing == id) null else id
+        } else {
+            onChange { it.tapped(id, who) ?: it }
+            if (who == null) editing = id
         }
     }
     val apply = { if (replacesItems) confirmReplace = true else onDone() }

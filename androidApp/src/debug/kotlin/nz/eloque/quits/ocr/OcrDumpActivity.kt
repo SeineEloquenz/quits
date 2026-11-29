@@ -27,7 +27,9 @@ class OcrDumpActivity : Activity() {
                 if (target.exists()) return@forEachIndexed
                 val lines = runCatching { runBlocking { ocr.read(image.readBytes()) } }.getOrElse { emptyList() }
                 val json = JSONArray()
-                lines.forEach { json.put(JSONObject().put("t", it.text).put("b", JSONArray(listOf(it.left, it.top, it.right, it.bottom)))) }
+                lines.forEach {
+                    json.put(JSONObject().put("t", it.text).put("b", JSONArray(with(it.box) { listOf(left, top, right, bottom) })))
+                }
                 target.writeText(json.toString())
                 Log.i(TAG, "${i + 1}/${images.size} ${image.name}: ${lines.size} lines")
             }
