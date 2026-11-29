@@ -368,4 +368,6 @@
     <string name="review_replace_title">Replace lines?</string>
     <string name="review_replace_message">The scanned lines replace the lines already entered.</string>
     <string name="review_replace">Replace</string>
+    <string name="review_discard_title">Discard this scan?</string>
+    <string name="review_discard">Discard</string>
 </resources>

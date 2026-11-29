@@ -433,7 +433,7 @@ private fun labelText(row: Row): String =
         .replace(LEADING_QUANTITY, "")
         .trim()
 
-private val LEADING_QUANTITY = Regex("^\\d+\\s*[xX×]?\\s*(?=\\p{L})")
+private val LEADING_QUANTITY = Regex("^\\d+\\s*[xX×]?\\s*(?=[\\p{L}\\[(])")
 
 /** Parses a printed amount in [currency], or null if [text] isn't one. */
 internal fun parseAmount(

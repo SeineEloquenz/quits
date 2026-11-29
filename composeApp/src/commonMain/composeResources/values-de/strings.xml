@@ -366,4 +366,6 @@
     <string name="review_replace_title">Positionen ersetzen?</string>
     <string name="review_replace_message">Die gescannten Positionen ersetzen die bereits eingegebenen.</string>
     <string name="review_replace">Ersetzen</string>
+    <string name="review_discard_title">Diesen Scan verwerfen?</string>
+    <string name="review_discard">Verwerfen</string>
 </resources>

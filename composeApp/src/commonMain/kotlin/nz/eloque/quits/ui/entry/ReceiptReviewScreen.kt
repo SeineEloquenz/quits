@@ -3,16 +3,20 @@ package nz.eloque.quits.ui.entry
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -40,15 +44,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.min
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.editor_item_label
 import nz.eloque.quits.resources.editor_placeholder_amount
 import nz.eloque.quits.resources.editor_remove_item
+import nz.eloque.quits.resources.review_discard
+import nz.eloque.quits.resources.review_discard_title
 import nz.eloque.quits.resources.review_fees
 import nz.eloque.quits.resources.review_fees_hint
 import nz.eloque.quits.resources.review_itemize
@@ -69,7 +78,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Shows a scanned receipt next to its editable lines, then applies it as the total or as itemized lines. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReceiptReviewDialog(
+fun ReceiptReviewScreen(
     review: ReceiptReview,
     currency: Currency,
     replacesItems: Boolean,
@@ -79,19 +88,22 @@ fun ReceiptReviewDialog(
     onDismiss: () -> Unit,
 ) {
     var confirmReplace by remember { mutableStateOf(false) }
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.navigationBarsPadding().imePadding()) {
+    var confirmDiscard by remember { mutableStateOf(false) }
+    NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = { confirmDiscard = true })
+    Surface(Modifier.fillMaxSize()) {
+        BoxWithConstraints {
+            val photoHeight = min(320.dp, maxHeight * 0.4f)
+            Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
                 TopAppBar(
                     title = { Text(stringResource(Res.string.review_title)) },
                     navigationIcon = {
-                        IconButton(onClick = onDismiss) {
+                        IconButton(onClick = { confirmDiscard = true }) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_cancel))
                         }
                     },
                 )
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-                    ReceiptPhoto(review.image)
+                    ReceiptPhoto(review.image, photoHeight)
                     val (fees, items) = review.lines.partition { it.fee }
                     if (review.lines.isEmpty() && review.total.isBlank()) {
                         Text(stringResource(Res.string.review_nothing), Modifier.padding(vertical = 16.dp))
@@ -141,6 +153,16 @@ fun ReceiptReviewDialog(
             }
         }
     }
+    if (confirmDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmDiscard = false },
+            title = { Text(stringResource(Res.string.review_discard_title)) },
+            confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.review_discard)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmDiscard = false }) { Text(stringResource(Res.string.action_cancel)) }
+            },
+        )
+    }
     if (confirmReplace) {
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
@@ -161,7 +183,10 @@ fun ReceiptReviewDialog(
 
 /** The whole receipt photo in a compact box, shown at full width when tapped. */
 @Composable
-private fun ReceiptPhoto(image: ByteArray) {
+private fun ReceiptPhoto(
+    image: ByteArray,
+    height: Dp,
+) {
     val bitmap = remember(image) { runCatching { image.decodeToImageBitmap() }.getOrNull() } ?: return
     var expanded by remember { mutableStateOf(false) }
     Image(
@@ -172,7 +197,7 @@ private fun ReceiptPhoto(image: ByteArray) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .then(if (expanded) Modifier else Modifier.height(320.dp))
+                .then(if (expanded) Modifier else Modifier.height(height))
                 .clip(MaterialTheme.shapes.medium)
                 .clickable { expanded = !expanded },
     )
