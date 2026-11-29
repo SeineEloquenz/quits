@@ -39,6 +39,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -74,6 +75,7 @@ import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_add
 import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.action_ok
+import nz.eloque.quits.resources.action_retry
 import nz.eloque.quits.resources.category_color
 import nz.eloque.quits.resources.category_delete
 import nz.eloque.quits.resources.category_edit_title
@@ -88,6 +90,10 @@ import nz.eloque.quits.resources.editor_label_title
 import nz.eloque.quits.resources.editor_save_default
 import nz.eloque.quits.resources.editor_using_default
 import nz.eloque.quits.resources.scan_choose_image
+import nz.eloque.quits.resources.scan_download
+import nz.eloque.quits.resources.scan_download_failed
+import nz.eloque.quits.resources.scan_download_message
+import nz.eloque.quits.resources.scan_download_title
 import nz.eloque.quits.resources.scan_reading
 import nz.eloque.quits.resources.scan_receipt
 import nz.eloque.quits.resources.scan_take_photo
@@ -126,6 +132,7 @@ fun EntryEditorScreen(
     val picker = rememberReceiptImagePicker(viewModel::scanReceipt)
 
     if (state.scanning) ScanningDialog()
+    state.scanDownload?.let { ScanDownloadDialog(it, viewModel::downloadOcr, viewModel::dismissOcrDownload) }
 
     LaunchedEffect(Unit) {
         viewModel.saved.collect { onDone() }
@@ -150,7 +157,9 @@ fun EntryEditorScreen(
                 }
             },
             actions = {
-                if (picker != null && viewModel.canScan && state.loaded && state.kind == EntryKind.EXPENSE) ScanButton(picker)
+                if (picker != null && viewModel.canScan && state.loaded && state.kind == EntryKind.EXPENSE) {
+                    ScanButton(picker, state.scanMenu, viewModel::openScan, viewModel::closeScanMenu)
+                }
             },
         ) {
             if (!state.loaded) {
@@ -259,18 +268,22 @@ fun EntryEditorScreen(
 }
 
 @Composable
-private fun ScanButton(picker: ReceiptImagePicker) {
-    var open by remember { mutableStateOf(false) }
+private fun ScanButton(
+    picker: ReceiptImagePicker,
+    open: Boolean,
+    onOpen: () -> Unit,
+    onClose: () -> Unit,
+) {
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = onOpen) {
             Icon(Icons.Default.DocumentScanner, contentDescription = stringResource(Res.string.scan_receipt))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open, onDismissRequest = onClose) {
             DropdownMenuItem(
                 text = { Text(stringResource(Res.string.scan_take_photo)) },
                 leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
                 onClick = {
-                    open = false
+                    onClose()
                     picker.takePhoto()
                 },
             )
@@ -278,13 +291,46 @@ private fun ScanButton(picker: ReceiptImagePicker) {
                 text = { Text(stringResource(Res.string.scan_choose_image)) },
                 leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
                 onClick = {
-                    open = false
+                    onClose()
                     picker.pickImage()
                 },
             )
         }
     }
 }
+
+@Composable
+private fun ScanDownloadDialog(
+    download: ScanDownload,
+    onDownload: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.scan_download_title)) },
+        text = {
+            when (download) {
+                is ScanDownload.Offered ->
+                    Text(
+                        stringResource(Res.string.scan_download_message, megabytes(download.bytes), download.source),
+                    )
+                is ScanDownload.Running -> LinearProgressIndicator(progress = { download.progress }, modifier = Modifier.fillMaxWidth())
+                ScanDownload.Failed -> Text(stringResource(Res.string.scan_download_failed))
+            }
+        },
+        confirmButton = {
+            if (download !is ScanDownload.Running) {
+                TextButton(onClick = onDownload) {
+                    Text(stringResource(if (download is ScanDownload.Failed) Res.string.action_retry else Res.string.scan_download))
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_cancel)) } },
+    )
+}
+
+/** Whole megabytes, at least 1, for sizes shown to the user. */
+internal fun megabytes(bytes: Long): Int = ((bytes + 500_000) / 1_000_000).toInt().coerceAtLeast(1)
 
 @Composable
 private fun ScanningDialog() {

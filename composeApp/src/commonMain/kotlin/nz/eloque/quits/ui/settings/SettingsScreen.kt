@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Tune
@@ -26,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,8 +47,12 @@ import nz.eloque.quits.resources.relay_info_entry_desc
 import nz.eloque.quits.resources.settings_advanced
 import nz.eloque.quits.resources.settings_advanced_desc
 import nz.eloque.quits.resources.settings_instance_secret
+import nz.eloque.quits.resources.settings_ocr_desc
+import nz.eloque.quits.resources.settings_ocr_remove
+import nz.eloque.quits.resources.settings_ocr_title
 import nz.eloque.quits.resources.settings_relay_url
 import nz.eloque.quits.resources.settings_title
+import nz.eloque.quits.ui.entry.megabytes
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -86,6 +92,27 @@ fun SettingsScreen(
                 description = stringResource(Res.string.relay_info_entry_desc),
                 onClick = onOpenRelayInfo,
             )
+            if (state.ocrBytes > 0) {
+                Spacer(Modifier.height(16.dp))
+                Surface(tonalElevation = 1.dp, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 8.dp),
+                    ) {
+                        Icon(Icons.Default.DocumentScanner, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.settings_ocr_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(Res.string.settings_ocr_desc, megabytes(state.ocrBytes)),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        TextButton(onClick = viewModel::removeOcrFiles) { Text(stringResource(Res.string.settings_ocr_remove)) }
+                    }
+                }
+            }
             Spacer(Modifier.height(16.dp))
             AdvancedSection {
                 Text(

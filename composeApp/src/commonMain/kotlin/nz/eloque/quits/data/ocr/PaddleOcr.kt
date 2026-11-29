@@ -3,6 +3,7 @@ package nz.eloque.quits.data.ocr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.eloque.quits.domain.receipt.ImageBox
+import nz.eloque.quits.domain.receipt.OcrDownload
 import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import nz.eloque.quits.domain.receipt.ReceiptOcr
@@ -15,7 +16,8 @@ import kotlin.math.sqrt
 /** PaddleOCR PP-OCRv5 on [runtime], ported from mobile_ocr (see `LICENSE-mobile_ocr`). */
 class PaddleOcr(
     private val runtime: OcrRuntime,
-) : ReceiptOcr {
+) : ReceiptOcr,
+    OcrDownload by runtime {
     override suspend fun read(image: ByteArray): List<OcrLine> =
         withContext(Dispatchers.Default) {
             val bitmap = image.decodeToImageBitmap()
