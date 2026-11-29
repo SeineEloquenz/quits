@@ -352,6 +352,14 @@
     <string name="scan_take_photo">Foto aufnehmen</string>
     <string name="scan_choose_image">Bild auswählen</string>
     <string name="scan_reading">Beleg wird gelesen…</string>
+    <string name="scan_download_title">Texterkennung herunterladen?</string>
+    <string name="scan_download_message">Belege werden auf diesem Gerät gelesen. Dafür ist einmalig ein Download von %1$d MB von %2$s nötig.</string>
+    <string name="scan_download">Herunterladen</string>
+    <string name="scan_download_failed">Der Download ist fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="action_retry">Erneut versuchen</string>
+    <string name="settings_ocr_title">Belege scannen</string>
+    <string name="settings_ocr_desc">Die Dateien für die Texterkennung belegen %1$d MB auf diesem Gerät.</string>
+    <string name="settings_ocr_remove">Entfernen</string>
     <string name="scan_failed">Der Beleg konnte nicht gelesen werden.</string>
     <string name="review_title">Beleg</string>
     <string name="review_total">Gesamt</string>

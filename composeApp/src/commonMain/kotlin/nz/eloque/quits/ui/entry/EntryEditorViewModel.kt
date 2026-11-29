@@ -75,6 +75,10 @@ data class EntryEditorUiState(
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
     val scanning: Boolean = false,
+    /** Whether the menu to take or choose a receipt photo is open. */
+    val scanMenu: Boolean = false,
+    /** The one-time download of the text recognition files, while it is offered, running or failed. */
+    val scanDownload: ScanDownload? = null,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
     /** Whether [review] was opened again from lines already applied. */
@@ -87,6 +91,19 @@ data class EntryEditorUiState(
     val recentCurrencies: List<Currency> = emptyList(),
 ) {
     val kind: EntryKind get() = form.kind
+}
+
+sealed interface ScanDownload {
+    data class Offered(
+        val bytes: Long,
+        val source: String,
+    ) : ScanDownload
+
+    data class Running(
+        val progress: Float,
+    ) : ScanDownload
+
+    data object Failed : ScanDownload
 }
 
 class EntryEditorViewModel(
@@ -317,6 +334,49 @@ class EntryEditorViewModel(
     }
 
     val canScan: Boolean get() = ocr != null
+
+    private var downloadJob: Job? = null
+
+    /** Opens the scan menu, or first offers to download what text recognition needs. */
+    fun openScan() {
+        val ocr = ocr ?: return
+        viewModelScope.launch {
+            val missing = ocr.missingBytes()
+            _state.update {
+                if (missing ==
+                    0L
+                ) {
+                    it.copy(scanMenu = true)
+                } else {
+                    it.copy(scanDownload = ScanDownload.Offered(missing, ocr.source))
+                }
+            }
+        }
+    }
+
+    fun closeScanMenu() = _state.update { it.copy(scanMenu = false) }
+
+    fun downloadOcr() {
+        val ocr = ocr ?: return
+        downloadJob?.cancel()
+        downloadJob =
+            viewModelScope.launch {
+                _state.update { it.copy(scanDownload = ScanDownload.Running(0f)) }
+                try {
+                    ocr.download { progress -> _state.update { it.copy(scanDownload = ScanDownload.Running(progress)) } }
+                    _state.update { it.copy(scanDownload = null, scanMenu = true) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _state.update { it.copy(scanDownload = ScanDownload.Failed) }
+                }
+            }
+    }
+
+    fun dismissOcrDownload() {
+        downloadJob?.cancel()
+        _state.update { it.copy(scanDownload = null) }
+    }
 
     fun scanReceipt(image: ByteArray) {
         val ocr = ocr ?: return

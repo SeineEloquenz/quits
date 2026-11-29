@@ -20,6 +20,7 @@ class OcrDumpActivity : Activity() {
         val root = File(filesDir, "ocr-dump")
         thread {
             val ocr = PaddleOcr(AndroidOcrRuntime(this))
+            runBlocking { if (ocr.missingBytes() > 0) ocr.download {} }
             val out = File(root, "out").apply { mkdirs() }
             val images = File(root, "in").listFiles().orEmpty().sortedBy { it.name }
             images.forEachIndexed { i, image ->

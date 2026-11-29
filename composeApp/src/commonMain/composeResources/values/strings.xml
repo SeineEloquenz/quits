@@ -354,6 +354,14 @@
     <string name="scan_take_photo">Take photo</string>
     <string name="scan_choose_image">Choose image</string>
     <string name="scan_reading">Reading receipt…</string>
+    <string name="scan_download_title">Download text recognition?</string>
+    <string name="scan_download_message">Receipts are read on this device. That needs a one-time %1$d MB download from %2$s.</string>
+    <string name="scan_download">Download</string>
+    <string name="scan_download_failed">The download failed. Check your connection and try again.</string>
+    <string name="action_retry">Retry</string>
+    <string name="settings_ocr_title">Receipt scanning</string>
+    <string name="settings_ocr_desc">Text recognition files take %1$d MB on this device.</string>
+    <string name="settings_ocr_remove">Remove</string>
     <string name="scan_failed">Could not read the receipt.</string>
     <string name="review_title">Receipt</string>
     <string name="review_total">Total</string>

@@ -6,9 +6,30 @@ import org.khronos.webgl.get
 import org.khronos.webgl.set
 import kotlin.js.Promise
 
-/** Runs the models served under `ocr/` on onnxruntime-web, served under `ort/`. */
+/** Runs the models served under `ocr/` on onnxruntime-web, served under `ort/`, kept in their own browser cache. */
 class WebOcrRuntime : OcrRuntime {
     private var ort: JsAny? = null
+    private val files = OCR_MODELS + OCR_ENGINE
+
+    override val source get() = locationHost()
+    override val totalBytes = files.sumOf { it.bytes }
+
+    override suspend fun missingBytes() = files.filterNot { isCached(it.path).await<JsBoolean>().toBoolean() }.sumOf { it.bytes }
+
+    override suspend fun download(progress: (Float) -> Unit) {
+        val missing = files.filterNot { isCached(it.path).await<JsBoolean>().toBoolean() }
+        val total = missing.sumOf { it.bytes }.coerceAtLeast(1)
+        var done = 0L
+        missing.forEach {
+            cache(it.path).await<JsAny?>()
+            done += it.bytes
+            progress(done.toFloat() / total)
+        }
+    }
+
+    override suspend fun remove() {
+        dropCache().await<JsAny?>()
+    }
 
     override suspend fun model(name: String): OcrModel {
         val runtime = ort ?: importOrt().await<JsAny>().also { ort = it }
@@ -82,3 +103,18 @@ private fun releaseSession(session: JsAny) {
 
 private fun fetchText(url: String): Promise<JsString> =
     js("fetch(url).then(function (r) { if (!r.ok) throw new Error(url + ': ' + r.status); return r.text(); })")
+
+private fun locationHost(): String = js("window.location.host")
+
+// Must match OCR_CACHE in sw.js, which serves these files from this cache.
+private fun isCached(path: String): Promise<JsBoolean> =
+    js(
+        """(typeof caches === 'undefined') ? Promise.resolve(true) : caches.open('quits-ocr')
+        .then(function (c) { return c.match(new URL(path, document.baseURI).href); })
+        .then(function (r) { return !!r; })""",
+    )
+
+private fun cache(path: String): Promise<JsAny?> =
+    js("caches.open('quits-ocr').then(function (c) { return c.add(new URL(path, document.baseURI).href); })")
+
+private fun dropCache(): Promise<JsAny?> = js("(typeof caches === 'undefined') ? Promise.resolve(false) : caches.delete('quits-ocr')")

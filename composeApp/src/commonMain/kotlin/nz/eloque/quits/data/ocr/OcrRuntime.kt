@@ -1,5 +1,7 @@
 package nz.eloque.quits.data.ocr
 
+import nz.eloque.quits.domain.receipt.OcrDownload
+
 /** A float tensor in row-major order. */
 class OcrTensor(
     val data: FloatArray,
@@ -11,8 +13,8 @@ interface OcrModel : AutoCloseable {
     suspend fun run(input: OcrTensor): OcrTensor
 }
 
-/** How a platform loads the bundled PaddleOCR files. */
-interface OcrRuntime {
+/** How a platform fetches, stores and runs the PaddleOCR files. */
+interface OcrRuntime : OcrDownload {
     /** Loads `det.ort`, `rec.ort` or `cls.ort`. */
     suspend fun model(name: String): OcrModel
 
