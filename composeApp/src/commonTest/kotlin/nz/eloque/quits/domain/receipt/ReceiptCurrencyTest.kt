@@ -18,6 +18,12 @@ class ReceiptCurrencyTest {
     }
 
     @Test
+    fun reads_the_code_next_to_an_amount() {
+        assertEquals(Currency.of("EUR"), detect("SUMME EUR 12,50"))
+        assertEquals(Currency.of("IDR"), detect("TOTAL 205.590 IDR"))
+    }
+
+    @Test
     fun ignores_symbols_away_from_amounts() {
         assertEquals(null, detect("TRY OUR NEW APP", "Total 12.50"))
         assertEquals(null, detect("Kaffee 3,40", "Summe 3,40"))
