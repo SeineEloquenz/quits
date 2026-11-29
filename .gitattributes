@@ -1,0 +1,10 @@
+# Generated or recorded files are collapsed in pull and merge request diffs and left out of language statistics.
+composeApp/src/androidHostTest/resources/receipts*/ocr/** linguist-generated gitlab-generated
+composeApp/src/androidHostTest/resources/receipts*/labels.jsonl linguist-generated gitlab-generated
+composeApp/schemas/** linguist-generated gitlab-generated
+androidApp/src/main/assets/ocr/** linguist-vendored gitlab-generated
+Cargo.lock linguist-generated gitlab-generated
+flake.lock linguist-generated gitlab-generated
+kotlin-js-store/** linguist-generated gitlab-generated
+sqliteWebWorker/worker/package-lock.json linguist-generated gitlab-generated
+nix/web-deps.json linguist-generated gitlab-generated
