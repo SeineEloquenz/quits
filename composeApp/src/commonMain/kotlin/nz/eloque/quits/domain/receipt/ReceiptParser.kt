@@ -141,7 +141,9 @@ private fun Token.amount(
     currency: Currency,
     style: Style,
 ): PricedToken? {
-    val core = text.trim().trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
+    val trimmed = text.trim()
+    val core = trimmed.trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
+    if (trimmed.count { it.isLetter() } - core.count { it.isLetter() } > MAX_AFFIX_LETTERS) return null
     val minor = minorUnits(core, currency, style) ?: quantityTotal(core, currency, style) ?: return null
     return PricedToken(this, Money(minor, currency))
 }
@@ -180,6 +182,9 @@ private fun quantityTotal(
         minorUnits(rest.substring(i), currency, style)?.takeIf { it == quantity * unit && it > 0 }
     }
 }
+
+// Currency codes and tax letters. A longer word glued to a number, as in "1[REG]BLACK", makes it part of a label.
+private const val MAX_AFFIX_LETTERS = 3
 
 private val FUSED_QUANTITY = Regex("^(\\d{1,2})[xX×*](\\d.*)$")
 

@@ -22,6 +22,7 @@ class ReceiptParserTest {
         assertEquals(Money(123_450, eur), parseAmount("1.234,50", eur))
         assertEquals(Money(545_500, eur), parseAmount("5.455", eur))
         assertEquals(null, parseAmount("E0.000", eur))
+        assertEquals(null, parseAmount("1[REG]BLACK", jpy))
     }
 
     @Test
@@ -57,11 +58,14 @@ class ReceiptParserTest {
             row: Int,
         ) = listOf(OcrLine(label, 0f, row * 30f, 150f, row * 30f + 20f), OcrLine(amount, 250f, row * 30f, 400f, row * 30f + 20f))
         val lines =
-            row("Pierogi", "1x26,0026,00", 0) + row("2[REG]Lemoniada", "2x4,909,80B", 1) + row("Suma", "35,80", 2) +
-                row("Karta", "35,80", 3)
+            row("Pierogi", "1x26,0026,00", 0) + row("2[REG]Lemoniada", "2x4,909,80B", 1) + row("1[REG]BLACK SAKURA", "4,00", 2) +
+                row("Suma", "39,80", 3) + row("Karta", "39,80", 4)
         val parsed = parseReceipt(lines, eur)
-        assertEquals(listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L), parsed.items.map { it.label to it.price.minorUnits })
-        assertEquals(Money(3_580, eur), parsed.total)
+        assertEquals(
+            listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L),
+            parsed.items.map { it.label to it.price.minorUnits },
+        )
+        assertEquals(Money(3_980, eur), parsed.total)
     }
 
     @Test
