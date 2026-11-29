@@ -28,7 +28,7 @@ import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.receipt.ReceiptOcr
-import nz.eloque.quits.domain.receipt.parseReceipt
+import nz.eloque.quits.domain.receipt.detectCurrency
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.error_discount_too_large
 import nz.eloque.quits.resources.error_exact_sum
@@ -75,6 +75,10 @@ data class EntryEditorUiState(
     val scanning: Boolean = false,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
+    /** The receipt the itemized lines came from, for checking them against it again. */
+    val appliedReview: ReceiptReview? = null,
+    /** The currencies of the group's latest entries, newest first. */
+    val recentCurrencies: List<Currency> = emptyList(),
 ) {
     val kind: EntryKind get() = form.kind
 }
@@ -99,7 +103,8 @@ class EntryEditorViewModel(
         viewModelScope.launch {
             val group = repo.load(groupId) ?: return@launch
             val existing = entryId?.let { id -> group.entries.firstOrNull { it.id.value == id } }
-            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first())
+            val recent = group.entries.sortedByDescending { it.spentAt }.map { it.currency }.distinct().take(RECENT_CURRENCIES)
+            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first()).copy(recentCurrencies = recent)
         }
     }
 
@@ -322,7 +327,11 @@ class EntryEditorViewModel(
             if (lines == null) {
                 _state.update { it.copy(scanning = false, error = getString(Res.string.scan_failed)) }
             } else {
-                _state.update { it.copy(scanning = false, review = receiptReview(image, parseReceipt(lines, it.form.currency))) }
+                val detected = detectCurrency(lines)
+                _state.update {
+                    val replaces = it.form.splitKind == SplitKind.ITEMIZED && it.form.items.isNotEmpty()
+                    it.copy(scanning = false, review = receiptReview(image, lines, detected ?: it.form.currency, detected, replaces))
+                }
             }
         }
     }
@@ -331,9 +340,35 @@ class EntryEditorViewModel(
 
     fun dismissReview() = _state.update { it.copy(review = null) }
 
-    fun useReceiptTotal() = _state.update { s -> s.review?.let { s.copy(form = s.form.withReceiptTotal(it.total), review = null) } ?: s }
+    fun setReviewCurrency(currency: Currency) = updateReview { it.inCurrency(currency) }
 
-    fun itemizeReceipt() = _state.update { s -> s.review?.let { s.copy(form = s.form.withReceiptLines(it.lines), review = null) } ?: s }
+    fun applyReview() {
+        val review = _state.value.review ?: return
+        if (review.currency != _state.value.form.currency) setCurrency(review.currency)
+        _state.update {
+            val form = if (review.items.isEmpty()) it.form.withReceiptTotal(review.total) else it.form.withReceiptLines(review.lines)
+            it.copy(form = form, review = null, appliedReview = review.takeIf { review.items.isNotEmpty() })
+        }
+    }
+
+    /** Opens the receipt again with the itemized lines as they are now. */
+    fun reopenReview() =
+        _state.update { s ->
+            val applied = s.appliedReview ?: return@update s
+            val lines =
+                s.form.items.map { item ->
+                    val box = applied.lines.firstOrNull { it.id == item.id }?.box
+                    ReviewLine(
+                        item.id,
+                        item.label,
+                        item.amount,
+                        item.proportional,
+                        if (item.proportional) emptySet() else item.participants,
+                        box,
+                    )
+                }
+            s.copy(review = applied.copy(currency = s.form.currency, lines = lines, total = s.form.amount, replacesItems = false))
+        }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }
 }
@@ -358,3 +393,5 @@ suspend fun EntryValidationError.message(): String =
         is EntryValidationError.ItemsSum -> getString(Res.string.error_items_sum)
         is EntryValidationError.DiscountTooLarge -> getString(Res.string.error_discount_too_large)
     }
+
+private const val RECENT_CURRENCIES = 3

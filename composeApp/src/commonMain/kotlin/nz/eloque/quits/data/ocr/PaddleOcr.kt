@@ -20,13 +20,23 @@ class PaddleOcr(
             val bitmap = image.decodeToImageBitmap()
             val argb = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
             var pixels = Pixels(bitmap.width, bitmap.height, argb)
-            val scale = sqrt(RECEIPT_MAX_PIXELS.toDouble() / argb.size)
+            val scale = sqrt(RECEIPT_MAX_PIXELS.toDouble() / argb.size).toFloat()
             if (scale < 1) pixels = pixels.scaled((pixels.width * scale).toInt(), (pixels.height * scale).toInt())
             val dictionary = listOf("blank") + runtime.dictionary() + " "
-            runtime.model("det.ort").use { det ->
-                runtime.model("rec.ort").use { rec ->
-                    runtime.model("cls.ort").use { cls -> read(pixels, TextDetector(det), Recognizer(rec, dictionary), cls) }
+            val lines =
+                runtime.model("det.ort").use { det ->
+                    runtime.model("rec.ort").use { rec ->
+                        runtime.model("cls.ort").use { cls -> read(pixels, TextDetector(det), Recognizer(rec, dictionary), cls) }
+                    }
                 }
+            if (scale <
+                1
+            ) {
+                lines.map {
+                    it.copy(left = it.left / scale, top = it.top / scale, right = it.right / scale, bottom = it.bottom / scale)
+                }
+            } else {
+                lines
             }
         }
 

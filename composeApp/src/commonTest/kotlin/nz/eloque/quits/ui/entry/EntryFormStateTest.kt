@@ -148,23 +148,23 @@ class EntryFormStateTest {
     }
 
     @Test
-    fun receipt_lines_replace_items_and_fees_become_proportional() {
+    fun receipt_lines_keep_who_had_them_and_fees_go_to_everyone_who_had_an_item() {
         val state =
             form()
-                .withEqualToggled(c)
                 .withPayerToggled(a)
                 .withReceiptLines(
                     listOf(
-                        ReviewLine("1", "Ramen", "900", fee = false),
-                        ReviewLine("2", "Gyoza", "0", fee = false),
-                        ReviewLine("3", "Tax", "90", fee = true),
+                        ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a)),
+                        ReviewLine("2", "Gyoza", "0", fee = false, people = setOf(c)),
+                        ReviewLine("3", "Beer", "300", fee = false, people = setOf(a, b)),
+                        ReviewLine("4", "Tax", "120", fee = true),
                     ),
                 )
         assertEquals(SplitKind.ITEMIZED, state.splitKind)
-        assertEquals(listOf("Ramen", "Tax"), state.items.map { it.label })
-        assertEquals(listOf(false, true), state.items.map { it.proportional })
-        assertEquals(setOf(a, b), state.items.first().participants)
-        assertEquals("990", state.amount)
+        assertEquals(listOf("Ramen", "Beer", "Tax"), state.items.map { it.label })
+        assertEquals(listOf(setOf(a), setOf(a, b), setOf(a, b)), state.items.map { it.participants })
+        assertEquals(listOf(false, false, true), state.items.map { it.proportional })
+        assertEquals("1320", state.amount)
         assertTrue(state.validate() is EntryValidation.Valid)
     }
 

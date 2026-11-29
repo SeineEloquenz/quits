@@ -214,17 +214,17 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
 fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
     (if (splitKind == SplitKind.ITEMIZED) withSplitKind(SplitKind.EQUAL) else this).withAmount(total.trim())
 
-/** Replaces the itemized lines with a scanned receipt's, shared by the current equal selection. */
+/** Replaces the itemized lines with a scanned receipt's. Fees are shared by everyone who had an item. */
 fun EntryFormState.withReceiptLines(lines: List<ReviewLine>): EntryFormState {
     val base = if (splitKind == SplitKind.ITEMIZED) this else withSplitKind(SplitKind.ITEMIZED)
-    val participants = base.equalSelected.ifEmpty { members.map { it.id }.toSet() }
-    return base
-        .copy(
-            items =
-                lines
-                    .filter { Money.parse(it.amount, currency)?.isZero == false }
-                    .map { ItemInput(newId(), it.label.trim(), it.amount.trim(), participants, it.fee) },
-        ).withItemizedTotal()
+    val everyone = members.map { it.id }.toSet()
+    val kept = lines.filter { Money.parse(it.amount, currency)?.isZero == false }
+    val sharers = kept.filterNot { it.fee }.flatMap { it.people }.toSet().ifEmpty { everyone }
+    val items =
+        kept.map {
+            ItemInput(it.id, it.label.trim(), it.amount.trim(), if (it.fee) sharers else it.people.ifEmpty { everyone }, it.fee)
+        }
+    return base.copy(items = items).withItemizedTotal()
 }
 
 /** Splits what is left of the total evenly across the members whose exact amount is still empty. */
@@ -394,6 +394,13 @@ private fun EntryFormState.draftItem(): Split.Itemized.Item? =
 fun EntryFormState.isDraftValid(): Boolean = draftItem() != null
 
 private fun EntryFormState.itemizedItems(): List<Split.Itemized.Item> = items.mapNotNull { it.toItem(currency) }
+
+/** What each member owes for the itemized lines, or null while they don't make a valid split. */
+fun EntryFormState.itemizedShares(): Map<MemberId, Money>? {
+    val built = itemizedItems().ifEmpty { return null }
+    val total = built.fold(Money.zero(currency)) { acc, item -> acc + item.amount }
+    return runCatching { Split.Itemized(built).divide(total) }.getOrNull()
+}
 
 /** For an itemized split, re-derives [EntryFormState.amount] from the item sum and refreshes the equal-payer split. A no-op otherwise. */
 private fun EntryFormState.withItemizedTotal(): EntryFormState {

@@ -34,3 +34,19 @@ fun CurrencyPickerRow(
         modifier = modifier,
     )
 }
+
+/** The searchable currency catalog as a bottom sheet. */
+@Composable
+fun CurrencyPickerSheet(
+    onDismiss: () -> Unit,
+    onSelected: (Currency) -> Unit,
+) {
+    SearchablePickerSheet(
+        onDismiss = onDismiss,
+        onSelected = onSelected,
+        search = { Currencies.search(it) },
+        itemKey = { it.code },
+        itemLabel = ::label,
+        searchLabel = stringResource(Res.string.search_currency),
+    )
+}
