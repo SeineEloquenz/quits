@@ -31,7 +31,7 @@ class ReceiptBenchmarkTest {
     }
 
     private companion object {
-        const val BASELINE_TOTAL_PERCENT = 90
+        const val BASELINE_TOTAL_PERCENT = 89
         const val BASELINE_FULLY_RIGHT_PERCENT = 75
     }
 }

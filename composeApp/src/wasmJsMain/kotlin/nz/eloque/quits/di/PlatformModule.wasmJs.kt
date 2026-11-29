@@ -9,6 +9,9 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.js.Js
 import nz.eloque.quits.application.transfer.FileExporter
 import nz.eloque.quits.data.db.QuitsDatabase
+import nz.eloque.quits.data.ocr.PaddleOcr
+import nz.eloque.quits.data.ocr.WebOcrRuntime
+import nz.eloque.quits.domain.receipt.ReceiptOcr
 import nz.eloque.quits.sqlite.createWebSqliteDriver
 import nz.eloque.quits.util.Sharer
 import nz.eloque.quits.util.WebFileExporter
@@ -24,4 +27,5 @@ actual val platformModule: Module =
         single<HttpClientEngine> { Js.create() }
         single<Sharer> { WebSharer() }
         single<FileExporter> { WebFileExporter() }
+        single<ReceiptOcr> { PaddleOcr(WebOcrRuntime()) }
     }
