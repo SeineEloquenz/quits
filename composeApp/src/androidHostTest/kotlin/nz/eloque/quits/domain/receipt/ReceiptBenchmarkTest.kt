@@ -13,10 +13,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/**
- * Scores [parseReceipt] on labelled receipts (see `resources/receipts/README.md`). Writes a per-receipt report to
- * `build/receipt-benchmark.txt` and fails if accuracy drops below the recorded baseline.
- */
+/** Fails when [parseReceipt] scores below the baseline on `resources/receipts`, and reports to `build/receipt-benchmark.txt`. */
 class ReceiptBenchmarkTest {
     private class Label(
         val name: String,
@@ -76,7 +73,8 @@ class ReceiptBenchmarkTest {
             val remaining = label.lines.toMutableList()
             val matched = lines.count { remaining.remove(it) }
             val totalRight = label.total != null && parsed.total?.minorUnits == label.total
-            for (score in listOf(scores.getOrPut(label.set) { Score() }, scores.getOrPut("all") { Score() })) {
+            val group = if (label.set.startsWith("held-out")) "held-out" else "all"
+            for (score in listOf(scores.getOrPut(label.set) { Score() }, scores.getOrPut(group) { Score() })) {
                 score.receipts++
                 if (label.total != null) score.totalsKnown++
                 if (totalRight) score.totals++
