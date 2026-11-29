@@ -243,8 +243,12 @@ fun EntryEditorScreen(
                 members = state.form.members,
                 formCurrency = state.form.currency,
                 recentCurrencies = state.recentCurrencies,
-                replacesItems = state.reviewReplacesItems,
+                replacesItems =
+                    !state.reviewReopened &&
+                        state.form.splitKind == SplitKind.ITEMIZED &&
+                        (state.form.items.isNotEmpty() || state.form.draftLabel.isNotBlank() || state.form.draftAmount.isNotBlank()),
                 reopened = state.reviewReopened,
+                edited = state.reviewEdited,
                 onChange = viewModel::updateReview,
                 onCurrency = viewModel::setReviewCurrency,
                 onDone = viewModel::applyReview,

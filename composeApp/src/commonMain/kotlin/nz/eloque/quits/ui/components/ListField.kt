@@ -41,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import nz.eloque.quits.resources.Res
+import nz.eloque.quits.resources.search_no_match
+import org.jetbrains.compose.resources.stringResource
 
 /** Grouped-list card: an [ElevatedCard] of field rows ([ListPickerRow] / [ListTextRow]) separated by [ListRowDivider]. */
 @Composable
@@ -241,7 +244,7 @@ fun <T> SearchablePickerRow(
     itemLabel: (T) -> String,
     modifier: Modifier = Modifier,
     searchLabel: String = "Search",
-    emptyLabel: String = "No match",
+    emptyLabel: String = stringResource(Res.string.search_no_match),
 ) {
     var open by remember { mutableStateOf(false) }
 
@@ -276,7 +279,7 @@ fun <T> SearchablePickerSheet(
     itemKey: (T) -> Any,
     itemLabel: (T) -> String,
     searchLabel: String,
-    emptyLabel: String = "No match",
+    emptyLabel: String = stringResource(Res.string.search_no_match),
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         var query by remember { mutableStateOf("") }

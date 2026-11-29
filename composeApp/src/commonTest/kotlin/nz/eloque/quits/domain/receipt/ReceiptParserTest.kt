@@ -26,6 +26,9 @@ class ReceiptParserTest {
         val kwd = Currency.of("KWD")
         assertEquals(Money(1_250, kwd), parseAmount("1.250", kwd))
         assertEquals(Money(12_500, kwd), parseAmount("KWD 12.500", kwd))
+        val phone = receiptRow("Phone", "1,250.000", 0) + receiptRow("Case", "250.500", 1) + receiptRow("Total", "1,500.500", 2)
+        val parsed = parseReceipt(phone + receiptRow("Card", "1,500.500", 3), kwd)
+        assertEquals(listOf(1_250_000L, 250_500L), parsed.items.map { it.price.minorUnits })
     }
 
     @Test
@@ -55,25 +58,10 @@ class ReceiptParserTest {
 
     @Test
     fun splits_fused_quantity_lines_where_quantity_times_price_matches() {
-        fun row(
-            label: String,
-            amount: String,
-            row: Int,
-        ) = listOf(
-            OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
-            OcrLine(
-                amount,
-                ImageBox(
-                    250f,
-                    row * 30f,
-                    400f,
-                    row * 30f + 20f,
-                ),
-            ),
-        )
         val lines =
-            row("Pierogi", "1x26,0026,00", 0) + row("2[REG]Lemoniada", "2x4,909,80B", 1) + row("1[REG]BLACK SAKURA", "4,00", 2) +
-                row("Suma", "39,80", 3) + row("Karta", "39,80", 4)
+            receiptRow("Pierogi", "1x26,0026,00", 0) + receiptRow("2[REG]Lemoniada", "2x4,909,80B", 1) +
+                receiptRow("1[REG]BLACK SAKURA", "4,00", 2) +
+                receiptRow("Suma", "39,80", 3) + receiptRow("Karta", "39,80", 4)
         val parsed = parseReceipt(lines, eur)
         assertEquals(
             listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L),
@@ -84,23 +72,8 @@ class ReceiptParserTest {
 
     @Test
     fun reports_the_lines_it_left_out() {
-        fun row(
-            label: String,
-            amount: String,
-            row: Int,
-        ) = listOf(
-            OcrLine(label, ImageBox(0f, row * 30f, 150f, row * 30f + 20f)),
-            OcrLine(
-                amount,
-                ImageBox(
-                    250f,
-                    row * 30f,
-                    400f,
-                    row * 30f + 20f,
-                ),
-            ),
-        )
-        val lines = row("Kaffee", "3,40", 0) + row("Sahne", "0", 1) + row("Summe", "3,40", 2) + row("Karte", "3,40", 3)
+        val lines =
+            receiptRow("Kaffee", "3,40", 0) + receiptRow("Sahne", "0", 1) + receiptRow("Summe", "3,40", 2) + receiptRow("Karte", "3,40", 3)
         val parsed = parseReceipt(lines, eur)
         assertEquals(listOf("Kaffee"), parsed.items.map { it.label })
         assertEquals(listOf("Sahne" to 0L, "Karte" to 340L), parsed.skipped.map { it.label to it.price.minorUnits })

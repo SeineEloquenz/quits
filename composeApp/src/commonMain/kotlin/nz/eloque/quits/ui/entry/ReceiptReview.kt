@@ -35,12 +35,14 @@ data class ReceiptReview(
 ) {
     val items: List<ReviewLine> get() = lines.filterNot { it.fee }
 
-    val unassigned: Int get() = items.count { it.people.isEmpty() }
+    /** Items with an amount that nobody has yet. Free items don't count, since applying drops them. */
+    val unassigned: List<ReviewLine> get() = items.filter { it.people.isEmpty() && Money.parse(it.amount, currency)?.isZero != true }
+
+    /** Lines whose amount doesn't read in [currency]. */
+    val unreadable: List<ReviewLine> get() = lines.filter { Money.parse(it.amount, currency) == null }
 
     val ready: Boolean
-        get() =
-            lines.all { Money.parse(it.amount, currency) != null } &&
-                if (items.isEmpty()) Money.parse(total, currency) != null else unassigned == 0
+        get() = unreadable.isEmpty() && if (items.isEmpty()) Money.parse(total, currency) != null else unassigned.isEmpty()
 }
 
 private fun ReceiptItem.toLine(fee: Boolean) = ReviewLine(newId(), label, price.toDecimalString(), fee, box = box)
@@ -80,10 +82,11 @@ fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
     val kept = lines.filter { line -> line.box == null || found.none { it.box == line.box } }
     val (fees, items) = (found + kept).partition { it.fee }
     val shown = (found + kept).mapNotNull { it.box }.toSet()
+    val unused = read.lines.filter { it.box in removed }.map { it.copy(fee = false) }
     return read.copy(
         lines = items.sortedBy { it.box?.top ?: Float.MAX_VALUE } + fees,
         total = read.total.ifBlank { total },
-        skipped = (read.skipped + skipped).filter { it.box !in shown }.distinctBy { it.box },
+        skipped = (unused + read.skipped + skipped).filter { it.box !in shown }.distinctBy { it.box },
     )
 }
 
@@ -117,23 +120,12 @@ fun ReceiptReview.withoutLine(id: String): ReceiptReview {
     return copy(lines = lines - line, skipped = back)
 }
 
-/** Adds [line] as the last item, before the fees. */
+/** Adds [line] as an item at its place on the receipt, or last when it has no place, before the fees. */
 fun ReceiptReview.withLineAdded(line: ReviewLine): ReceiptReview {
-    val (fees, items) = lines.partition { it.fee }
-    return copy(lines = items + line + fees)
-}
-
-/** Adds the skipped line [id] as an item, in its place on the receipt, had by [person] if one is given. */
-fun ReceiptReview.withSkippedAdded(
-    id: String,
-    person: MemberId?,
-): ReceiptReview {
-    val line = skipped.firstOrNull { it.id == id } ?: return this
     val (fees, items) = lines.partition { it.fee }
     val top = line.box?.top ?: Float.MAX_VALUE
     val at = items.indexOfFirst { (it.box?.top ?: Float.MAX_VALUE) > top }.takeIf { it >= 0 } ?: items.size
-    val added = line.copy(people = setOfNotNull(person))
-    return copy(lines = items.take(at) + added + items.drop(at) + fees, skipped = skipped - line)
+    return copy(lines = items.take(at) + line + items.drop(at) + fees, skipped = skipped.filterNot { it.id == line.id })
 }
 
 fun ReceiptReview.withPersonToggled(
@@ -141,13 +133,16 @@ fun ReceiptReview.withPersonToggled(
     member: MemberId,
 ): ReceiptReview = withLine(id) { if (member in it.people) it.copy(people = it.people - member) else it.copy(people = it.people + member) }
 
-/** What tapping line [id] does with [person] picked, or null when the tap only opens the line for editing. */
+/**
+ * What tapping line [id] does with [person] picked, or null when the tap only opens it for editing. A skipped line is
+ * added with nobody, so a stray tap on a subtotal or payment never lands on someone.
+ */
 fun ReceiptReview.tapped(
     id: String,
     person: MemberId?,
 ): ReceiptReview? =
     when {
-        skipped.any { it.id == id } -> withSkippedAdded(id, person)
+        skipped.any { it.id == id } -> withLineAdded(skipped.first { it.id == id })
         person != null && items.any { it.id == id } -> withPersonToggled(id, person)
         else -> null
     }
@@ -156,16 +151,7 @@ fun ReceiptReview.tapped(
 fun ReceiptReview.withEveryone(
     members: Collection<MemberId>,
     onlyUnassigned: Boolean,
-): ReceiptReview =
-    copy(
-        lines =
-            lines.map {
-                if (it.fee ||
-                    (onlyUnassigned && it.people.isNotEmpty())
-                ) {
-                    it
-                } else {
-                    it.copy(people = members.toSet())
-                }
-            },
-    )
+): ReceiptReview {
+    val everyone = members.toSet()
+    return copy(lines = lines.map { if (it.fee || (onlyUnassigned && it.people.isNotEmpty())) it else it.copy(people = everyone) })
+}

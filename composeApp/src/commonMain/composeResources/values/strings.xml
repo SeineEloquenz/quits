@@ -358,8 +358,7 @@
     <string name="review_title">Receipt</string>
     <string name="review_total">Total</string>
     <string name="review_matches">The lines add up to the total.</string>
-    <string name="review_off_by">The lines are off by %1$s. Compare the amounts with the photo.</string>
-    <string name="review_nothing">No amounts found. Try a sharper photo of the whole receipt.</string>
+    <string name="review_nothing">No amounts found. Close and scan a sharper photo, or tap Total to enter it.</string>
     <string name="review_replace_title">Replace lines?</string>
     <string name="review_replace_message">The scanned lines replace the lines already entered.</string>
     <string name="review_replace">Replace</string>
@@ -370,7 +369,7 @@
     <string name="review_unassigned">%1$d left to assign</string>
     <string name="review_all_assigned">Every item has someone</string>
     <string name="review_done">Done</string>
-    <string name="review_currency_detected">Amounts read as %1$s. Done changes the expense from %2$s.</string>
+    <string name="review_currency_detected">Amounts read as %1$s. Done switches the expense from %2$s to %1$s.</string>
     <string name="review_resize">Resize the list</string>
     <string name="editor_edit_receipt">Edit on receipt</string>
     <string name="review_hint_person">Tap everything %1$s had, in the list or on the photo.</string>
@@ -389,5 +388,14 @@
     <string name="review_keep_currency">Keep %1$s</string>
     <string name="review_discard_changes_title">Discard changes?</string>
     <string name="review_total_only">Done uses only the total</string>
+    <string name="review_check_amounts">Check amounts (%1$d)</string>
+    <string name="review_check_lines">Check lines</string>
+    <string name="review_lines_over">The lines are %1$s over the total.</string>
+    <string name="review_lines_under">The lines are %1$s under the total.</string>
+    <string name="review_action_add">Add %1$s</string>
+    <string name="review_action_remove">Remove %1$s</string>
+    <string name="review_action_edit">Edit line</string>
+    <string name="editor_receipt_invalid">These lines don't make a valid split. Fix them on the receipt.</string>
+    <string name="search_no_match">No match</string>
     <string name="review_discard">Discard</string>
 </resources>

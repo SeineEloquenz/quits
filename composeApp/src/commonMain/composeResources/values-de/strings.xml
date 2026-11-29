@@ -356,8 +356,7 @@
     <string name="review_title">Beleg</string>
     <string name="review_total">Gesamt</string>
     <string name="review_matches">Die Positionen ergeben die Summe.</string>
-    <string name="review_off_by">Die Positionen weichen um %1$s ab. Vergleiche die Beträge mit dem Foto.</string>
-    <string name="review_nothing">Keine Beträge gefunden. Versuche ein schärferes Foto vom ganzen Beleg.</string>
+    <string name="review_nothing">Keine Beträge gefunden. Schließe und scanne ein schärferes Foto, oder tippe auf Gesamt, um die Summe einzugeben.</string>
     <string name="review_replace_title">Positionen ersetzen?</string>
     <string name="review_replace_message">Die gescannten Positionen ersetzen die bereits eingegebenen.</string>
     <string name="review_replace">Ersetzen</string>
@@ -368,7 +367,7 @@
     <string name="review_unassigned">Noch %1$d zuzuordnen</string>
     <string name="review_all_assigned">Jede Position ist zugeordnet</string>
     <string name="review_done">Fertig</string>
-    <string name="review_currency_detected">Beträge als %1$s gelesen. Fertig stellt die Ausgabe von %2$s um.</string>
+    <string name="review_currency_detected">Beträge als %1$s gelesen. Mit Fertig wechselt die Ausgabe von %2$s zu %1$s.</string>
     <string name="review_resize">Liste vergrößern oder verkleinern</string>
     <string name="editor_edit_receipt">Am Beleg bearbeiten</string>
     <string name="review_hint_person">Tippe auf alles, was %1$s hatte, in der Liste oder auf dem Foto.</string>
@@ -382,10 +381,19 @@
     <string name="review_skipped">Auch auf dem Beleg (%1$d)</string>
     <string name="review_tap_to_add">Zum Hinzufügen tippen</string>
     <string name="review_mismatch_title">Positionen ergeben nicht die Summe</string>
-    <string name="review_mismatch_message">Die Positionen ergeben %1$s, der Beleg sagt %2$s. Die Ausgabe wird %1$s.</string>
+    <string name="review_mismatch_message">Die Positionen ergeben %1$s, laut Beleg sind es %2$s. Die Ausgabe wird %1$s.</string>
     <string name="review_use_lines">Positionen verwenden</string>
     <string name="review_keep_currency">%1$s behalten</string>
     <string name="review_discard_changes_title">Änderungen verwerfen?</string>
     <string name="review_total_only">Fertig übernimmt nur die Summe</string>
+    <string name="review_check_amounts">Beträge prüfen (%1$d)</string>
+    <string name="review_check_lines">Positionen prüfen</string>
+    <string name="review_lines_over">Die Positionen liegen %1$s über der Summe.</string>
+    <string name="review_lines_under">Die Positionen liegen %1$s unter der Summe.</string>
+    <string name="review_action_add">%1$s hinzufügen</string>
+    <string name="review_action_remove">%1$s entfernen</string>
+    <string name="review_action_edit">Zeile bearbeiten</string>
+    <string name="editor_receipt_invalid">Diese Positionen ergeben keine gültige Aufteilung. Korrigiere sie am Beleg.</string>
+    <string name="search_no_match">Kein Treffer</string>
     <string name="review_discard">Verwerfen</string>
 </resources>
