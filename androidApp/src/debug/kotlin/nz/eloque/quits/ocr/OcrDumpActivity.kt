@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.TextView
 import kotlinx.coroutines.runBlocking
+import nz.eloque.quits.data.ocr.PaddleOcr
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -18,7 +19,7 @@ class OcrDumpActivity : Activity() {
         setContentView(status)
         val root = File(filesDir, "ocr-dump")
         thread {
-            val ocr = OnnxReceiptOcr(this)
+            val ocr = PaddleOcr(AndroidOcrRuntime(this))
             val out = File(root, "out").apply { mkdirs() }
             val images = File(root, "in").listFiles().orEmpty().sortedBy { it.name }
             images.forEachIndexed { i, image ->

@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.sqrt
 
 @Composable
 actual fun rememberReceiptImagePicker(onImage: (ByteArray) -> Unit): ReceiptImagePicker? {
@@ -47,7 +48,7 @@ actual fun rememberReceiptImagePicker(onImage: (ByteArray) -> Unit): ReceiptImag
     }
 }
 
-/** Decodes with EXIF rotation applied, scaled to at most [MAX_SIDE] pixels on the long side. */
+/** Decodes with EXIF rotation applied, scaled to at most [RECEIPT_MAX_PIXELS]. */
 private fun uprightJpeg(
     context: Context,
     uri: Uri,
@@ -55,9 +56,8 @@ private fun uprightJpeg(
     val bitmap =
         ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val longSide = maxOf(info.size.width, info.size.height)
-            if (longSide > MAX_SIDE) {
-                val scale = MAX_SIDE.toFloat() / longSide
+            val scale = sqrt(RECEIPT_MAX_PIXELS.toDouble() / (info.size.width.toLong() * info.size.height))
+            if (scale < 1) {
                 decoder.setTargetSize((info.size.width * scale).toInt(), (info.size.height * scale).toInt())
             }
         }
@@ -67,5 +67,3 @@ private fun uprightJpeg(
         out.toByteArray()
     }
 }
-
-private const val MAX_SIDE = 2000

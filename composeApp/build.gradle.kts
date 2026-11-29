@@ -81,6 +81,16 @@ val composeKitWebResources =
         null
     }
 
+// onnxruntime-web is loaded on the first receipt scan, so it is served next to the app instead of bundled
+val onnxRuntimeWeb =
+    tasks.register<Sync>("onnxRuntimeWeb") {
+        dependsOn(":kotlinWasmNpmInstall")
+        from(rootProject.layout.buildDirectory.dir("wasm/node_modules/onnxruntime-web/dist")) {
+            include("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm")
+        }
+        into(layout.buildDirectory.dir("onnxRuntimeWeb/ort"))
+    }
+
 kotlin {
     compilerOptions {
         // Disable expect actual warnings
@@ -164,11 +174,14 @@ kotlin {
         }
         wasmJsMain {
             composeKitWebResources?.let { resources.srcDir(it) }
+            resources.srcDir(files(layout.buildDirectory.dir("onnxRuntimeWeb")).builtBy(onnxRuntimeWeb))
+            resources.srcDir(rootProject.file("androidApp/src/main/assets"))
         }
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.kotlinx.browser)
             implementation(project(":sqliteWebWorker"))
+            implementation(npm("onnxruntime-web", libs.versions.onnxruntimeWeb.get()))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
