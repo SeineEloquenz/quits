@@ -6,8 +6,11 @@ package nz.eloque.quits.domain
  * largest-remainder method.
  */
 sealed interface Split {
-    /** Divides [total] into a share per participant. */
-    fun divide(total: Money): Map<MemberId, Money>
+    /** Divides [total] into a share per participant. [seed] picks who gets leftover minor units on ties. */
+    fun divide(
+        total: Money,
+        seed: String? = null,
+    ): Map<MemberId, Money>
 
     /** Equal split between [participants]. */
     data class Equal(
@@ -17,7 +20,10 @@ sealed interface Split {
             require(participants.isNotEmpty()) { "an entry needs at least one participant" }
         }
 
-        override fun divide(total: Money) = distribute(total, participants, participants.map { 1L })
+        override fun divide(
+            total: Money,
+            seed: String?,
+        ) = distribute(total, participants, participants.map { 1L }, seed)
     }
 
     /** Weighted by share counts (e.g. 2 shares vs 1). */
@@ -30,9 +36,12 @@ sealed interface Split {
             }
         }
 
-        override fun divide(total: Money): Map<MemberId, Money> {
+        override fun divide(
+            total: Money,
+            seed: String?,
+        ): Map<MemberId, Money> {
             val members = shares.keys.toList()
-            return distribute(total, members, members.map { shares.getValue(it) })
+            return distribute(total, members, members.map { shares.getValue(it) }, seed)
         }
     }
 
@@ -45,9 +54,12 @@ sealed interface Split {
             require(percent.values.sum() == 100) { "percentages must sum to 100" }
         }
 
-        override fun divide(total: Money): Map<MemberId, Money> {
+        override fun divide(
+            total: Money,
+            seed: String?,
+        ): Map<MemberId, Money> {
             val members = percent.keys.toList()
-            return distribute(total, members, members.map { percent.getValue(it).toLong() })
+            return distribute(total, members, members.map { percent.getValue(it).toLong() }, seed)
         }
     }
 
@@ -59,7 +71,10 @@ sealed interface Split {
             require(amounts.isNotEmpty()) { "an entry needs at least one participant" }
         }
 
-        override fun divide(total: Money): Map<MemberId, Money> {
+        override fun divide(
+            total: Money,
+            seed: String?,
+        ): Map<MemberId, Money> {
             val sum = amounts.values.fold(Money.zero(total.currency)) { acc, m -> acc + m }
             require(sum == total) {
                 "exact amounts (${sum.toDecimalString()}) must equal the total (${total.toDecimalString()})"
@@ -80,15 +95,18 @@ sealed interface Split {
             require(items.isNotEmpty()) { "an itemized split needs at least one item" }
         }
 
-        override fun divide(total: Money): Map<MemberId, Money> {
+        override fun divide(
+            total: Money,
+            seed: String?,
+        ): Map<MemberId, Money> {
             val sum = items.fold(Money.zero(total.currency)) { acc, item -> acc + item.amount }
             require(sum == total) {
                 "items (${sum.toDecimalString()}) must equal the total (${total.toDecimalString()})"
             }
             val minorByMember = mutableMapOf<MemberId, Long>()
-            for (item in items) {
+            items.forEachIndexed { index, item ->
                 val members = item.participants.toList()
-                distribute(item.amount, members, members.map { 1L }).forEach { (member, share) ->
+                distribute(item.amount, members, members.map { 1L }, seed?.let { "$it/$index" }).forEach { (member, share) ->
                     minorByMember[member] = (minorByMember[member] ?: 0L) + share.minorUnits
                 }
             }
@@ -111,29 +129,33 @@ sealed interface Split {
 
 /**
  * Allocates [total] across [members] proportionally to [weights], handing leftover minor units to
- * the largest fractional remainders so the parts sum exactly to [total]. Deterministic: ties break
- * by member id, so every device computes identical shares.
+ * the largest fractional remainders so the parts sum exactly to [total]. Ties go round-robin by member
+ * id, starting at a position derived from [seed] (the first member when null). Pure, so every device
+ * computes identical shares.
  */
 internal fun distribute(
     total: Money,
     members: List<MemberId>,
     weights: List<Long>,
+    seed: String? = null,
 ): Map<MemberId, Money> {
     val totalWeight = weights.sum()
     require(totalWeight > 0) { "weights must not all be zero" }
 
     if (total.minorUnits < 0) {
-        return distribute(Money(-total.minorUnits, total.currency), members, weights)
+        return distribute(Money(-total.minorUnits, total.currency), members, weights, seed)
             .mapValues { Money(-it.value.minorUnits, total.currency) }
     }
 
     val amounts = LongArray(members.size) { total.minorUnits * weights[it] / totalWeight }
     var leftover = total.minorUnits - amounts.sum()
 
+    val rank = members.indices.sortedBy { members[it].value }.withIndex().associate { (r, i) -> i to r }
+    val offset = seed?.let { (fnv1a(it) % members.size.toUInt()).toInt() } ?: 0
     val byRemainder =
         members.indices.sortedWith(
             compareByDescending<Int> { total.minorUnits * weights[it] % totalWeight }
-                .thenBy { members[it].value },
+                .thenBy { (rank.getValue(it) - offset + members.size) % members.size },
         )
     var i = 0
     while (leftover > 0) {
@@ -142,4 +164,13 @@ internal fun distribute(
         i += 1
     }
     return members.indices.associate { members[it] to Money(amounts[it], total.currency) }
+}
+
+/** 32-bit FNV-1a over UTF-16 code units. Changing it re-rounds every existing entry. */
+private fun fnv1a(value: String): UInt {
+    var hash = 0x811c9dc5u
+    for (c in value) {
+        hash = (hash xor c.code.toUInt()) * 0x01000193u
+    }
+    return hash
 }

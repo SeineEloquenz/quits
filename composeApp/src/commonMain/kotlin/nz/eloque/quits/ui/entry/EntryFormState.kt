@@ -8,6 +8,7 @@ import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.splitSeed
 import nz.eloque.quits.util.newId
 
 /** EQUAL splits the amount evenly between the selected payers. CUSTOM takes a per-member amount. */
@@ -53,6 +54,8 @@ data class EntryFormState(
     val draftLabel: String = "",
     val draftAmount: String = "",
     val draftParticipants: Set<MemberId> = emptySet(),
+    /** The entry's spentAt, so previews hand out leftover minor units like the saved [Bill]. */
+    val seed: Long? = null,
 ) {
     val isForeign: Boolean get() = baseCurrency != null && currency != baseCurrency
 }
@@ -347,7 +350,7 @@ fun EntryFormState.validate(): EntryValidation {
         try {
             when (val outcome = buildSplit(total)) {
                 is SplitOutcome.Invalid -> return EntryValidation.Invalid(outcome.reason)
-                is SplitOutcome.Valid -> Bill(payments, outcome.split)
+                is SplitOutcome.Valid -> Bill(payments, outcome.split, seed)
             }
         } catch (_: IllegalArgumentException) {
             return EntryValidation.Invalid(EntryValidationError.InvalidSplit)
@@ -465,7 +468,7 @@ private fun EntryFormState.buildSplit(total: Money): SplitOutcome =
                 SplitOutcome.Invalid(EntryValidationError.ItemsSum)
             } else {
                 val itemized = Split.Itemized(built)
-                if (itemized.divide(total).values.any { it.isNegative }) {
+                if (itemized.divide(total, seed?.let { splitSeed(it, total) }).values.any { it.isNegative }) {
                     SplitOutcome.Invalid(EntryValidationError.DiscountTooLarge)
                 } else {
                     SplitOutcome.Valid(itemized)

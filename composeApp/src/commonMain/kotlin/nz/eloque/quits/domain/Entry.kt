@@ -42,7 +42,7 @@ class Entry(
      */
     val splitSupported: Boolean = true,
 ) : Entity<EntryId>() {
-    val bill: Bill = Bill(payments, split)
+    val bill: Bill = Bill(payments, split, spentAt)
     val payments: List<Payment> get() = bill.payments
     val split: Split get() = bill.split
 

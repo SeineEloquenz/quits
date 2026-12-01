@@ -3,6 +3,7 @@ package nz.eloque.quits.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 
 class SplitTest {
     private val a = mid("a")
@@ -91,5 +92,31 @@ class SplitTest {
         assertEquals(usd(2334), shares[a])
         assertEquals(usd(2333), shares[b])
         assertEquals(usd(2333), shares[c])
+    }
+
+    @Test
+    fun seed_rotates_who_gets_the_leftover_cent() {
+        val equal = Split.Equal(listOf(a, b, c))
+        val luckyByEntry = (1..30).map { n -> equal.divide(usd(100), "e$n").filterValues { it == usd(34) }.keys.single() }
+
+        assertEquals(setOf(a, b, c), luckyByEntry.toSet())
+        assertEquals(equal.divide(usd(100), "e1"), equal.divide(usd(100), "e1"))
+    }
+
+    @Test
+    fun seed_keeps_negative_totals_mirrored() {
+        val equal = Split.Equal(listOf(a, b, c))
+        (1..10).forEach { n ->
+            assertEquals(equal.divide(usd(100), "e$n").mapValues { -it.value }, equal.divide(usd(-100), "e$n"))
+        }
+    }
+
+    @Test
+    fun itemized_rotates_the_leftover_cent_per_item() {
+        val items = (1..30).map { Split.Itemized.Item("Item $it", usd(100), setOf(a, b, c)) }
+        val shares = Split.Itemized(items).divide(usd(3000), "e")
+
+        assertEquals(usd(3000), shares.values.reduce { x, y -> x + y })
+        assertTrue(shares.values.all { it.minorUnits in 997L..1003L }, "shares $shares")
     }
 }

@@ -62,6 +62,7 @@ import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.isIncome
+import nz.eloque.quits.domain.splitSeed
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.editor_add_item
 import nz.eloque.quits.resources.editor_customize_paid_link
@@ -767,7 +768,7 @@ private fun percentagePreview(
             if (p != null && p > 0) m.id to p else null
         }
     if (entries.sumOf { it.second } == 100) {
-        val exact = Split.Percentage(entries.toMap()).divide(total)
+        val exact = Split.Percentage(entries.toMap()).divide(total, state.seed?.let { splitSeed(it, total) })
         return exact[memberId]
     }
     return Money(total.minorUnits * percent / 100, currency)
@@ -792,7 +793,7 @@ private fun sharesPreview(
         }
     if (entries.isEmpty()) return null
     return try {
-        Split.Shares(entries.toMap()).divide(total)[memberId]
+        Split.Shares(entries.toMap()).divide(total, state.seed?.let { splitSeed(it, total) })[memberId]
     } catch (_: IllegalArgumentException) {
         null
     }
