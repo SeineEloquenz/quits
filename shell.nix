@@ -26,7 +26,7 @@ let
 
   jdk = pkgs.jdk21;
 
-  ndkVersion = "28.0.13004108";
+  ndkVersion = (builtins.fromTOML (builtins.readFile ./gradle/libs.versions.toml)).versions.ndk;
 
   # ONNX Runtime's own Gradle build (androidApp/onnxruntime) needs platform 34 and build-tools 34.0.0.
   androidSdk = pkgs.androidenv.composeAndroidPackages {

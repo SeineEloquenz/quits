@@ -54,7 +54,7 @@ android {
         compose = true
     }
 
-    ndkVersion = "28.0.13004108"
+    ndkVersion = libs.versions.ndk.get()
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

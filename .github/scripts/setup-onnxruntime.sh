@@ -2,7 +2,7 @@
 # Installs what the buildOnnxRuntime Gradle task needs on a GitHub Ubuntu runner.
 set -euo pipefail
 
-ndk=$(sed -n 's/^ *ndkVersion = "\(.*\)"$/\1/p' androidApp/build.gradle.kts)
+ndk=$(sed -n 's/^ndk = "\(.*\)"$/\1/p' gradle/libs.versions.toml)
 
 sudo apt-get update -q
 sudo apt-get install -qy ninja-build python3-flatbuffers
