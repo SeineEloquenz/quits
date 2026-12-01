@@ -116,9 +116,8 @@ sealed interface Split {
             items.forEachIndexed { index, item ->
                 if (!item.proportional) return@forEachIndexed
                 val members = item.participants.toList()
-                val weights = members.map { (regular[it] ?: 0L).coerceAtLeast(0L) }
-                val seedForItem = seed?.let { "$it/$index" }
-                distribute(item.amount, members, if (weights.sum() > 0) weights else members.map { 1L }, seedForItem).forEach { (member, share) ->
+                val weights = members.map { (regular[it] ?: 0L).coerceAtLeast(0L) }.takeIf { it.sum() > 0 } ?: members.map { 1L }
+                distribute(item.amount, members, weights, seed?.let { "$it/$index" }).forEach { (member, share) ->
                     minorByMember[member] = (minorByMember[member] ?: 0L) + share.minorUnits
                 }
             }
