@@ -1,0 +1,2 @@
+* Show the exchange rate on foreign-currency entries
+* Spread leftover cents from uneven splits fairly between members. Groups settled on an older version may show a few cents outstanding
