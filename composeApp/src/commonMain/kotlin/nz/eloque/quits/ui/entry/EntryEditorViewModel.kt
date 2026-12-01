@@ -121,6 +121,7 @@ class EntryEditorViewModel(
         val defaultSplit = groupDefault?.takeIf { allIds.isNotEmpty() }?.splitFor(allIds.toList())
         val normalizedDefault = defaultSplit?.let { DefaultSplit.from(it, allIds.toList()) }
         if (existing == null) {
+            val now = nowMillis()
             val form =
                 EntryFormState(
                     kind = kind,
@@ -128,6 +129,7 @@ class EntryEditorViewModel(
                     members = members,
                     currency = group.baseCurrency,
                     equalSelected = allIds,
+                    seed = now,
                 )
             return EntryEditorUiState(
                 loaded = true,
@@ -135,7 +137,7 @@ class EntryEditorViewModel(
                 form = if (defaultSplit != null && kind == EntryKind.EXPENSE) form.withSplit(defaultSplit) else form,
                 groupDefault = normalizedDefault,
                 categories = group.categories,
-                spentAt = nowMillis(),
+                spentAt = now,
                 tzOffsetMinutes = currentOffsetMinutes(),
             )
         }
@@ -164,6 +166,7 @@ class EntryEditorViewModel(
                     payerMode = if (isEvenSplit) PayerMode.EQUAL else PayerMode.CUSTOM,
                     payerSelected = distinctPayers.toSet(),
                     paid = paid,
+                    seed = existing.spentAt,
                 ).withSplit(existing.split),
             groupDefault = normalizedDefault,
             categories = group.categories,
@@ -177,7 +180,7 @@ class EntryEditorViewModel(
 
     fun setTitle(value: String) = _state.update { it.copy(title = value) }
 
-    fun setSpentAt(millis: Long) = _state.update { it.copy(spentAt = millis) }
+    fun setSpentAt(millis: Long) = _state.update { it.copy(spentAt = millis, form = it.form.copy(seed = millis)) }
 
     fun setCategoryId(value: CategoryId?) = _state.update { it.copy(categoryId = value) }
 

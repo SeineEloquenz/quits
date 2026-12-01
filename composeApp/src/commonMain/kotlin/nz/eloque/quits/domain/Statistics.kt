@@ -58,7 +58,7 @@ fun Group.spending(): Spending {
         val baseAmount = entry.totalIn(baseCurrency)
         if (!baseAmount.isPositive) continue
         val owers = entry.shares.keys.toList()
-        distribute(baseAmount, owers, owers.map { entry.shares.getValue(it).minorUnits })
+        distribute(baseAmount, owers, owers.map { entry.shares.getValue(it).minorUnits }, entry.bill.tieSeed)
             .forEach { (member, share) -> perMember[member] = (perMember[member] ?: 0L) + share.minorUnits }
     }
     val byMember =

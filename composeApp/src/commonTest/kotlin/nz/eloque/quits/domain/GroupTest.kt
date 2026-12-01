@@ -87,6 +87,23 @@ class GroupTest {
     }
 
     @Test
+    fun leftover_cents_rotate_across_entries() {
+        val entries =
+            (1..30).map {
+                Entry(
+                    EntryId("e$it"),
+                    "Coffee",
+                    listOf(Payment(c, usd(100))),
+                    Split.Equal(listOf(a, b, c)),
+                    spentAt = 1_700_000_000_000L + it * 61_234L,
+                )
+            }
+        val balances = Group(GroupId("g"), "g", USD, members, entries).balances()
+
+        assertTrue(listOf(a, b).all { -balances.of(it).minorUnits in 997L..1003L }, "balances ${balances.net}")
+    }
+
+    @Test
     fun foreign_expense_balances_net_to_zero_despite_rounding() {
         // 100.00 EUR paid by A, split equally A/B/C; base USD at 1.1. Converting the three 33.3x
         // shares one by one wouldn't sum to the converted total, yet the group must net to zero.

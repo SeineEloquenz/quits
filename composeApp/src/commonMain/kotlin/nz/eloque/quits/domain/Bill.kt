@@ -16,6 +16,8 @@ data class Payment(
 data class Bill(
     val payments: List<Payment>,
     val split: Split,
+    /** The owning entry's spentAt. Rotates who gets leftover minor units on ties across bills. */
+    val seed: Long? = null,
 ) {
     init {
         require(payments.isNotEmpty()) { "a bill needs at least one payment" }
@@ -27,8 +29,11 @@ data class Bill(
     val currency: Currency = payments.first().amount.currency
     val total: Money = payments.fold(Money.zero(currency)) { acc, p -> acc + p.amount }
 
+    /** The [Split.divide] seed derived from [seed] and [total]. */
+    val tieSeed: String? = seed?.let { splitSeed(it, total) }
+
     /** Each participant's share of [total], derived from [split] and guaranteed to sum to it. */
-    val shares: Map<MemberId, Money> = split.divide(total)
+    val shares: Map<MemberId, Money> = split.divide(total, tieSeed)
 
     /** Every member who paid or holds a share. */
     val members: Set<MemberId> = payments.map { it.member }.toSet() + shares.keys
@@ -41,3 +46,9 @@ data class Bill(
     /** What each member paid minus their share. Sums to zero. */
     fun net(): Map<MemberId, Money> = members.associateWith { paymentsBy(it) - shareOf(it) }
 }
+
+/** The [Split.divide] seed for a bill spent at [spentAt] totalling [total]. Both survive sync and export. */
+internal fun splitSeed(
+    spentAt: Long,
+    total: Money,
+): String = "$spentAt/${total.minorUnits}"

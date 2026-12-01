@@ -169,6 +169,7 @@ class GroupRepositoryTest {
                             Split.Itemized.Item("Wine", Money(7000, usd), setOf(a, b, c)),
                         ),
                     ),
+                    spentAt = 1_700_000_000_000L,
                 )
             repo.upsertEntry(GroupId("g"), itemized)
 

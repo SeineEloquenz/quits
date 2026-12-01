@@ -74,10 +74,10 @@ class Group(
             val sign = entry.kind.balanceSign
             val paymentsByMember = entry.payments.groupBy { it.member }.mapValues { (_, ps) -> ps.sumOf { it.amount.minorUnits } }
             val payers = paymentsByMember.keys.toList()
-            distribute(baseTotal, payers, payers.map { paymentsByMember.getValue(it) })
+            distribute(baseTotal, payers, payers.map { paymentsByMember.getValue(it) }, entry.bill.tieSeed)
                 .forEach { (member, share) -> credit(member, sign * share.minorUnits) }
             val owers = entry.shares.keys.toList()
-            distribute(baseTotal, owers, owers.map { entry.shares.getValue(it).minorUnits })
+            distribute(baseTotal, owers, owers.map { entry.shares.getValue(it).minorUnits }, entry.bill.tieSeed)
                 .forEach { (member, share) -> credit(member, -sign * share.minorUnits) }
         }
         for (settlement in settlements) {
