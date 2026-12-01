@@ -15,7 +15,6 @@ string|action_dismiss|RGlzbWlzcw==
 string|action_join|Sm9pbg==
 string|action_ok|T0s=
 string|action_record|UmVjb3Jk
-string|action_reset|UmVzZXQ=
 string|action_save|U2F2ZQ==
 string|action_share_link|U2hhcmUgbGluaw==
 string|add_group_import_failed|Q291bGQgbm90IGltcG9ydCB0aGlzIGZpbGU6ICUxJHM=
@@ -50,7 +49,6 @@ string|cd_category_color_option|Q29sb3IgJTEkZA==
 string|cd_clear_search|Q2xlYXIgc2VhcmNo
 string|cd_close_menu|Q2xvc2UgYWN0aW9ucw==
 string|cd_collapsed|Q29sbGFwc2Vk
-string|cd_delete|RGVsZXRlICUxJHM=
 string|cd_expanded|RXhwYW5kZWQ=
 string|cd_invite_qr|SW52aXRlIFFSIGNvZGU=
 string|cd_menu|T3BlbiBncm91cHMgbWVudQ==
@@ -60,7 +58,6 @@ string|cd_remove|UmVtb3ZlICUxJHM=
 string|cd_rename|UmVuYW1lICUxJHM=
 string|cd_search|U2VhcmNoIGFjdGl2aXR5
 string|cd_settings|U2V0dGluZ3M=
-string|cd_sync|U3luYw==
 string|create_group_footer|SXQgc3RheXMgb24gdGhpcyBkZXZpY2UgdW50aWwgeW91IGNob29zZSB0byBzaGFyZSBpdA==
 string|create_group_intro|R2l2ZSB5b3VyIGdyb3VwIGEgbmFtZS4gWW91IGNhbiBhZGQgbWVtYmVycyBhbmQgY2hhbmdlIHRoZXNlIGxhdGVyLg==
 string|date_today|VG9kYXk=
@@ -86,10 +83,10 @@ string|detail_for_whom|Rm9yIHdob20=
 string|detail_items|SXRlbXM=
 string|detail_last_synced|TGFzdCBzeW5jZWQgJTEkcw==
 string|detail_local_only|VGhpcyBncm91cCBpcyBvbiB0aGlzIGRldmljZSBvbmx5Lg==
-string|detail_members|TWVtYmVycw==
 string|detail_no_matches|Tm8gYWN0aXZpdHkgbWF0Y2hlcyB5b3VyIGZpbHRlcnMu
 string|detail_not_synced|Tm90IHN5bmNlZCB5ZXQ=
 string|detail_note|Tm90ZQ==
+string|detail_original_amount|JTEkcyDCtyAlMiRz
 string|detail_owed_by|T3dlZCBieQ==
 string|detail_paid_by|cGFpZCBieSAlMSRz
 string|detail_qr_hint|U2NhbiB3aXRoIGFueSBjYW1lcmEgYXBwIHRvIGpvaW4u
@@ -140,8 +137,6 @@ string|editor_paid_by_prompt|VGFwIHdobyBwYWlk
 string|editor_paid_by|UGFpZCBieQ==
 string|editor_paid_for|UGFpZCBmb3I=
 string|editor_placeholder_amount|YW1vdW50
-string|editor_placeholder_percent|JQ==
-string|editor_placeholder_shares|c2hhcmVz
 string|editor_rate_fetching|RmV0Y2hpbmcgbGl2ZSByYXRl4oCm
 string|editor_received_by_hint|JTEkcyByZWNlaXZlZCAlMiRz
 string|editor_received_by_prompt|VGFwIHdobyByZWNlaXZlZCBpdA==
@@ -155,7 +150,6 @@ string|editor_save_expense|U2F2ZSBleHBlbnNl
 string|editor_save_income|U2F2ZSBpbmNvbWU=
 string|editor_shares_decrease|RGVjcmVhc2Ugc2hhcmVz
 string|editor_shares_increase|SW5jcmVhc2Ugc2hhcmVz
-string|editor_shares_suffix|w5c=
 string|editor_split_desc_equal|RXZlcnlvbmUgc2VsZWN0ZWQgZ2V0cyB0aGUgc2FtZSBwYXJ0
 string|editor_split_desc_exact|RW50ZXIgZWFjaCBwZXJzb24ncyBhbW91bnQ=
 string|editor_split_desc_itemized|QWRkIGVhY2ggcmVjZWlwdCBsaW5lIGFuZCB3aG8gc2hhcmVkIGl0LiBUYXAgYSBsaW5lIHRvIGVkaXQgaXQu
@@ -229,10 +223,7 @@ string|group_rename_menu|UmVuYW1lIGdyb3Vw
 string|group_rename_title|UmVuYW1lIGdyb3Vw
 string|group_unarchive_menu|VW5hcmNoaXZlIGdyb3Vw
 string|groups_base_currency|QmFzZSBjdXJyZW5jeQ==
-string|groups_heading|R3JvdXBz
-string|groups_join_group|Sm9pbiBncm91cA==
 string|groups_join_not_found|Tm8gZ3JvdXAgZm91bmQgZm9yIGNvZGUgIiUxJHMi
-string|groups_member_count|JTEkZCBtZW1iZXJzIMK3ICUyJHM=
 string|groups_new_group|TmV3IGdyb3Vw
 string|have_invite_body|RW50ZXIgdGhlIGNvZGUgb3IgbGluayBzb21lb25lIHNlbnQgeW91
 string|have_invite_title|SSBoYXZlIGFuIGludml0ZQ==
@@ -295,16 +286,13 @@ string|relay_info_retry|VHJ5IGFnYWlu
 string|relay_info_silent|VGhpcyBzZXJ2ZXIgZGlkIG5vdCByZXBvcnQgaXRzIHNldHRpbmdzLiBJdCBtYXkgYmUgdW5yZWFjaGFibGUsIG9yIHRvbyBvbGQgdG8gZGVzY3JpYmUgaXRzZWxmLg==
 string|relay_info_title|U3luYyBzZXJ2ZXI=
 string|search_currency|U2VhcmNoIGN1cnJlbmN5
+string|search_member|U2VhcmNoIG1lbWJlcnM=
 string|settings_advanced_desc|UmVsYXkgYW5kIHN5bmMgY29uZmlndXJhdGlvbi4gVGhlIGRlZmF1bHRzIHdvcmsgb3V0IG9mIHRoZSBib3gg4oCUIGNoYW5nZSB0aGVzZSBvbmx5IHRvIHBvaW50IGF0IHlvdXIgb3duIHJlbGF5Lg==
 string|settings_advanced|QWR2YW5jZWQ=
 string|settings_instance_secret|SW5zdGFuY2UgcGFzc3dvcmQgKG9wdGlvbmFsKQ==
 string|settings_relay_url|UmVsYXkgVVJM
-string|settings_saved|U2F2ZWQ=
-string|settings_sync|U3luYw==
 string|settings_title|U2V0dGluZ3M=
 string|settle_up_all_settled|QWxsIHNldHRsZWQgdXA=
-string|settle_up_confirm_body|UmVjb3JkIHRoYXQgJTEkcyBwYWlkICUyJHMgJTMkcz8=
-string|settle_up_confirm_title|UmVjb3JkIHNldHRsZW1lbnQ/
 string|settle_up_custom_link|UmVjb3JkIGEgZGlmZmVyZW50IGFtb3VudCDigLo=
 string|settle_up_from|RnJvbQ==
 string|settle_up_none|Tm8gb3V0c3RhbmRpbmcgYmFsYW5jZXMg4oCUIGV2ZXJ5b25lJ3Mgc2V0dGxlZCB1cC4=

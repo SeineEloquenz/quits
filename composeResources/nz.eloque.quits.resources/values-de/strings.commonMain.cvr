@@ -15,7 +15,6 @@ string|action_dismiss|U2NobGllw59lbg==
 string|action_join|QmVpdHJldGVu
 string|action_ok|T0s=
 string|action_record|VmVyYnVjaGVu
-string|action_reset|WnVyw7xja3NldHplbg==
 string|action_save|U3BlaWNoZXJu
 string|action_share_link|TGluayB0ZWlsZW4=
 string|add_group_import_failed|RGF0ZWkga29ubnRlIG5pY2h0IGltcG9ydGllcnQgd2VyZGVuOiAlMSRz
@@ -50,7 +49,6 @@ string|cd_category_color_option|RmFyYmUgJTEkZA==
 string|cd_clear_search|U3VjaGUgbMO2c2NoZW4=
 string|cd_close_menu|QWt0aW9uZW4gc2NobGllw59lbg==
 string|cd_collapsed|RWluZ2VrbGFwcHQ=
-string|cd_delete|JTEkcyBsw7ZzY2hlbg==
 string|cd_expanded|QXVzZ2VrbGFwcHQ=
 string|cd_invite_qr|RWlubGFkdW5ncy1RUi1Db2Rl
 string|cd_menu|R3J1cHBlbm1lbsO8IMO2ZmZuZW4=
@@ -60,7 +58,6 @@ string|cd_remove|JTEkcyBlbnRmZXJuZW4=
 string|cd_rename|JTEkcyB1bWJlbmVubmVu
 string|cd_search|QWt0aXZpdMOkdCBkdXJjaHN1Y2hlbg==
 string|cd_settings|RWluc3RlbGx1bmdlbg==
-string|cd_sync|U3luY2hyb25pc2llcmVu
 string|create_group_footer|U2llIGJsZWlidCBhdWYgZGllc2VtIEdlcsOkdCwgYmlzIGR1IHNpZSB0ZWlsc3Q=
 string|create_group_intro|R2liIGRlaW5lciBHcnVwcGUgZWluZW4gTmFtZW4uIE1pdGdsaWVkZXIgdW5kIEVpbnN0ZWxsdW5nZW4ga2FubnN0IGR1IHNww6R0ZXIgw6RuZGVybi4=
 string|date_today|SGV1dGU=
@@ -86,10 +83,10 @@ string|detail_for_whom|RsO8ciB3ZW4=
 string|detail_items|UG9zaXRpb25lbg==
 string|detail_last_synced|WnVsZXR6dCBzeW5jaHJvbmlzaWVydCAlMSRz
 string|detail_local_only|RGllc2UgR3J1cHBlIGlzdCBudXIgbG9rYWwu
-string|detail_members|TWl0Z2xpZWRlcg==
 string|detail_no_matches|S2VpbmUgQWt0aXZpdMOkdCBlbnRzcHJpY2h0IGRlaW5lbiBGaWx0ZXJuLg==
 string|detail_not_synced|Tm9jaCBuaWNodCBzeW5jaHJvbmlzaWVydA==
 string|detail_note|Tm90aXo=
+string|detail_original_amount|JTEkcyDCtyAlMiRz
 string|detail_owed_by|R2VzY2h1bGRldCB2b24=
 string|detail_paid_by|YmV6YWhsdCB2b24gJTEkcw==
 string|detail_qr_hint|TWl0IGVpbmVyIGJlbGllYmlnZW4gS2FtZXJhLUFwcCBzY2FubmVuLCB1bSBiZWl6dXRyZXRlbi4=
@@ -140,8 +137,6 @@ string|editor_paid_by_prompt|V2VyIGhhdCBiZXphaGx0Pw==
 string|editor_paid_by|QmV6YWhsdCB2b24=
 string|editor_paid_for|QmV6YWhsdCBmw7xy
 string|editor_placeholder_amount|QmV0cmFn
-string|editor_placeholder_percent|JQ==
-string|editor_placeholder_shares|QW50ZWlsZQ==
 string|editor_rate_fetching|TGl2ZS1LdXJzIHdpcmQgYWJnZXJ1ZmVu4oCm
 string|editor_received_by_hint|JTEkcyBoYXQgJTIkcyBlcmhhbHRlbg==
 string|editor_received_by_prompt|V2VyIGhhdCBlcyBlcmhhbHRlbj8=
@@ -155,7 +150,6 @@ string|editor_save_expense|QXVzZ2FiZSBzcGVpY2hlcm4=
 string|editor_save_income|RWlubmFobWUgc3BlaWNoZXJu
 string|editor_shares_decrease|QW50ZWlsZSB2ZXJyaW5nZXJu
 string|editor_shares_increase|QW50ZWlsZSBlcmjDtmhlbg==
-string|editor_shares_suffix|w5c=
 string|editor_split_desc_equal|R2xlaWNoZXIgVGVpbCBmw7xyIGFsbGUgQXVzZ2V3w6RobHRlbg==
 string|editor_split_desc_exact|R2liIGRlbiBCZXRyYWcgamVkZXIgUGVyc29uIGVpbg==
 string|editor_split_desc_itemized|RsO8Z2UgamVkZSBQb3NpdGlvbiBkZXIgUmVjaG51bmcgaGluenUgdW5kIHdlciBzaWUgZ2V0ZWlsdCBoYXQuIFRpcHBlIGF1ZiBlaW5lIFBvc2l0aW9uLCB1bSBzaWUgenUgYmVhcmJlaXRlbi4=
@@ -229,10 +223,7 @@ string|group_rename_menu|R3J1cHBlIHVtYmVuZW5uZW4=
 string|group_rename_title|R3J1cHBlIHVtYmVuZW5uZW4=
 string|group_unarchive_menu|QXJjaGl2aWVydW5nIGF1ZmhlYmVu
 string|groups_base_currency|QmFzaXN3w6RocnVuZw==
-string|groups_heading|R3J1cHBlbg==
-string|groups_join_group|R3J1cHBlIGJlaXRyZXRlbg==
 string|groups_join_not_found|S2VpbmUgR3J1cHBlIGbDvHIgQ29kZSAiJTEkcyIgZ2VmdW5kZW4=
-string|groups_member_count|JTEkZCBNaXRnbGllZGVyIMK3ICUyJHM=
 string|groups_new_group|TmV1ZSBHcnVwcGU=
 string|have_invite_body|Q29kZSBvZGVyIExpbmsgZWluZ2ViZW4sIGRlbiBkdSBiZWtvbW1lbiBoYXN0
 string|have_invite_title|SWNoIGhhYmUgZWluZSBFaW5sYWR1bmc=
@@ -295,16 +286,13 @@ string|relay_info_retry|RXJuZXV0IHZlcnN1Y2hlbg==
 string|relay_info_silent|RGllc2VyIFNlcnZlciBoYXQgc2VpbmUgRWluc3RlbGx1bmdlbiBuaWNodCBnZW1lbGRldC4gRXIgaXN0IGV2ZW50dWVsbCBuaWNodCBlcnJlaWNoYmFyIG9kZXIgenUgYWx0LCB1bSBzaWNoIHp1IGJlc2NocmVpYmVuLg==
 string|relay_info_title|U3luYy1TZXJ2ZXI=
 string|search_currency|V8OkaHJ1bmcgc3VjaGVu
+string|search_member|TWl0Z2xpZWRlciBzdWNoZW4=
 string|settings_advanced_desc|UmVsYXktIHVuZCBTeW5jLUtvbmZpZ3VyYXRpb24uIERpZSBWb3JlaW5zdGVsbHVuZ2VuIGZ1bmt0aW9uaWVyZW4gc29mb3J0IOKAlCDDpG5kZXJlIHNpZSBudXIsIHVtIGRlaW4gZWlnZW5lcyBSZWxheSB6dSBudXR6ZW4u
 string|settings_advanced|RXJ3ZWl0ZXJ0
 string|settings_instance_secret|UmVsYXktUGFzc3dvcnQgKG9wdGlvbmFsKQ==
 string|settings_relay_url|UmVsYXktVVJM
-string|settings_saved|R2VzcGVpY2hlcnQ=
-string|settings_sync|U3luY2hyb25pc2llcnVuZw==
 string|settings_title|RWluc3RlbGx1bmdlbg==
 string|settle_up_all_settled|QWxsZXMgYXVzZ2VnbGljaGVu
-string|settle_up_confirm_body|RXJmYXNzZW4sIGRhc3MgJTEkcyAlMiRzICUzJHMgZ2V6YWhsdCBoYXQ/
-string|settle_up_confirm_title|WmFobHVuZyBlcmZhc3Nlbj8=
 string|settle_up_custom_link|QW5kZXJlbiBCZXRyYWcgdmVyYnVjaGVuIOKAug==
 string|settle_up_from|Vm9u
 string|settle_up_none|S2VpbmUgb2ZmZW5lbiBTYWxkZW4g4oCUIGFsbGUgc2luZCBhdXNnZWdsaWNoZW4u
