@@ -408,7 +408,7 @@ private fun EntryFormState.itemizedItems(): List<Split.Itemized.Item> = items.ma
 /** What each member owes for the itemized lines, or null while they don't make a valid split. */
 fun EntryFormState.itemizedShares(): Map<MemberId, Money>? {
     val total = Money.parse(amount.trim(), currency) ?: return null
-    return (buildSplit(total) as? SplitOutcome.Valid)?.split?.divide(total)
+    return (buildSplit(total) as? SplitOutcome.Valid)?.split?.divide(total, seed?.let { splitSeed(it, total) })
 }
 
 /** For an itemized split, re-derives [EntryFormState.amount] from the item sum and refreshes the equal-payer split. A no-op otherwise. */
