@@ -1,0 +1,524 @@
+{"name": "c000", "set": "cord", "currency": "IDR", "items": [6000000], "fees": [545500, -6000000], "total": 6000000}
+{"name": "c001", "set": "cord", "currency": "IDR", "items": [1750000, 4600000, 2750000], "fees": [], "total": 9100000}
+{"name": "c002", "set": "cord", "currency": "IDR", "items": [2400000, 400000], "fees": [], "total": 2800000}
+{"name": "c003", "set": "cord", "currency": "IDR", "items": [1100000], "fees": [], "total": 1100000}
+{"name": "c004", "set": "cord", "currency": "IDR", "items": [8200000, 6100000, 5100000], "fees": [-1940000], "total": 17460000}
+{"name": "c005", "set": "cord", "currency": "IDR", "items": [2818200], "fees": [281800], "total": 3100000}
+{"name": "c006", "set": "cord", "currency": "IDR", "items": [1300000, 2400000, 900000], "fees": [], "total": 4600000}
+{"name": "c007", "set": "cord", "currency": "IDR", "items": [10000000, 90900], "fees": [1009100], "total": 11100000}
+{"name": "c008", "set": "cord", "currency": "IDR", "items": [4545500], "fees": [454500], "total": 5000000}
+{"name": "c009", "set": "cord", "currency": "IDR", "items": [3600000], "fees": [], "total": null}
+{"name": "c010", "set": "cord", "currency": "IDR", "items": [1700000], "fees": [], "total": 1700000}
+{"name": "c011", "set": "cord", "currency": "IDR", "items": [23000000], "fees": [], "total": 23000000}
+{"name": "c012", "set": "cord", "currency": "IDR", "items": [], "fees": [], "total": 12000000}
+{"name": "c013", "set": "cord", "currency": "IDR", "items": [4363600, 300000], "fees": [466400], "total": 5130000}
+{"name": "c014", "set": "cord", "currency": "IDR", "items": [3800000, 5500000, 6500000, 3500000, 2500000, 2000000], "fees": [2558500, 1785000], "total": 28143500}
+{"name": "c015", "set": "cord", "currency": "IDR", "items": [2500000, 3800000], "fees": [], "total": 6300000}
+{"name": "c016", "set": "cord", "currency": "IDR", "items": [5909100, 454500], "fees": [636400], "total": 7000000}
+{"name": "c017", "set": "cord", "currency": "IDR", "items": [2500000, 3800000, 1400000, 1400000], "fees": [], "total": 9100000}
+{"name": "c018", "set": "cord", "currency": "IDR", "items": [15600000], "fees": [], "total": 15600000}
+{"name": "c019", "set": "cord", "currency": "IDR", "items": [6000000, 10000000], "fees": [1600000], "total": 17600000}
+{"name": "c020", "set": "cord", "currency": "IDR", "items": [6450000, 7950000, 6950000, 6450000, 4760000], "fees": [3435100, 1790800], "total": 37785900}
+{"name": "c021", "set": "cord", "currency": "IDR", "items": [3500000, 300000], "fees": [], "total": 3800000}
+{"name": "c022", "set": "cord", "currency": "IDR", "items": [2000000, 2000000], "fees": [], "total": 4000000}
+{"name": "c023", "set": "cord", "currency": "IDR", "items": [5400000, 900000], "fees": [], "total": 6300000}
+{"name": "c024", "set": "cord", "currency": "IDR", "items": [5600000, 6200000], "fees": [], "total": 11800000}
+{"name": "c025", "set": "cord", "currency": "IDR", "items": [1000000, 1700000, 1600000], "fees": [], "total": 4300000}
+{"name": "c026", "set": "cord", "currency": "IDR", "items": [6500000, 6500000], "fees": [], "total": 13800000}
+{"name": "c027", "set": "cord", "currency": "IDR", "items": [3300000, 2300000], "fees": [560000], "total": 6160000}
+{"name": "c028", "set": "cord", "currency": "IDR", "items": [19400000, 7500000, 10000000], "fees": [3874500, 1845000], "total": 42619500}
+{"name": "c029", "set": "cord", "currency": "IDR", "items": [1090900, 5445500, 1272700, 1272700, 1363600, 2818200], "fees": [1326400], "total": 14590000}
+{"name": "c030", "set": "cord", "currency": "IDR", "items": [2863600], "fees": [286400], "total": 3150000}
+{"name": "c031", "set": "cord", "currency": "IDR", "items": [8550000, 8550000], "fees": [1812600, 1026000], "total": 11388600}
+{"name": "c032", "set": "cord", "currency": "IDR", "items": [2400000], "fees": [], "total": 2400000}
+{"name": "c033", "set": "cord", "currency": "IDR", "items": [5050000, 6700000, 6700000], "fees": [1955700, 1107000], "total": 14812700}
+{"name": "c034", "set": "cord", "currency": "IDR", "items": [7500000, 1000000], "fees": [850000], "total": 9350000}
+{"name": "c035", "set": "cord", "currency": "IDR", "items": [1800000, 1100000, 1300000, 1200000], "fees": [], "total": 5400000}
+{"name": "c036", "set": "cord", "currency": "IDR", "items": [4000000], "fees": [], "total": 4000000}
+{"name": "c037", "set": "cord", "currency": "IDR", "items": [2000000], "fees": [], "total": null}
+{"name": "c038", "set": "cord", "currency": "IDR", "items": [7800000, 6500000, 5800000, 10800000, 8800000, 3880000, 5000000, 3800000, 3800000], "fees": [6039400, 4213500], "total": 66432900}
+{"name": "c039", "set": "cord", "currency": "IDR", "items": [194400000, 97500000, 97200000], "fees": [], "total": null}
+{"name": "c040", "set": "cord", "currency": "IDR", "items": [5400000, 1400000], "fees": [], "total": 6800000}
+{"name": "c041", "set": "cord", "currency": "IDR", "items": [4761900, 3030300, 3463200, 3030300, 3030300, 4329000, 1298700, 1298700, 2597400, 4761900], "fees": [4898200], "total": 36500000}
+{"name": "c042", "set": "cord", "currency": "IDR", "items": [1500000], "fees": [150000], "total": 1650000}
+{"name": "c043", "set": "cord", "currency": "IDR", "items": [16500000], "fees": [], "total": 16500000}
+{"name": "c044", "set": "cord", "currency": "IDR", "items": [3000000], "fees": [], "total": 3000000}
+{"name": "c045", "set": "cord", "currency": "IDR", "items": [2500000, 2800000, 2800000, 700000], "fees": [], "total": 8800000}
+{"name": "c046", "set": "cord", "currency": "IDR", "items": [2000000, 2000000], "fees": [], "total": 4000000}
+{"name": "c047", "set": "cord", "currency": "IDR", "items": [4500000, 1800000], "fees": [], "total": 6300000}
+{"name": "c048", "set": "cord", "currency": "IDR", "items": [2500000], "fees": [], "total": 2500000}
+{"name": "c049", "set": "cord", "currency": "IDR", "items": [1200000, 1100000], "fees": [], "total": 2300000}
+{"name": "c050", "set": "cord", "currency": "IDR", "items": [1772700], "fees": [177300], "total": 1950000}
+{"name": "c051", "set": "cord", "currency": "IDR", "items": [16546000, 4045600, 4227400, 5545600], "fees": [3036500], "total": 33400000}
+{"name": "c052", "set": "cord", "currency": "IDR", "items": [2000000, 2000000], "fees": [], "total": 4000000}
+{"name": "c053", "set": "cord", "currency": "IDR", "items": [4200000, 4700000, 1800000], "fees": [1123500, 535000], "total": 12358500}
+{"name": "c054", "set": "cord", "currency": "IDR", "items": [1000000], "fees": [], "total": 1000000}
+{"name": "c055", "set": "cord", "currency": "IDR", "items": [2200000, 3200000], "fees": [], "total": 5400000}
+{"name": "c056", "set": "cord", "currency": "IDR", "items": [818100], "fees": [81800], "total": 899900}
+{"name": "c057", "set": "cord", "currency": "IDR", "items": [2000000, 2200000], "fees": [], "total": null}
+{"name": "c058", "set": "cord", "currency": "IDR", "items": [5500000], "fees": [550000], "total": 6050000}
+{"name": "c059", "set": "cord", "currency": "IDR", "items": [7800000, 3000000, 29749000, 4750000, 4500000, 2500000, 1600000, 4200000, 3750000], "fees": [6184900], "total": 68050000}
+{"name": "c060", "set": "cord", "currency": "IDR", "items": [125000, 2500000], "fees": [], "total": 2625000}
+{"name": "c061", "set": "cord", "currency": "IDR", "items": [650000, 800000, 1800000, 500000], "fees": [], "total": 2450000}
+{"name": "c062", "set": "cord", "currency": "IDR", "items": [1800000, 3000000], "fees": [], "total": 4800000}
+{"name": "c063", "set": "cord", "currency": "IDR", "items": [1900000, 3800000], "fees": [], "total": 5700000}
+{"name": "c064", "set": "cord", "currency": "IDR", "items": [1600000], "fees": [], "total": 1600000}
+{"name": "c065", "set": "cord", "currency": "IDR", "items": [1300000], "fees": [], "total": 1300000}
+{"name": "c066", "set": "cord", "currency": "IDR", "items": [3636400], "fees": [363600], "total": 4000000}
+{"name": "c067", "set": "cord", "currency": "IDR", "items": [950000], "fees": [], "total": 950000}
+{"name": "c068", "set": "cord", "currency": "IDR", "items": [2000000], "fees": [], "total": 2000000}
+{"name": "c069", "set": "cord", "currency": "IDR", "items": [1800000, 2000000, 3600000], "fees": [], "total": 7400000}
+{"name": "c070", "set": "cord", "currency": "IDR", "items": [43200000, 10800000, 17200000, 22200000, 16300000, 11600000, 6000000, 7000000], "fees": [14235800, 8058000], "total": 156593800}
+{"name": "c071", "set": "cord", "currency": "IDR", "items": [19800000], "fees": [], "total": 19800000}
+{"name": "c072", "set": "cord", "currency": "IDR", "items": [1590900], "fees": [159100], "total": 1750000}
+{"name": "c073", "set": "cord", "currency": "IDR", "items": [2200000], "fees": [], "total": 2200000}
+{"name": "c074", "set": "cord", "currency": "IDR", "items": [3200000, 3200000, 8500000, 12900000], "fees": [3002400, 2224000], "total": 33026400}
+{"name": "c075", "set": "cord", "currency": "IDR", "items": [2909100, 4272700, 3454500, 5454500, 4727300, 4818200], "fees": [2563700], "total": 28200000}
+{"name": "c076", "set": "cord", "currency": "IDR", "items": [4600000, 600000, 4600000, 1200000], "fees": [], "total": null}
+{"name": "c077", "set": "cord", "currency": "IDR", "items": [1700000], "fees": [], "total": 1700000}
+{"name": "c078", "set": "cord", "currency": "IDR", "items": [2500000, 500000], "fees": [], "total": 3000000}
+{"name": "c079", "set": "cord", "currency": "IDR", "items": [2200000], "fees": [], "total": 2200000}
+{"name": "c080", "set": "cord", "currency": "IDR", "items": [2500000], "fees": [], "total": 2500000}
+{"name": "c081", "set": "cord", "currency": "IDR", "items": [2800000, 2200000], "fees": [], "total": 5000000}
+{"name": "c082", "set": "cord", "currency": "IDR", "items": [11500000, 6000000, 21000000], "fees": [], "total": 38500000}
+{"name": "c083", "set": "cord", "currency": "IDR", "items": [2090900], "fees": [209100], "total": 2300000}
+{"name": "c084", "set": "cord", "currency": "IDR", "items": [1200000, 2400000], "fees": [360000], "total": 3960000}
+{"name": "c085", "set": "cord", "currency": "IDR", "items": [3000000, 700000, 4000000, 1100000, 1800000, 1500000, 2850000, 1000000, 700000, 900000, 400000], "fees": [1795000], "total": 19745000}
+{"name": "c086", "set": "cord", "currency": "IDR", "items": [950000, 1250000], "fees": [], "total": 2200000}
+{"name": "c087", "set": "cord", "currency": "IDR", "items": [3650000], "fees": [365000], "total": 4015000}
+{"name": "c088", "set": "cord", "currency": "IDR", "items": [1900000, 2800000], "fees": [], "total": 4700000}
+{"name": "c089", "set": "cord", "currency": "IDR", "items": [4000000], "fees": [], "total": 4000000}
+{"name": "c090", "set": "cord", "currency": "IDR", "items": [2681800], "fees": [268100], "total": 2950000}
+{"name": "c091", "set": "cord", "currency": "IDR", "items": [1500000, 600000], "fees": [], "total": 2100000}
+{"name": "c092", "set": "cord", "currency": "IDR", "items": [24000000], "fees": [], "total": 24000000}
+{"name": "c093", "set": "cord", "currency": "IDR", "items": [1636300], "fees": [163600], "total": 1799900}
+{"name": "c094", "set": "cord", "currency": "IDR", "items": [2800000, 1700000, 6300000, 1100000], "fees": [1273300, 833000], "total": 14006300}
+{"name": "c095", "set": "cord", "currency": "IDR", "items": [4318100, 1300000], "fees": [561800], "total": 6179900}
+{"name": "c096", "set": "cord", "currency": "IDR", "items": [4100000], "fees": [], "total": 4100000}
+{"name": "c097", "set": "cord", "currency": "IDR", "items": [4000000, 600000, 900000], "fees": [], "total": 5500000}
+{"name": "c098", "set": "cord", "currency": "IDR", "items": [7900000, 7700000, 5900000], "fees": [2279000, 1290000], "total": 25069000}
+{"name": "c099", "set": "cord", "currency": "IDR", "items": [6818000], "fees": [681800], "total": 7500000}
+{"name": "2018_de_restaurant_20180909", "set": "europe", "currency": "EUR", "items": [950, 1050, 420, 200, 1140], "fees": [], "total": 3760}
+{"name": "2018_de_restaurant_eltarascon_20181208_002", "set": "europe", "currency": "EUR", "items": [700, 1560, 1170, 240, 590, 3550, 1260, 900, 690, 3550, 3850, 320, 690], "fees": [], "total": 19070}
+{"name": "2019_de_restaurant_deananddavid_20190803_001", "set": "europe", "currency": "EUR", "items": [995], "fees": [], "total": 995}
+{"name": "2019_de_restaurant_jimblock_20190202_002", "set": "europe", "currency": "EUR", "items": [1100, 40], "fees": [], "total": 1140}
+{"name": "2019_de_restaurant_jimblock-20190416", "set": "europe", "currency": "EUR", "items": [1010], "fees": [], "total": 1010}
+{"name": "2019_de_restaurant_jimblock_20191019_019", "set": "europe", "currency": "EUR", "items": [1010], "fees": [], "total": 1010}
+{"name": "2019_de_restaurant_losteria_20190825", "set": "europe", "currency": "EUR", "items": [1150, 1200, 440, 400], "fees": [], "total": 3190}
+{"name": "2019_de_restaurant_mcdonalds_20190422", "set": "europe", "currency": "EUR", "items": [799], "fees": [], "total": 799}
+{"name": "2019_de_restaurant_mcdonalds_20190901", "set": "europe", "currency": "EUR", "items": [799], "fees": [], "total": 799}
+{"name": "2019_de_restaurant_osteria-20190420_008", "set": "europe", "currency": "EUR", "items": [1200, 1200, 550, 440, 400], "fees": [], "total": 3790}
+{"name": "2019_de_restaurant_roses_79", "set": "europe", "currency": "EUR", "items": [995, 750, 940, 800, 1990, 3170], "fees": [], "total": 8645}
+{"name": "2020_de_restaurant_chinawhite_20201022", "set": "europe", "currency": "EUR", "items": [980, 1350, 450, 490, 550, 1590, 1590, 1450, 390, 590, 490], "fees": [], "total": 9920}
+{"name": "2020_de_restaurant_jimblock-20200216_004", "set": "europe", "currency": "EUR", "items": [1040], "fees": [], "total": 1040}
+{"name": "2020_de_restaurant_mcdonalds-20200216_005", "set": "europe", "currency": "EUR", "items": [799], "fees": [], "total": 799}
+{"name": "2020_de_restaurant_osteria-20200125", "set": "europe", "currency": "EUR", "items": [1090, 1200, 580, 440, 400], "fees": [], "total": 3710}
+{"name": "2018_de_retail_20180811_001", "set": "europe", "currency": "EUR", "items": [195, 325, 795], "fees": [], "total": 1315}
+{"name": "2019_de_retail_deichmann_20190803_003", "set": "europe", "currency": "EUR", "items": [6490], "fees": [], "total": 6490}
+{"name": "2019_de_retail_mediamarkt_40731877", "set": "europe", "currency": "EUR", "items": [39900], "fees": [], "total": 39900}
+{"name": "2020_de_retail_aldi_20200926_001", "set": "europe", "currency": "EUR", "items": [82, 115, 222, 144, 96, 57, 270, 154], "fees": [], "total": 1140}
+{"name": "2020_de_retail_kamps_20201016_001", "set": "europe", "currency": "EUR", "items": [320, 370], "fees": [], "total": 690}
+{"name": "2020_de_retail_penny_20201001_001", "set": "europe", "currency": "EUR", "items": [69, 159], "fees": [-4], "total": 224}
+{"name": "2020_de_retail_rossmann_20200924_001", "set": "europe", "currency": "EUR", "items": [799, 199], "fees": [-30], "total": 968}
+{"name": "2018_de_cafe_20181024_018", "set": "europe", "currency": "EUR", "items": [479, 479], "fees": [], "total": 958}
+{"name": "2018_de_cafe_starbucks-20181103_001", "set": "europe", "currency": "EUR", "items": [449, 249], "fees": [], "total": 698}
+{"name": "2019_de_cafe_kamps_20191124_001", "set": "europe", "currency": "EUR", "items": [210, 320], "fees": [], "total": 530}
+{"name": "2019_de_cafe_starbucks-20190323_004", "set": "europe", "currency": "EUR", "items": [479, 399], "fees": [], "total": 878}
+{"name": "2019_de_cafe_starbucks-20190521", "set": "europe", "currency": "EUR", "items": [459], "fees": [], "total": 459}
+{"name": "2019_de_cafe_starbucks-20190720_013", "set": "europe", "currency": "EUR", "items": [479, 299], "fees": [], "total": 778}
+{"name": "2020_de_cafe_luise-20200102", "set": "europe", "currency": "EUR", "items": [800, 330, 1280, 1100, 480, 430, 390, 600], "fees": [], "total": 5410}
+{"name": "2020_de_cafe_pendel-20200307_008", "set": "europe", "currency": "EUR", "items": [680, 1160, 1050, 1190], "fees": [], "total": 4080}
+{"name": "2018_us_restaurant_beerhaus_20181208_006", "set": "north-america", "currency": "USD", "items": [700, 1800, 1100, 900, 1800, 1300], "fees": [627], "total": 8227}
+{"name": "2018_us_restaurant_beerhaus_20181208_007", "set": "north-america", "currency": "USD", "items": [1200, 1200, 500, 900], "fees": [314], "total": 4114}
+{"name": "2019_us_cafe_starbucks_731564", "set": "north-america", "currency": "USD", "items": [455], "fees": [], "total": 455}
+{"name": "2019_uk_restaurant_fiveguys_20190829", "set": "europe", "currency": "GBP", "items": [895, 450, 325, 795, 450, 325], "fees": [], "total": 3240}
+{"name": "2019_uk_cafe_caffenero_20190831", "set": "europe", "currency": "GBP", "items": [295, 330, 305], "fees": [], "total": 930}
+{"name": "2019_uk_retail_coop_20190829", "set": "europe", "currency": "GBP", "items": [130, 265, 200, 140, 145, 265], "fees": [], "total": 1145}
+{"name": "2019_nl_restaurant_breakfastclub_20191019_013", "set": "europe", "currency": "EUR", "items": [1100, 750], "fees": [], "total": 1850}
+{"name": "2019_nl_restaurant_butcher_20191019_011", "set": "europe", "currency": "EUR", "items": [1045, 350], "fees": [], "total": 1395}
+{"name": "2019_nl_cafe_starbucks_20191019_005", "set": "europe", "currency": "EUR", "items": [455, 250], "fees": [], "total": 705}
+{"name": "2019_nl_cafe_starbucks_20191019_023", "set": "europe", "currency": "EUR", "items": [455, 295], "fees": [], "total": 750}
+{"name": "2019_se_restaurant_burgerking_8448", "set": "europe", "currency": "SEK", "items": [11900], "fees": [], "total": 11900}
+{"name": "2019_se_restaurant_eatmarket_42174", "set": "europe", "currency": "SEK", "items": [15000], "fees": [], "total": 15000}
+{"name": "2019_se_restaurant_kebabhouse_100416229", "set": "europe", "currency": "SEK", "items": [9700], "fees": [], "total": 9700}
+{"name": "2019_se_retail_apoteketcwscheele_37653", "set": "europe", "currency": "SEK", "items": [12500], "fees": [], "total": 12500}
+{"name": "2019_se_retail_apotheketcwscheele_39368", "set": "europe", "currency": "SEK", "items": [13900], "fees": [], "total": 13900}
+{"name": "2020_pl_restaurant_thaiwok-20200307_004", "set": "europe", "currency": "PLN", "items": [2390, 980], "fees": [], "total": 3370}
+{"name": "2020_pl_cafe_costa-20200307_001", "set": "europe", "currency": "PLN", "items": [1450, 1200], "fees": [], "total": 2650}
+{"name": "2020_pl_cafe_starbucks-20200307_005", "set": "europe", "currency": "PLN", "items": [1750, 895], "fees": [], "total": 2645}
+{"name": "2019_es_restaurant_golfo_20190922_002", "set": "europe", "currency": "EUR", "items": [220, 275, 280, 500, 900, 1470], "fees": [], "total": 3645}
+{"name": "2019_es_cafe_faborit_20190922_008", "set": "europe", "currency": "EUR", "items": [710, 150, 180], "fees": [], "total": 1040}
+{"name": "2019_es_cafe_starbucks_20190922_003", "set": "europe", "currency": "EUR", "items": [280, 390], "fees": [], "total": 670}
+{"name": "2018_ca_restaurant_cafecrepe_20180908_008", "set": "north-america", "currency": "CAD", "items": [1000, 250], "fees": [63], "total": 1313}
+{"name": "2018_ca_restaurant_flamingwok_20180908_003", "set": "north-america", "currency": "CAD", "items": [], "fees": [], "total": 1470}
+{"name": "2018_ca_retail_hm_20180908_017", "set": "north-america", "currency": "CAD", "items": [799, 3499, 2999], "fees": [511, 365], "total": 8173}
+{"name": "2018_ca_retail_safeway_20180908_011", "set": "north-america", "currency": "CAD", "items": [449, 582], "fees": [52], "total": 1083}
+{"name": "2018_ca_retail_wholefoods_20180908_010", "set": "north-america", "currency": "CAD", "items": [1291, 569, 350, 503], "fees": [136], "total": 2849}
+{"name": "2019_lt_restaurant_delano-20190323", "set": "europe", "currency": "EUR", "items": [199, 695], "fees": [], "total": 894}
+{"name": "2019_lt_restaurant_macdonalds-20190323", "set": "europe", "currency": "EUR", "items": [620], "fees": [], "total": 620}
+{"name": "2019_lt_restaurant_vilniausbaras-20190323", "set": "europe", "currency": "EUR", "items": [365, 455, 655, 125], "fees": [], "total": 1600}
+{"name": "2019_ee_restaurant_hesburger_645907", "set": "europe", "currency": "EUR", "items": [600], "fees": [], "total": 600}
+{"name": "2019_ee_cafe_caffeine_1935658", "set": "europe", "currency": "EUR", "items": [275, 280], "fees": [], "total": 555}
+{"name": "2019_de_restaurant_andria_20191116_001", "set": "europe", "currency": "EUR", "items": [790, 890, 890, 1290, 980, 490], "fees": [], "total": 5330}
+{"name": "2018_de_restaurant_jimblock-2435345", "set": "europe", "currency": "EUR", "items": [940], "fees": [], "total": 940}
+{"name": "2018_de_restaurant_mcdonalds-5435652354", "set": "europe", "currency": "EUR", "items": [538, 269, 30], "fees": [], "total": 837}
+{"name": "2018_de_retail_hm-324235435", "set": "europe", "currency": "EUR", "items": [1499, 799, 799, 799], "fees": [], "total": 3896}
+{"name": "2018_de_retail_rewe-35645636345", "set": "europe", "currency": "EUR", "items": [149, 159, 169, 129, 55], "fees": [], "total": 661}
+{"name": "2018_de_cafe_starbucks-254352354", "set": "europe", "currency": "EUR", "items": [429], "fees": [], "total": 429}
+{"name": "2020_de_cafe_feiste-20200815", "set": "europe", "currency": "EUR", "items": [165, 220, 220, 140, 800], "fees": [], "total": 1545}
+{"name": "2020_de_retail_hit_20200630", "set": "europe", "currency": "EUR", "items": [249, 899, 119, 179, 59, 399, 300, 79, 259, 113, 241, 529, 529, 99], "fees": [], "total": 4053}
+{"name": "2018_us_restaurant_applebees_8267120140431", "set": "north-america", "currency": "USD", "items": [509, 509, 749, 749, 1349, 1449, 1999, 1099, 399, 509, 749, 749, 749], "fees": [956], "total": 12523}
+{"name": "2018_us_retail_hm-4352342354", "set": "north-america", "currency": "USD", "items": [999, 999, 1799, 999], "fees": [408], "total": 5204}
+{"name": "2018_us_retail_safeway-3208524524", "set": "north-america", "currency": "USD", "items": [299, 5, 599], "fees": [], "total": 903}
+{"name": "2018_us_retail_walgreens-42543523432", "set": "north-america", "currency": "USD", "items": [198, 10, 199, 5, 429], "fees": [], "total": 841}
+{"name": "2019_uk_restaurant_brewdogs_20190827", "set": "europe", "currency": "GBP", "items": [585, 505, 1050, 250, 950, 250, 560, 560, 500, 505], "fees": [], "total": 5715}
+{"name": "2019_uk_restaurant_chopstix_20190828", "set": "europe", "currency": "GBP", "items": [1200, 25, 380], "fees": [], "total": 1605}
+{"name": "2019_uk_cafe_pret_20190827", "set": "europe", "currency": "GBP", "items": [349, 350], "fees": [], "total": 699}
+{"name": "2019_nl_restaurant_burgerking_20191019_016", "set": "europe", "currency": "EUR", "items": [950, 65], "fees": [], "total": 1015}
+{"name": "2019_se_retail_coop_0216332", "set": "europe", "currency": "SEK", "items": [1000, 100, 4895, 3195], "fees": [], "total": 9190}
+{"name": "2020_pl_restaurant_mandu-20200307_002", "set": "europe", "currency": "PLN", "items": [1200, 850, 2600, 350, 700, 1200, 1500], "fees": [], "total": 8400}
+{"name": "2020_pl_restaurant_mandu-20200307_007", "set": "europe", "currency": "PLN", "items": [1000, 1000, 1000, 1500, 2400, 700, 2350, 2800, 350, 2450, 2000, 2000, 2000, 1500, 1100, 1000, 1500, 1100], "fees": [], "total": 27750}
+{"name": "2019_es_restaurant_burgerking_20190922_001", "set": "europe", "currency": "EUR", "items": [1195, 55, 55, 1195, 55, 55], "fees": [], "total": 2610}
+{"name": "2019_es_cafe_starbucks_20190922_005", "set": "europe", "currency": "EUR", "items": [410, 280, -410], "fees": [], "total": 280}
+{"name": "2018_ca_restaurant_mcdonalds_20180908_015", "set": "north-america", "currency": "CAD", "items": [1189], "fees": [59], "total": 1248}
+{"name": "2019_ee_cafe_baubamaja_12305124", "set": "europe", "currency": "EUR", "items": [289, 140, 145], "fees": [], "total": 574}
+{"name": "x1000-receipt", "set": "held-out-express", "currency": "USD", "items": [300, 4590, 300], "fees": [468], "total": 5658}
+{"name": "x1001-receipt", "set": "held-out-express", "currency": "USD", "items": [295, 1795, 2595, 1395, 295], "fees": [550], "total": 6925}
+{"name": "x1002-receipt", "set": "held-out-express", "currency": "USD", "items": [499, 199], "fees": [63], "total": 761}
+{"name": "x1003-receipt", "set": "held-out-express", "currency": "USD", "items": [500], "fees": [35], "total": 535}
+{"name": "x1004-receipt", "set": "held-out-express", "currency": "USD", "items": [939, 195, 229], "fees": [140], "total": 1503}
+{"name": "x1005-receipt", "set": "held-out-express", "currency": "USD", "items": [700, 4500, 500, 2100, 1000, 4000, 3400, 500], "fees": [1294], "total": 17994}
+{"name": "x1006-receipt", "set": "held-out-express", "currency": "USD", "items": [2295, 200, 2075, 1595, 650, 1300, 550], "fees": [693], "total": 9358}
+{"name": "x1007-receipt", "set": "held-out-express", "currency": "USD", "items": [1200, 1700, 1200, 1100, 1000, 3600, 1200, 1000, 1100], "fees": [1271], "total": 14371}
+{"name": "x1008-receipt", "set": "held-out-express", "currency": "USD", "items": [225, 675, 775, 150, 400], "fees": [222], "total": 2447}
+{"name": "x1009-receipt", "set": "held-out-express", "currency": "USD", "items": [1299, 250], "fees": [1299, 228], "total": 3076}
+{"name": "x1012-receipt", "set": "held-out-express", "currency": "USD", "items": [800, 900, 525], "fees": [211], "total": 2436}
+{"name": "x1016-receipt", "set": "held-out-express", "currency": "USD", "items": [525, 995, 875, 875], "fees": [282], "total": 3552}
+{"name": "x1017-receipt", "set": "held-out-express", "currency": "USD", "items": [525, 495], "fees": [84], "total": 1104}
+{"name": "x1019-receipt", "set": "held-out-express", "currency": "USD", "items": [250, 500, 600, 700, 1250, 1000], "fees": [258], "total": 4558}
+{"name": "x1023-receipt", "set": "held-out-express", "currency": "USD", "items": [700, 1024, 1024], "fees": [], "total": 2748}
+{"name": "x1026-receipt", "set": "held-out-express", "currency": "USD", "items": [2149, 50, 50, 50, 50, 789, 309, 549, 549, 99, 99, 439], "fees": [], "total": 5182}
+{"name": "x1029-receipt", "set": "held-out-express", "currency": "USD", "items": [300, 700, 200, 299, 299, 100, 299, 100, 299, 299], "fees": [203], "total": 3098}
+{"name": "x1033-receipt", "set": "held-out-express", "currency": "USD", "items": [1549, 899, 1899], "fees": [326], "total": 4673}
+{"name": "x1037-receipt", "set": "held-out-express", "currency": "USD", "items": [13900, 1200], "fees": [1389], "total": 16489}
+{"name": "x1039-receipt", "set": "held-out-express", "currency": "USD", "items": [1138, 70], "fees": [97], "total": 1305}
+{"name": "x1040-receipt", "set": "held-out-express", "currency": "USD", "items": [799, 799, 100, 250, 350], "fees": [161, 345], "total": 2804}
+{"name": "x1043-receipt", "set": "held-out-express", "currency": "USD", "items": [1250, 1200], "fees": [217, 0], "total": 2667}
+{"name": "x1046-receipt", "set": "held-out-express", "currency": "USD", "items": [1200, 800, 1400, -340], "fees": [612, 214], "total": 3886}
+{"name": "x1053-receipt", "set": "held-out-express", "currency": "USD", "items": [2250, 2700], "fees": [297], "total": 5247}
+{"name": "x1054-receipt", "set": "held-out-express", "currency": "USD", "items": [400, 500, 885, 835, 1570, 500, 435], "fees": [525], "total": 5650}
+{"name": "x1057-receipt", "set": "held-out-express", "currency": "USD", "items": [400, 475], "fees": [83], "total": 958}
+{"name": "x1058-receipt", "set": "held-out-express", "currency": "USD", "items": [500, 475, 700, 475, 1500], "fees": [110], "total": 3760}
+{"name": "x1067-receipt", "set": "held-out-express", "currency": "USD", "items": [795, 1495, 695, 695], "fees": [350], "total": 4030}
+{"name": "x1069-receipt", "set": "held-out-express", "currency": "USD", "items": [799, 229], "fees": [62], "total": 1090}
+{"name": "x1070-receipt", "set": "held-out-express", "currency": "USD", "items": [1000], "fees": [95], "total": 1095}
+{"name": "x1072-receipt", "set": "held-out-express", "currency": "USD", "items": [845, 795, 350], "fees": [179], "total": 2169}
+{"name": "x1073-receipt", "set": "held-out-express", "currency": "USD", "items": [1199], "fees": [123], "total": 1322}
+{"name": "x1074-receipt", "set": "held-out-express", "currency": "USD", "items": [2718, 398], "fees": [257], "total": 3373}
+{"name": "x1075-receipt", "set": "held-out-express", "currency": "USD", "items": [150, 1200], "fees": [86], "total": 1436}
+{"name": "x1080-receipt", "set": "held-out-express", "currency": "USD", "items": [3998, 799, 1000, 796, 1809], "fees": [820], "total": 9222}
+{"name": "x1081-receipt", "set": "held-out-express", "currency": "USD", "items": [650, 200, 50], "fees": [97], "total": 997}
+{"name": "x1084-receipt", "set": "held-out-express", "currency": "USD", "items": [1800, 3600, 4200, 1050, 375, 750], "fees": [824], "total": 12599}
+{"name": "x1085-receipt", "set": "held-out-express", "currency": "USD", "items": [18000, 650, 650, 2000], "fees": [1592], "total": 22892}
+{"name": "x1088-receipt", "set": "held-out-express", "currency": "USD", "items": [299, 499, 70, 329], "fees": [], "total": 1197}
+{"name": "x1092-receipt", "set": "held-out-express", "currency": "USD", "items": [1895, 1395, 200, 495], "fees": [345], "total": 4330}
+{"name": "x1094-receipt", "set": "held-out-express", "currency": "USD", "items": [1350], "fees": [125, 148], "total": 1623}
+{"name": "x1095-receipt", "set": "held-out-express", "currency": "USD", "items": [979], "fees": [46], "total": 1025}
+{"name": "x1098-receipt", "set": "held-out-express", "currency": "USD", "items": [2200, 2800, 250, 1000], "fees": [539], "total": 6789}
+{"name": "x1101-receipt", "set": "held-out-express", "currency": "USD", "items": [950, 130, 50, 100, 75], "fees": [101], "total": 1406}
+{"name": "x1102-receipt", "set": "held-out-express", "currency": "USD", "items": [1295, 1295, 395], "fees": [-1493, 132], "total": 1624}
+{"name": "x1105-receipt", "set": "held-out-express", "currency": "USD", "items": [175, 800, 175, 1000], "fees": [137], "total": 2287}
+{"name": "x1106-receipt", "set": "held-out-express", "currency": "USD", "items": [795, 1895, 1595, 1295, 150, 1295], "fees": [490], "total": 7515}
+{"name": "x1107-receipt", "set": "held-out-express", "currency": "USD", "items": [1800, 650, 1450, 1450, 1495, 1795, 1900, 1450, 1400], "fees": [1038], "total": 14428}
+{"name": "x1110-receipt", "set": "held-out-express", "currency": "USD", "items": [11550, 895], "fees": [2240, 1322], "total": 16007}
+{"name": "x1112-receipt", "set": "held-out-express", "currency": "USD", "items": [286, 2860], "fees": [15301], "total": 18447}
+{"name": "x1113-receipt", "set": "held-out-express", "currency": "USD", "items": [2398, 338], "fees": [260], "total": 2996}
+{"name": "x1114-receipt", "set": "held-out-express", "currency": "USD", "items": [580, 580, 540], "fees": [], "total": 1700}
+{"name": "x1116-receipt", "set": "held-out-express", "currency": "USD", "items": [1, 300, 1400, 700, 700], "fees": [311], "total": 3412}
+{"name": "x1118-receipt", "set": "held-out-express", "currency": "USD", "items": [99, 189, 179], "fees": [], "total": 467}
+{"name": "x1119-receipt", "set": "held-out-express", "currency": "USD", "items": [910, 910, 150, 150, 200, 200], "fees": [224], "total": 2744}
+{"name": "x1121-receipt", "set": "held-out-express", "currency": "USD", "items": [2095, 2895, 1600], "fees": [568], "total": 7158}
+{"name": "x1122-receipt", "set": "held-out-express", "currency": "USD", "items": [550, 950, 1250, 265, 155, 1250], "fees": [350], "total": 4770}
+{"name": "x1124-receipt", "set": "held-out-express", "currency": "USD", "items": [800, 900, 295, 1795, 2395, 495, 400, 700], "fees": [584], "total": 8364}
+{"name": "x1125-receipt", "set": "held-out-express", "currency": "USD", "items": [1195, 195, 395], "fees": [125], "total": 1910}
+{"name": "x1128-receipt", "set": "held-out-express", "currency": "USD", "items": [1200, 1200, 1500, 1200, 1200], "fees": [599], "total": 6899}
+{"name": "x1129-receipt", "set": "held-out-express", "currency": "USD", "items": [895, 695], "fees": [128], "total": 1718}
+{"name": "x1130-receipt", "set": "held-out-express", "currency": "USD", "items": [1500, 2800], "fees": [409], "total": 4709}
+{"name": "x1132-receipt", "set": "held-out-express", "currency": "USD", "items": [1490, 1890, 2290], "fees": [510], "total": 6180}
+{"name": "x1133-receipt", "set": "held-out-express", "currency": "USD", "items": [14940, -1494], "fees": [1211], "total": 14657}
+{"name": "x1136-receipt", "set": "held-out-express", "currency": "USD", "items": [1199], "fees": [114], "total": 1313}
+{"name": "x1137-receipt", "set": "held-out-express", "currency": "USD", "items": [1149, 145], "fees": [123], "total": 1417}
+{"name": "x1138-receipt", "set": "held-out-express", "currency": "USD", "items": [375, 300, 899, 500, 350], "fees": [170], "total": 2594}
+{"name": "x1145-receipt", "set": "held-out-express", "currency": "USD", "items": [1325, 1495, 495, 1395, 25, 1352], "fees": [427], "total": 6514}
+{"name": "x1146-receipt", "set": "held-out-express", "currency": "USD", "items": [1000, 225], "fees": [101], "total": 1326}
+{"name": "x1147-receipt", "set": "held-out-express", "currency": "USD", "items": [300, 250, 200, 450, 50, 50], "fees": [], "total": 1300}
+{"name": "x1149-receipt", "set": "held-out-express", "currency": "USD", "items": [399], "fees": [30, 100], "total": 529}
+{"name": "x1152-receipt", "set": "held-out-express", "currency": "USD", "items": [800, 2000, 2500, 400], "fees": [570], "total": 6270}
+{"name": "x1154-receipt", "set": "held-out-express", "currency": "USD", "items": [954, 550, 275, 275, 1195, 2190, 775, 250, 225], "fees": [635, 0], "total": 7324}
+{"name": "x1155-receipt", "set": "held-out-express", "currency": "USD", "items": [3595, 3595, 495, 495, 895, 3900], "fees": [], "total": 12975}
+{"name": "x1156-receipt", "set": "held-out-express", "currency": "USD", "items": [380, 495, 50, 280, 280], "fees": [], "total": 1485}
+{"name": "x1157-receipt", "set": "held-out-express", "currency": "USD", "items": [175, 795], "fees": [], "total": 970}
+{"name": "x1159-receipt", "set": "held-out-express", "currency": "USD", "items": [599], "fees": [60], "total": 659}
+{"name": "x1160-receipt", "set": "held-out-express", "currency": "USD", "items": [255, 895, 1995], "fees": [189], "total": 3334}
+{"name": "x1161-receipt", "set": "held-out-express", "currency": "USD", "items": [1595, 1495, 550, 350, 400], "fees": [659, 274], "total": 5323}
+{"name": "x1162-receipt", "set": "held-out-express", "currency": "USD", "items": [1700, 1800, 9000, 3800, 1200, 1000, 600, 1300, 1600, 1200, 1100, 3800, 2800], "fees": [2472], "total": 33372}
+{"name": "x1163-receipt", "set": "held-out-express", "currency": "USD", "items": [2798, 399, 399, 199], "fees": [337], "total": 4132}
+{"name": "x1166-receipt", "set": "held-out-express", "currency": "USD", "items": [1098, 2199, 598], "fees": [321], "total": 4216}
+{"name": "x1167-receipt", "set": "held-out-express", "currency": "USD", "items": [2800, 300], "fees": [275], "total": 3375}
+{"name": "x1168-receipt", "set": "held-out-express", "currency": "USD", "items": [100, 300, 300], "fees": [61], "total": 761}
+{"name": "x1169-receipt", "set": "held-out-express", "currency": "USD", "items": [799, 2499, 299, 399, 299], "fees": [344], "total": 4639}
+{"name": "x1170-receipt", "set": "held-out-express", "currency": "USD", "items": [329, 999, 2800, 1000, 1899, 2999], "fees": [902], "total": 10928}
+{"name": "x1172-receipt", "set": "held-out-express", "currency": "USD", "items": [399, 215, 775, 125, 125], "fees": [136], "total": 1775}
+{"name": "x1173-receipt", "set": "held-out-express", "currency": "USD", "items": [245, 495, 495, 125, 125], "fees": [], "total": 1485}
+{"name": "x1174-receipt", "set": "held-out-express", "currency": "USD", "items": [4195], "fees": [1049, 294], "total": 5538}
+{"name": "x1175-receipt", "set": "held-out-express", "currency": "USD", "items": [625], "fees": [131], "total": 756}
+{"name": "x1177-receipt", "set": "held-out-express", "currency": "USD", "items": [500, 325, 1895, 1795], "fees": [275], "total": 4790}
+{"name": "x1179-receipt", "set": "held-out-express", "currency": "USD", "items": [1300, 500, 300, 800, 700, 1000, 350], "fees": [470], "total": 5420}
+{"name": "x1180-receipt", "set": "held-out-express", "currency": "USD", "items": [495, 350, 279], "fees": [79], "total": 1203}
+{"name": "x1181-receipt", "set": "held-out-express", "currency": "USD", "items": [21200, 6950, 1650, 1050, 1550, 1450, 1600, 2550, 2400], "fees": [3586], "total": 43986}
+{"name": "x1185-receipt", "set": "held-out-express", "currency": "USD", "items": [590, 695, 895, 450], "fees": [210], "total": 2840}
+{"name": "x1186-receipt", "set": "held-out-express", "currency": "USD", "items": [2250, 2700], "fees": [297], "total": 5247}
+{"name": "x1189-receipt", "set": "held-out-express", "currency": "USD", "items": [1250, 1280], "fees": [178], "total": 2708}
+{"name": "x1191-receipt", "set": "held-out-express", "currency": "USD", "items": [994, 217, 867, 667], "fees": [253], "total": 2998}
+{"name": "x1193-receipt", "set": "held-out-express", "currency": "USD", "items": [1998, 279, -500], "fees": [142], "total": 1919}
+{"name": "x1194-receipt", "set": "held-out-express", "currency": "USD", "items": [660, 900, 1800, 2250, 750, 150], "fees": [], "total": 6510}
+{"name": "x1195-receipt", "set": "held-out-express", "currency": "USD", "items": [229, 1199, 499], "fees": [135], "total": 2062}
+{"name": "x1196-receipt", "set": "held-out-express", "currency": "USD", "items": [2000, 1800, 1700], "fees": [330], "total": 5830}
+{"name": "x1198-receipt", "set": "held-out-express", "currency": "USD", "items": [1600, 1600, 6200, 1300, 1200, 1300, 1000], "fees": [770, 224, 284], "total": 15478}
+{"name": "w845be0dd6f5b", "set": "held-out-wildreceipt", "currency": "USD", "items": [1399, 1499, 899, 1799], "fees": [448], "total": 6044}
+{"name": "w3716a29f4140", "set": "held-out-wildreceipt", "currency": "USD", "items": [599, 549, 899, 479, 599, 549, 329, 147, 749, 1756, 379], "fees": [], "total": 7034}
+{"name": "w4381", "set": "held-out-wildreceipt", "currency": "USD", "items": [599, 549, 899, 479, 599, 549, 329, 147, 749, 1756, 379], "fees": [], "total": 7034}
+{"name": "w713c04800cd0", "set": "held-out-wildreceipt", "currency": "USD", "items": [695, 625, 125, 150, 300, 300, 200], "fees": [], "total": 2395}
+{"name": "w3058eec22f68", "set": "held-out-wildreceipt", "currency": "USD", "items": [1600, 1600, 400], "fees": [450], "total": 4050}
+{"name": "w9e2d082d00e9", "set": "held-out-wildreceipt", "currency": "USD", "items": [859, 859, 399, 399, 399], "fees": [190], "total": 3105}
+{"name": "w80a1a6edfd8c", "set": "held-out-wildreceipt", "currency": "USD", "items": [2500, 8000], "fees": [], "total": 10500}
+{"name": "w4b017b140427", "set": "held-out-wildreceipt", "currency": "USD", "items": [200, 250, 450, 100, 300, 1100, 1250, 1400, 1600], "fees": [665, 1197], "total": 8512}
+{"name": "w24400e3ea1a6", "set": "held-out-wildreceipt", "currency": "USD", "items": [1250, 1250, 620, 620, 280, 750, 320, 420], "fees": [551, 331], "total": 6392}
+{"name": "w58ad35541641", "set": "held-out-wildreceipt", "currency": "USD", "items": [2800, 500], "fees": [], "total": 3300}
+{"name": "w4f92cc1cb44e", "set": "held-out-wildreceipt", "currency": "USD", "items": [230, 230, 180], "fees": [], "total": 640}
+{"name": "w5e5ddd069832", "set": "held-out-wildreceipt", "currency": "USD", "items": [999, 599, 300, 498], "fees": [165], "total": 2561}
+{"name": "w3823", "set": "held-out-wildreceipt", "currency": "USD", "items": [400, 240, 250, 300, 200, 50, 250, 400], "fees": [], "total": 2090}
+{"name": "w3bad338981e4", "set": "held-out-wildreceipt", "currency": "USD", "items": [150, 2600, 1000, 1000, 650, 700, 450, 700, 350, 350], "fees": [676], "total": 8626}
+{"name": "wedac5e099382", "set": "held-out-wildreceipt", "currency": "USD", "items": [1600, 8800], "fees": [142], "total": 10542}
+{"name": "w5953d9c8606a", "set": "held-out-wildreceipt", "currency": "USD", "items": [395, 185, 210], "fees": [], "total": 790}
+{"name": "w697617bf6024", "set": "held-out-wildreceipt", "currency": "USD", "items": [5920, 380, 400, 800, 290, 1170], "fees": [890], "total": 9850}
+{"name": "w4c84494cf987", "set": "held-out-wildreceipt", "currency": "USD", "items": [3000, 2400, 30000, 127500, 45600, 25500, 24000, 16000, 3000, 300, 6000, 5600, 8800], "fees": [59540], "total": 357240}
+{"name": "we6e905ac976a", "set": "held-out-wildreceipt", "currency": "USD", "items": [475, 505, 175], "fees": [81], "total": 1236}
+{"name": "wc3f230e0bb4e", "set": "held-out-wildreceipt", "currency": "USD", "items": [599], "fees": [], "total": 599}
+{"name": "w3321", "set": "held-out-wildreceipt", "currency": "USD", "items": [1400, 2800, 1800, 6300, 7900, 3800, 1200, 1300, 600, 600, 1300], "fees": [2349], "total": 31349}
+{"name": "w36191c347fc7", "set": "held-out-wildreceipt", "currency": "USD", "items": [5000], "fees": [], "total": 5000}
+{"name": "w6f33b4ce38d1", "set": "held-out-wildreceipt", "currency": "USD", "items": [1300, 350], "fees": [83, 165], "total": 1898}
+{"name": "w500de0593244", "set": "held-out-wildreceipt", "currency": "USD", "items": [1695, 1525, 225, 450, 550], "fees": [395], "total": 4840}
+{"name": "w557a0e324bfa", "set": "held-out-wildreceipt", "currency": "USD", "items": [879, 49], "fees": [65], "total": 993}
+{"name": "w4094", "set": "held-out-wildreceipt", "currency": "USD", "items": [695, 149], "fees": [61], "total": 905}
+{"name": "we0cc13c79d6b", "set": "held-out-wildreceipt", "currency": "USD", "items": [149, 149, 109, 149, 179, 166, 167, 167, 199, 279, 329, 299, 299, -299], "fees": [111], "total": 2452}
+{"name": "w61fc0e5930bc", "set": "held-out-wildreceipt", "currency": "USD", "items": [1450, 1200, 280, 940, 450, 265], "fees": [], "total": 4585}
+{"name": "we40d1384e2ba", "set": "held-out-wildreceipt", "currency": "USD", "items": [381], "fees": [], "total": 381}
+{"name": "w3797", "set": "held-out-wildreceipt", "currency": "USD", "items": [119, 370], "fees": [40], "total": 529}
+{"name": "w828ed85f4e77", "set": "held-out-wildreceipt", "currency": "USD", "items": [1199], "fees": [98], "total": 1297}
+{"name": "w463ffb3f0cc8", "set": "held-out-wildreceipt", "currency": "USD", "items": [300, 450], "fees": [53], "total": 803}
+{"name": "wa89f35ebd1ef", "set": "held-out-wildreceipt", "currency": "USD", "items": [595, 795, 1395, 1895, 195, 595, 200, 1395], "fees": [], "total": 7065}
+{"name": "wffcc8f54f6d5", "set": "held-out-wildreceipt", "currency": "USD", "items": [3800], "fees": [241], "total": 4041}
+{"name": "w82f67d28b598", "set": "held-out-wildreceipt", "currency": "USD", "items": [900, 870], "fees": [], "total": 1770}
+{"name": "w1870ec229973", "set": "held-out-wildreceipt", "currency": "USD", "items": [899, 995], "fees": [], "total": 1894}
+{"name": "w1d890038368f", "set": "held-out-wildreceipt", "currency": "USD", "items": [11900, 5000], "fees": [], "total": 16900}
+{"name": "w3139", "set": "held-out-wildreceipt", "currency": "USD", "items": [999, 3748, 2399, 600], "fees": [665], "total": 8411}
+{"name": "w0b68821f16ae", "set": "held-out-wildreceipt", "currency": "USD", "items": [1000], "fees": [], "total": 1000}
+{"name": "w781c3816ff96", "set": "held-out-wildreceipt", "currency": "USD", "items": [1600, 1700, 1100], "fees": [], "total": 4400}
+{"name": "w28afe51ca2e4", "set": "held-out-wildreceipt", "currency": "USD", "items": [349, 349, 219, 279, 301, 1005, 596, 430, 600, 1595, 1595, 601, 307, 420], "fees": [173], "total": 8819}
+{"name": "w2829c6f90b43", "set": "held-out-wildreceipt", "currency": "USD", "items": [79999, 1, 6299], "fees": [7444], "total": 93743}
+{"name": "w0a8077a5c565", "set": "held-out-wildreceipt", "currency": "USD", "items": [2825000], "fees": [222300], "total": 3047300}
+{"name": "w2a0a5634b5d0", "set": "held-out-wildreceipt", "currency": "USD", "items": [1395, 199, 199, 199], "fees": [100], "total": 2092}
+{"name": "wff3cfcb0b9f4", "set": "held-out-wildreceipt", "currency": "USD", "items": [3510, 200, 400], "fees": [257], "total": 4367}
+{"name": "w27d3cfebc359", "set": "held-out-wildreceipt", "currency": "USD", "items": [169, 978, 116, 338], "fees": [144], "total": 1745}
+{"name": "we5c18ca23b3d", "set": "held-out-wildreceipt", "currency": "USD", "items": [599, 599, 499, 599, 699], "fees": [307], "total": 3302}
+{"name": "wb58913780ad3", "set": "held-out-wildreceipt", "currency": "USD", "items": [637], "fees": [49], "total": 686}
+{"name": "w610ce4bbf243", "set": "held-out-wildreceipt", "currency": "USD", "items": [390, 3990], "fees": [324, 876], "total": 5580}
+{"name": "w3755a671aa0c", "set": "held-out-wildreceipt", "currency": "USD", "items": [295, 300, 535], "fees": [68], "total": 1198}
+{"name": "w1f0bb6cc516b", "set": "held-out-wildreceipt", "currency": "USD", "items": [999, 699, 999, 999, 200], "fees": [332], "total": 4228}
+{"name": "w650dd1d128aa", "set": "held-out-wildreceipt", "currency": "USD", "items": [99, 56, 166, 59, 138, 49], "fees": [11], "total": 578}
+{"name": "w2286", "set": "held-out-wildreceipt", "currency": "USD", "items": [1699, 999], "fees": [223], "total": 2921}
+{"name": "w11aec2e03405", "set": "held-out-wildreceipt", "currency": "USD", "items": [679, 769, 4879, 1150, 675], "fees": [900], "total": 9052}
+{"name": "w4a4e9f21c122", "set": "held-out-wildreceipt", "currency": "USD", "items": [1500, 475, 2500, 1800], "fees": [261], "total": 6536}
+{"name": "wa1e4df9446ef", "set": "held-out-wildreceipt", "currency": "USD", "items": [200, 180, 400, 895, 1995, 700], "fees": [361], "total": 4731}
+{"name": "w9af7313e785b", "set": "held-out-wildreceipt", "currency": "USD", "items": [8558], "fees": [1284], "total": 9842}
+{"name": "w0f0a1a67bf9a", "set": "held-out-wildreceipt", "currency": "USD", "items": [1500, 2200, 1950, 2400, 1200], "fees": [285], "total": 9535}
+{"name": "wd06a3ebb8ba3", "set": "held-out-wildreceipt", "currency": "USD", "items": [1235], "fees": [], "total": 1235}
+{"name": "wc62899025130", "set": "held-out-wildreceipt", "currency": "USD", "items": [20], "fees": [], "total": 20}
+{"name": "w3b5ee37ed70d", "set": "held-out-wildreceipt", "currency": "USD", "items": [1595, 1395, 1980, 350], "fees": [], "total": 5320}
+{"name": "w25ceaee9d29a", "set": "held-out-wildreceipt", "currency": "USD", "items": [1000, 800, 700, 900, 800, 450, 900, 1500, 1500, 1900], "fees": [1045], "total": 11495}
+{"name": "w31069916ee9a", "set": "held-out-wildreceipt", "currency": "USD", "items": [1000, 800, 700, 900, 800, 450, 900, 1500, 1500, 1900], "fees": [1045], "total": 11495}
+{"name": "w222463feb66c", "set": "held-out-wildreceipt", "currency": "USD", "items": [198, 159, 599, 299, 550, 480, 550], "fees": [], "total": 2835}
+{"name": "w3453", "set": "held-out-wildreceipt", "currency": "USD", "items": [1299, 1089, 1299, 858, 500], "fees": [428], "total": 5473}
+{"name": "w41048f9ffbba", "set": "held-out-wildreceipt", "currency": "USD", "items": [13900, 1200], "fees": [1389], "total": 16489}
+{"name": "w5bab50153bf3", "set": "held-out-wildreceipt", "currency": "USD", "items": [792, 365, 143, 1242, 329, 550, 284, 237, 441, 800, 650, 100, 375, 1025, 375, 3150, 700, 1300, 1050, 1590, 2650, 1450, 1450, 2943, 2724, 700, 473], "fees": [], "total": 27888}
+{"name": "w98fb02bf56d4", "set": "held-out-wildreceipt", "currency": "USD", "items": [792, 365, 143, 1242, 329, 550, 284, 237, 441, 800, 650, 100, 375, 1025, 375, 3150, 700, 1300, 1050, 1590, 2650, 1450, 1450, 2943, 2724, 700, 473], "fees": [], "total": 27888}
+{"name": "w7adc1a0a90de", "set": "held-out-wildreceipt", "currency": "USD", "items": [599, 75, -6, -16, -32, -11], "fees": [56], "total": 665}
+{"name": "wa52808866316", "set": "held-out-wildreceipt", "currency": "USD", "items": [90000], "fees": [9000], "total": 99000}
+{"name": "we2b7efd6647e", "set": "held-out-wildreceipt", "currency": "USD", "items": [105000], "fees": [], "total": 105000}
+{"name": "waf3b42e3a99c", "set": "held-out-wildreceipt", "currency": "USD", "items": [36000, 25000, 60000, 15000], "fees": [], "total": 136000}
+{"name": "w8ed0f6293b8a", "set": "held-out-wildreceipt", "currency": "USD", "items": [2100, 300, 2600, 1000], "fees": [], "total": 6000}
+{"name": "w7902181f01d7", "set": "held-out-wildreceipt", "currency": "USD", "items": [1995], "fees": [], "total": 1995}
+{"name": "wf54ee2a67096", "set": "held-out-wildreceipt", "currency": "USD", "items": [550000], "fees": [82500], "total": 632500}
+{"name": "wfda09a8db93c", "set": "held-out-wildreceipt", "currency": "USD", "items": [750, 590, 550], "fees": [], "total": 1890}
+{"name": "wb536e431ea32", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 1100, 1500], "fees": [171], "total": 3021}
+{"name": "w1946b6612d64", "set": "held-out-wildreceipt", "currency": "USD", "items": [4000], "fees": [], "total": 4000}
+{"name": "w9dbe3eb27296", "set": "held-out-wildreceipt", "currency": "USD", "items": [7608], "fees": [], "total": 7608}
+{"name": "wa9575733a799", "set": "held-out-wildreceipt", "currency": "USD", "items": [10], "fees": [1], "total": 11}
+{"name": "w11167bee6dff", "set": "held-out-wildreceipt", "currency": "USD", "items": [1485, 175], "fees": [116], "total": 1776}
+{"name": "w3834", "set": "held-out-wildreceipt", "currency": "USD", "items": [1400, 1100, 1100, 1600], "fees": [430, 936], "total": 6566}
+{"name": "wdebd241af902", "set": "held-out-wildreceipt", "currency": "USD", "items": [869, 239], "fees": [87], "total": 1195}
+{"name": "w610449104202", "set": "held-out-wildreceipt", "currency": "USD", "items": [875], "fees": [77], "total": 952}
+{"name": "w70dcbf621fdb", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 250, 1099, 1199], "fees": [203], "total": 3001}
+{"name": "w5c83d423d4e0", "set": "held-out-wildreceipt", "currency": "USD", "items": [3000, 1000, 4500], "fees": [], "total": 8500}
+{"name": "wf7354af6e1d9", "set": "held-out-wildreceipt", "currency": "USD", "items": [24999, 250], "fees": [1262, 1767], "total": 28278}
+{"name": "w55f5417f2fa9", "set": "held-out-wildreceipt", "currency": "USD", "items": [479], "fees": [44], "total": 523}
+{"name": "w955e0c716ca6", "set": "held-out-wildreceipt", "currency": "USD", "items": [514, 327, 374, 1121, 400, 935, 187], "fees": [242], "total": 4100}
+{"name": "w948713e79516", "set": "held-out-wildreceipt", "currency": "USD", "items": [49, 799], "fees": [74], "total": 922}
+{"name": "w6fe07898eafb", "set": "held-out-wildreceipt", "currency": "USD", "items": [2500, 2500, 1100, 1300, 2400, 2400, 3000, 2800], "fees": [], "total": 18000}
+{"name": "w369b3314ed3f", "set": "held-out-wildreceipt", "currency": "USD", "items": [989, 229, 939, 229], "fees": [185], "total": 2571}
+{"name": "wabe4a99fc868", "set": "held-out-wildreceipt", "currency": "USD", "items": [179, 469, 169, 179, 349], "fees": [70], "total": 1415}
+{"name": "w27f879c6141f", "set": "held-out-wildreceipt", "currency": "USD", "items": [899, 259, 229], "fees": [130, 38], "total": 1555}
+{"name": "w2b99c1df5dd5", "set": "held-out-wildreceipt", "currency": "USD", "items": [900], "fees": [], "total": 900}
+{"name": "w4364", "set": "held-out-wildreceipt", "currency": "USD", "items": [6600], "fees": [462], "total": 7062}
+{"name": "w62de924d5bad", "set": "held-out-wildreceipt", "currency": "USD", "items": [1600, 800, 5400, 800, 1900], "fees": [1890, 525], "total": 12915}
+{"name": "w615", "set": "held-out-wildreceipt", "currency": "USD", "items": [600, 1200, 1700, 2400, 1900, 500], "fees": [], "total": 8300}
+{"name": "w9827509c565c", "set": "held-out-wildreceipt", "currency": "USD", "items": [398, 458], "fees": [60], "total": 916}
+{"name": "wa017aba0403c", "set": "held-out-wildreceipt", "currency": "USD", "items": [20000], "fees": [], "total": 20000}
+{"name": "w4281", "set": "held-out-wildreceipt", "currency": "USD", "items": [2000, 300, 500], "fees": [], "total": 2800}
+{"name": "wb9000e4bbade", "set": "held-out-wildreceipt", "currency": "USD", "items": [6500, 1500, 11000, 2500, 3000], "fees": [], "total": 24500}
+{"name": "w7553e2292c12", "set": "held-out-wildreceipt", "currency": "USD", "items": [1300, 2400, 2200], "fees": [], "total": 5900}
+{"name": "wd224ea986b4f", "set": "held-out-wildreceipt", "currency": "USD", "items": [500, 500, 475, 600, 175, 275], "fees": [177], "total": 2702}
+{"name": "w6cdc7ec61f74", "set": "held-out-wildreceipt", "currency": "USD", "items": [370], "fees": [], "total": 370}
+{"name": "w11bf48348723", "set": "held-out-wildreceipt", "currency": "USD", "items": [239, 239, 989, 979, 99, 50, 1079, 699], "fees": [361], "total": 4734}
+{"name": "wdcd763c440c6", "set": "held-out-wildreceipt", "currency": "USD", "items": [395, 550, 395, 375, 195, 295, 395], "fees": [130], "total": 2730}
+{"name": "w16d8198f9119", "set": "held-out-wildreceipt", "currency": "USD", "items": [800, 950, 1200, 1500, 200, 1600, 250, 300], "fees": [297], "total": 7097}
+{"name": "w68cdd3890af6", "set": "held-out-wildreceipt", "currency": "USD", "items": [11817, 4487, 10412, 1999, 2999], "fees": [], "total": 31714}
+{"name": "w96e1646e0c7d", "set": "held-out-wildreceipt", "currency": "USD", "items": [268], "fees": [], "total": 268}
+{"name": "w8478b4dc8864", "set": "held-out-wildreceipt", "currency": "USD", "items": [699, 299, 483], "fees": [], "total": 1481}
+{"name": "w0bac2b0f9f7a", "set": "held-out-wildreceipt", "currency": "USD", "items": [1399, 499, 79, 299, 399, 1399, 399, 349, 316, 299, 114, 499, 329, 249, 299, 649, 399, 799, 289, 599], "fees": [172, 148], "total": 9982}
+{"name": "w607fd5ce9a4d", "set": "held-out-wildreceipt", "currency": "USD", "items": [269, 199, 349, 99, 199, 149, 329, 57, 49, 89, 99, 249, 99], "fees": [], "total": 2235}
+{"name": "wfb9e4f82f41f", "set": "held-out-wildreceipt", "currency": "USD", "items": [795, 1195, 1295, 995, 795, 895, 100, 1095, 1895, 5800, 795, 300], "fees": [1292], "total": 17247}
+{"name": "w487d17e3a29f", "set": "held-out-wildreceipt", "currency": "USD", "items": [900, 1050, 24300], "fees": [2330], "total": 28580}
+{"name": "w25266f92935f", "set": "held-out-wildreceipt", "currency": "USD", "items": [900, 1050, 24300], "fees": [2330], "total": 28580}
+{"name": "w0ee0c7051d83", "set": "held-out-wildreceipt", "currency": "USD", "items": [900, 1050, 24300], "fees": [2330], "total": 28580}
+{"name": "w7a2214a2c783", "set": "held-out-wildreceipt", "currency": "USD", "items": [625], "fees": [41], "total": 666}
+{"name": "w7f09b3cf4445", "set": "held-out-wildreceipt", "currency": "USD", "items": [625, 30], "fees": [61], "total": 716}
+{"name": "wdd627dcbe42b", "set": "held-out-wildreceipt", "currency": "USD", "items": [2195, 250, 400], "fees": [253], "total": 3098}
+{"name": "w12998d6f0939", "set": "held-out-wildreceipt", "currency": "USD", "items": [2195, 250, 400], "fees": [253], "total": 3098}
+{"name": "w6ef9f7a607c4", "set": "held-out-wildreceipt", "currency": "USD", "items": [240, 240, 200, 200, 240], "fees": [73], "total": 1193}
+{"name": "w3f915c4fd0e6", "set": "held-out-wildreceipt", "currency": "USD", "items": [500, 3300, 2900, 4500, 500], "fees": [], "total": 11700}
+{"name": "w410eef3d8c05", "set": "held-out-wildreceipt", "currency": "USD", "items": [2200, 2800, 3500, 1900, 3800, 1000], "fees": [], "total": 15200}
+{"name": "w4227", "set": "held-out-wildreceipt", "currency": "USD", "items": [295, 300, 535], "fees": [68], "total": 1198}
+{"name": "w10a8205057d0", "set": "held-out-wildreceipt", "currency": "USD", "items": [2799], "fees": [], "total": 2799}
+{"name": "w16", "set": "held-out-wildreceipt", "currency": "USD", "items": [50, 84, 47, 38], "fees": [], "total": 219}
+{"name": "w242c854b3780", "set": "held-out-wildreceipt", "currency": "USD", "items": [769, 109, 779, 69], "fees": [224], "total": 1950}
+{"name": "wa23d9edd1676", "set": "held-out-wildreceipt", "currency": "USD", "items": [3999, 2000, -1399], "fees": [], "total": 4600}
+{"name": "w46c1f9aba40d", "set": "held-out-wildreceipt", "currency": "USD", "items": [299, 239, 949], "fees": [], "total": 1487}
+{"name": "we000cbc415cb", "set": "held-out-wildreceipt", "currency": "USD", "items": [3300, 13500, 3300], "fees": [1205], "total": 21305}
+{"name": "w4d728e1b8661", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 200, 300, 200, 675, 350, 645, 125, 100, 200], "fees": [], "total": 3045}
+{"name": "w2badb362a9e0", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 200, 300, 200, 675, 350, 645, 125, 100, 200], "fees": [], "total": 3045}
+{"name": "w06025ebe4a88", "set": "held-out-wildreceipt", "currency": "USD", "items": [2790, 2990, 200], "fees": [], "total": 5980}
+{"name": "w626", "set": "held-out-wildreceipt", "currency": "USD", "items": [1200, 720], "fees": [], "total": 1920}
+{"name": "w82b71b4cd3e2", "set": "held-out-wildreceipt", "currency": "USD", "items": [499, 499, 599, 529, 809, 729, 599, 799, 1399, 699, 499], "fees": [], "total": 7659}
+{"name": "wa7678db5da5a", "set": "held-out-wildreceipt", "currency": "USD", "items": [425, 50, 50, 500, 50], "fees": [90], "total": 1165}
+{"name": "wdc428c171bf0", "set": "held-out-wildreceipt", "currency": "USD", "items": [2200, 300, 1100, 1200, 5000, 1400, 1600], "fees": [1105], "total": 13905}
+{"name": "w8c2d0a915c1a", "set": "held-out-wildreceipt", "currency": "USD", "items": [16995], "fees": [], "total": 16995}
+{"name": "wc09c5b07dacd", "set": "held-out-wildreceipt", "currency": "USD", "items": [1400, 2400, 400, 250], "fees": [], "total": 4450}
+{"name": "w1085", "set": "held-out-wildreceipt", "currency": "USD", "items": [300, 795, 200, 500, 700, 2495, 1795, 1195, 1495, 650], "fees": [759], "total": 10884}
+{"name": "w344eec213964", "set": "held-out-wildreceipt", "currency": "USD", "items": [1780, 680, 480, 400, 380, 850, 580, 1740, 350, 450, 350], "fees": [482], "total": 8522}
+{"name": "w62afa3fa08bb", "set": "held-out-wildreceipt", "currency": "USD", "items": [10000], "fees": [1313, 494], "total": 11807}
+{"name": "wa12cb4db4164", "set": "held-out-wildreceipt", "currency": "USD", "items": [867, 259, 154, 96, 312, 147, 280, 234], "fees": [141], "total": 2490}
+{"name": "w108d6ed792cc", "set": "held-out-wildreceipt", "currency": "USD", "items": [795, 250, 295], "fees": [], "total": 1340}
+{"name": "w035328b05be0", "set": "held-out-wildreceipt", "currency": "USD", "items": [3000, 3400, 3400, 2400, 1600, 600, 4800, 1800, 1000], "fees": [2860], "total": 24860}
+{"name": "w917a6b46f8c0", "set": "held-out-wildreceipt", "currency": "USD", "items": [1780, 1480], "fees": [], "total": 3260}
+{"name": "w3456", "set": "held-out-wildreceipt", "currency": "USD", "items": [669, 229, 429], "fees": [93], "total": 1420}
+{"name": "w473c2faa36aa", "set": "held-out-wildreceipt", "currency": "USD", "items": [4500], "fees": [180], "total": 4680}
+{"name": "w6b1a03bf665a", "set": "held-out-wildreceipt", "currency": "USD", "items": [514, 608, 794, 841, 327, 748, 327], "fees": [291], "total": 4450}
+{"name": "w76c50364d237", "set": "held-out-wildreceipt", "currency": "USD", "items": [48500, 299, 10900], "fees": [], "total": 59699}
+{"name": "w980", "set": "held-out-wildreceipt", "currency": "USD", "items": [1250], "fees": [], "total": 1250}
+{"name": "wc6e5ea8e90fc", "set": "held-out-wildreceipt", "currency": "USD", "items": [1000], "fees": [70], "total": 1070}
+{"name": "w2c6512feaa25", "set": "held-out-wildreceipt", "currency": "USD", "items": [4000, 2600, 800, 2600, 2400], "fees": [], "total": 12400}
+{"name": "w2a1dab6bb5c2", "set": "held-out-wildreceipt", "currency": "USD", "items": [149, 249, 125, 199, 129], "fees": [], "total": 851}
+{"name": "wa8b0f02611c7", "set": "held-out-wildreceipt", "currency": "USD", "items": [999, 1099, 279], "fees": [190], "total": 2567}
+{"name": "w131c505d6f1c", "set": "held-out-wildreceipt", "currency": "USD", "items": [1399, 1299], "fees": [223], "total": 2921}
+{"name": "w78419673d9e3", "set": "held-out-wildreceipt", "currency": "USD", "items": [199], "fees": [], "total": 199}
+{"name": "w880c5509187f", "set": "held-out-wildreceipt", "currency": "USD", "items": [2499, 2999, 2299], "fees": [], "total": 7797}
+{"name": "w6cf7f60a4dad", "set": "held-out-wildreceipt", "currency": "USD", "items": [2499, 2999, 2299], "fees": [], "total": 7797}
+{"name": "w9a8927752103", "set": "held-out-wildreceipt", "currency": "USD", "items": [1295, 1095, 845], "fees": [283], "total": 3518}
+{"name": "wdb8fe1b83c0e", "set": "held-out-wildreceipt", "currency": "USD", "items": [750, 750, 150, 1000], "fees": [], "total": 2650}
+{"name": "wcbb43e55c2b5", "set": "held-out-wildreceipt", "currency": "USD", "items": [455, 100], "fees": [39], "total": 594}
+{"name": "w4040", "set": "held-out-wildreceipt", "currency": "USD", "items": [500, 500, 800, 400, 200, 2000, 500], "fees": [397], "total": 5297}
+{"name": "w65e1cf5bf549", "set": "held-out-wildreceipt", "currency": "USD", "items": [500, 500, 800, 400, 200, 2000, 500], "fees": [397], "total": 5297}
+{"name": "w888756a3b06b", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 500, 450], "fees": [], "total": 1200}
+{"name": "w5936232104d3", "set": "held-out-wildreceipt", "currency": "USD", "items": [12000, 11000, 13000, 13000, 12000, 13000, 8500, 6000], "fees": [11063, 4337], "total": 103900}
+{"name": "w525595db8efd", "set": "held-out-wildreceipt", "currency": "USD", "items": [200, 200, 995, 267], "fees": [126], "total": 1788}
+{"name": "w3167", "set": "held-out-wildreceipt", "currency": "USD", "items": [215, 100, 100, 335, 335], "fees": [], "total": 1085}
+{"name": "wc933db41255f", "set": "held-out-wildreceipt", "currency": "USD", "items": [4800, 6400, 500], "fees": [], "total": 11700}
+{"name": "wfdfe3c4977b2", "set": "held-out-wildreceipt", "currency": "USD", "items": [1175, 290, 575, 400, 1575, 475, 290, 575, 325], "fees": [710], "total": 6390}
+{"name": "weffbb4aa9908", "set": "held-out-wildreceipt", "currency": "USD", "items": [500, 550, 800, 700, 1000], "fees": [], "total": 3550}
+{"name": "w80f528c2eddb", "set": "held-out-wildreceipt", "currency": "USD", "items": [670, 300], "fees": [60], "total": 1030}
+{"name": "w185", "set": "held-out-wildreceipt", "currency": "USD", "items": [670, 195, 330, 235], "fees": [132], "total": 1562}
+{"name": "w505070bbf09c", "set": "held-out-wildreceipt", "currency": "USD", "items": [895, 1595], "fees": [220], "total": 2710}
+{"name": "w41e91001274c", "set": "held-out-wildreceipt", "currency": "USD", "items": [71920], "fees": [], "total": 71920}
+{"name": "w8bbd8df678ce", "set": "held-out-wildreceipt", "currency": "USD", "items": [450, 300, 300, 300], "fees": [], "total": 1350}
+{"name": "w4584fcd515b2", "set": "held-out-wildreceipt", "currency": "USD", "items": [1200, 3500, 800, 700, 1250, 1600], "fees": [724], "total": 9774}
+{"name": "w6b8438773301", "set": "held-out-wildreceipt", "currency": "USD", "items": [561, 1598, 95, 998, 322], "fees": [205], "total": 3779}
+{"name": "w0e1efc8ffacd", "set": "held-out-wildreceipt", "currency": "USD", "items": [240, 270, 385, 185, 160, 160], "fees": [], "total": 1400}
+{"name": "w66611920d733", "set": "held-out-wildreceipt", "currency": "USD", "items": [209, 209, 919, 875], "fees": [133], "total": 2345}
+{"name": "w7e94ad8e6555", "set": "held-out-wildreceipt", "currency": "USD", "items": [14900, 5900], "fees": [1860], "total": 22660}
+{"name": "w3362036743a6", "set": "held-out-wildreceipt", "currency": "USD", "items": [685, 700, 975, 500, 500], "fees": [202], "total": 3562}
+{"name": "w44e413be8de5", "set": "held-out-wildreceipt", "currency": "USD", "items": [600, 396], "fees": [90], "total": 1086}
+{"name": "w84dd424c7581", "set": "held-out-wildreceipt", "currency": "USD", "items": [20000], "fees": [1750], "total": 21750}
+{"name": "w08b03fdd81c7", "set": "held-out-wildreceipt", "currency": "USD", "items": [399, 1099, 899, 200, 350, 150, 150, 150], "fees": [374], "total": 3771}
+{"name": "w1e7343cf45b6", "set": "held-out-wildreceipt", "currency": "USD", "items": [320, 285, 170, 250, 100, 100, 300, 150], "fees": [], "total": 1675}
+{"name": "w1d80d00cf533", "set": "held-out-wildreceipt", "currency": "USD", "items": [699, 239], "fees": [66], "total": 1004}
+{"name": "w861d974a982e", "set": "held-out-wildreceipt", "currency": "USD", "items": [125, 125, 150, 165], "fees": [51], "total": 616}
+{"name": "wdb4bd9e297b6", "set": "held-out-wildreceipt", "currency": "USD", "items": [875, 875, 875, 875, 875, 875, 700, 700, -300], "fees": [516], "total": 6866}
+{"name": "wa7604a3efca6", "set": "held-out-wildreceipt", "currency": "USD", "items": [200, 230, 880, 450, 590], "fees": [235], "total": 2585}
+{"name": "waec4aed16250", "set": "held-out-wildreceipt", "currency": "USD", "items": [99, 189], "fees": [15], "total": 303}
+{"name": "w0abd54c958f8", "set": "held-out-wildreceipt", "currency": "USD", "items": [625, 375, 2190, 1295], "fees": [], "total": 4485}
+{"name": "w7e4be25ee71a", "set": "held-out-wildreceipt", "currency": "USD", "items": [375, 195, 195, 1200, 1225], "fees": [223], "total": 3413}
+{"name": "we7d1a689a98a", "set": "held-out-wildreceipt", "currency": "USD", "items": [278], "fees": [25], "total": 303}
+{"name": "w1721", "set": "held-out-wildreceipt", "currency": "USD", "items": [150, 5398], "fees": [449], "total": 5997}
+{"name": "wd6e3f2cccc76", "set": "held-out-wildreceipt", "currency": "USD", "items": [100, 50, 50, 75, 50, 200], "fees": [20], "total": 545}
+{"name": "w3718", "set": "held-out-wildreceipt", "currency": "USD", "items": [100, 50, 50, 75, 50, 200], "fees": [20], "total": 545}
+{"name": "wc4033e5ce372", "set": "held-out-wildreceipt", "currency": "USD", "items": [600, 129], "fees": [], "total": 729}
+{"name": "w565131355216", "set": "held-out-wildreceipt", "currency": "USD", "items": [80, 10, 58], "fees": [], "total": 148}
+{"name": "w887ce47e5f76", "set": "held-out-wildreceipt", "currency": "USD", "items": [88, 34, 199], "fees": [], "total": 321}
+{"name": "wed463607f40c", "set": "held-out-wildreceipt", "currency": "USD", "items": [479, 150, 270, 779, 300, 270], "fees": [124], "total": 2372}
+{"name": "wd58cebe5562a", "set": "held-out-wildreceipt", "currency": "USD", "items": [600, 1200, 1500, 1500, 800, 400], "fees": [420], "total": 6420}
+{"name": "w8cadfeaea227", "set": "held-out-wildreceipt", "currency": "USD", "items": [1000, 190, 295, 750, 199, 199], "fees": [184], "total": 2817}
+{"name": "wb2f91845b83b", "set": "held-out-wildreceipt", "currency": "USD", "items": [75, 105, 425, 200, 100, 100, 59, 139, 59], "fees": [], "total": 1262}
+{"name": "w90008d9f9207", "set": "held-out-wildreceipt", "currency": "USD", "items": [2400, 475, 550, 950, 800, 800], "fees": [1076, 553], "total": 7604}
+{"name": "w567f2ef637c3", "set": "held-out-wildreceipt", "currency": "USD", "items": [868], "fees": [61], "total": 929}
+{"name": "w4093", "set": "held-out-wildreceipt", "currency": "USD", "items": [250, 1340, 150], "fees": [104], "total": 1844}
+{"name": "w9fe91f986d37", "set": "held-out-wildreceipt", "currency": "USD", "items": [200, 1000, 400, 900, 1000], "fees": [153], "total": 3653}
+{"name": "w2064", "set": "held-out-wildreceipt", "currency": "USD", "items": [1790], "fees": [107, 72], "total": 1969}
+{"name": "wee2fbbef8acd", "set": "held-out-wildreceipt", "currency": "USD", "items": [650, 895, 895, 875, 1095, 1185, 395, 1495, 265], "fees": [], "total": 7750}
+{"name": "we9c310f0b1fa", "set": "held-out-wildreceipt", "currency": "USD", "items": [2990], "fees": [], "total": 2990}
+{"name": "w7ce1623d6d1a", "set": "held-out-wildreceipt", "currency": "USD", "items": [1500, 1800, 1600, 500], "fees": [473], "total": 5873}
+{"name": "2018_de_restaurant_jimblock_20181222_004", "set": "held-out-my-receipts", "currency": "EUR", "items": [940, 40], "fees": [], "total": 980}
+{"name": "2019_de_cafe_starbucks-20190519", "set": "held-out-my-receipts", "currency": "EUR", "items": [459], "fees": [], "total": 459}
+{"name": "2019_de_restaurant_deananddavid-20190223_001", "set": "held-out-my-receipts", "currency": "EUR", "items": [1095], "fees": [], "total": 1095}
+{"name": "2019_de_restaurant_jimblock-20190223_002", "set": "held-out-my-receipts", "currency": "EUR", "items": [970, 40], "fees": [], "total": 1010}
+{"name": "2019_de_restaurant_jimblock_20190904", "set": "held-out-my-receipts", "currency": "EUR", "items": [1010], "fees": [], "total": 1010}
+{"name": "2018_de_restaurant_peterpane_20181027", "set": "held-out-my-receipts", "currency": "EUR", "items": [1390, 940, 450, 450, 320, 490, 900], "fees": [], "total": 4940}
+{"name": "2019_de_restaurant_luise_20190929", "set": "held-out-my-receipts", "currency": "EUR", "items": [660, 430, 1030, 1500, 780, 430], "fees": [], "total": 4830}
+{"name": "2019_de_restaurant_mcdonalds_20190810_002", "set": "held-out-my-receipts", "currency": "EUR", "items": [289, 289], "fees": [], "total": 578}
+{"name": "2019_de_restaurant_osteria-20190609", "set": "held-out-my-receipts", "currency": "EUR", "items": [580, 980, 950, 490, 880, 800], "fees": [], "total": 4680}
+{"name": "2019_de_retail_ansons_20190119", "set": "held-out-my-receipts", "currency": "EUR", "items": [4999, 4999], "fees": [], "total": 9998}
+{"name": "2019_de_retail_saturn_20190817_002", "set": "held-out-my-receipts", "currency": "EUR", "items": [4155], "fees": [], "total": 4155}
+{"name": "2020_de_restaurant_jimblock-20200307_009", "set": "held-out-my-receipts", "currency": "EUR", "items": [1390], "fees": [], "total": 1390}
+{"name": "2020_de_restaurant_mcdonalds_20201021_001", "set": "held-out-my-receipts", "currency": "EUR", "items": [829], "fees": [], "total": 829}
+{"name": "2020_de_retail_rewe_20200926", "set": "held-out-my-receipts", "currency": "EUR", "items": [199, -119, 179, 300, 179, 189], "fees": [], "total": 927}
+{"name": "2021_de_restaurant_chinawhite_20211116", "set": "held-out-my-receipts", "currency": "EUR", "items": [490, 390, 450, 1590, 1590, 490], "fees": [], "total": 5000}
+{"name": "2018_ca_restaurant_oldspaghettifactory_20180908_006", "set": "held-out-my-receipts", "currency": "CAD", "items": [1525, 695], "fees": [111, 70], "total": 2401}
+{"name": "2018_cn_restaurant_20181024_005", "set": "held-out-my-receipts", "currency": "CNY", "items": [5500, 6800, 10800, 5500, 9600], "fees": [], "total": 38200}
+{"name": "2019_hk_cafe_20190720_002", "set": "held-out-my-receipts", "currency": "HKD", "items": [5000, 4100], "fees": [], "total": 9100}
+{"name": "2019_hk_cafe_20190720_015", "set": "held-out-my-receipts", "currency": "HKD", "items": [4300, 3000], "fees": [], "total": 7300}
+{"name": "2019_hk_restaurant_20190720_004", "set": "held-out-my-receipts", "currency": "HKD", "items": [6800, 14800], "fees": [2160], "total": 23760}
+{"name": "2018_de_restaurant_bonngout-454325362536", "set": "held-out-my-receipts", "currency": "EUR", "items": [3380, 490, 360, 1800, 780], "fees": [], "total": 6810}
+{"name": "2020_de_restaurant_burgerheart-20200730", "set": "held-out-my-receipts", "currency": "EUR", "items": [890, 390, 890, 350, 1260, 390, 390, 390], "fees": [], "total": 4950}
+{"name": "2018_de_retail_hub-1243253424", "set": "held-out-my-receipts", "currency": "EUR", "items": [420, 25], "fees": [], "total": 445}
+{"name": "2020_de_retail_hit-20200731", "set": "held-out-my-receipts", "currency": "EUR", "items": [224, 67, 437, 224, 389, 2195, 890, 399, 339, 349, 319, 683, 145, 87], "fees": [], "total": 6747}

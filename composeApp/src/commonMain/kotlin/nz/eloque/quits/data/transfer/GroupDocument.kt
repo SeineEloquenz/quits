@@ -93,6 +93,13 @@ internal sealed interface SplitDto {
     data class Itemized(
         val items: List<ItemDto>,
     ) : SplitDto
+
+    /** Itemized with proportional lines. A separate type so older versions reject it instead of splitting those lines equally. */
+    @Serializable
+    @SerialName("itemized-proportional")
+    data class ItemizedProportional(
+        val items: List<ItemDto>,
+    ) : SplitDto
 }
 
 @Serializable
@@ -100,6 +107,7 @@ internal data class ItemDto(
     val label: String,
     val amountMinor: Long,
     val participants: List<String>,
+    val proportional: Boolean = false,
 )
 
 @Serializable

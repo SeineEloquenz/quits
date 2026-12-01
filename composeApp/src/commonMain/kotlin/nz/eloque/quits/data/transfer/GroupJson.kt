@@ -86,8 +86,10 @@ private fun Split.toDto(): SplitDto =
         is Split.Shares -> SplitDto.Shares(shares.mapKeys { it.key.value })
         is Split.Percentage -> SplitDto.Percentage(percent.mapKeys { it.key.value })
         is Split.Exact -> SplitDto.Exact(amounts.entries.associate { it.key.value to it.value.minorUnits })
-        is Split.Itemized ->
-            SplitDto.Itemized(items.map { item -> ItemDto(item.label, item.amount.minorUnits, item.participants.map { it.value }) })
+        is Split.Itemized -> {
+            val dtos = items.map { ItemDto(it.label, it.amount.minorUnits, it.participants.map { m -> m.value }, it.proportional) }
+            if (hasProportional) SplitDto.ItemizedProportional(dtos) else SplitDto.Itemized(dtos)
+        }
     }
 
 private fun Settlement.toDto(): SettlementDto =
@@ -166,13 +168,19 @@ private fun SplitDto.toSplit(
         is SplitDto.Shares -> Split.Shares(shares.mapKeys { member(it.key) })
         is SplitDto.Percentage -> Split.Percentage(percent.mapKeys { member(it.key) })
         is SplitDto.Exact -> Split.Exact(amounts.entries.associate { member(it.key) to Money(it.value, currency) })
-        is SplitDto.Itemized ->
-            Split.Itemized(
-                items.map { item ->
-                    Split.Itemized.Item(item.label, Money(item.amountMinor, currency), item.participants.map(member).toSet())
-                },
-            )
+        is SplitDto.Itemized -> items.toItemized(currency, member)
+        is SplitDto.ItemizedProportional -> items.toItemized(currency, member)
     }
+
+private fun List<ItemDto>.toItemized(
+    currency: Currency,
+    member: (String) -> MemberId,
+): Split.Itemized =
+    Split.Itemized(
+        map { item ->
+            Split.Itemized.Item(item.label, Money(item.amountMinor, currency), item.participants.map(member).toSet(), item.proportional)
+        },
+    )
 
 private fun SettlementDto.toSettlement(
     id: SettlementId,

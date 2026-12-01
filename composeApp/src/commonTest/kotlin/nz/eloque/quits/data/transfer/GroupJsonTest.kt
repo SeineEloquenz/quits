@@ -90,12 +90,25 @@ class GroupJsonTest {
                 rateToBase = 0.92,
                 spentAt = 1_650_000_000_000L,
             )
+        val proportional =
+            Entry(
+                EntryId("e-tax"),
+                "Restaurant",
+                listOf(Payment(m1, Money(3301, eur))),
+                Split.Itemized(
+                    listOf(
+                        Split.Itemized.Item("Pasta", Money(2000, eur), setOf(m1)),
+                        Split.Itemized.Item("Steak", Money(1000, eur), setOf(m2)),
+                        Split.Itemized.Item("Tax", Money(301, eur), setOf(m1, m2), proportional = true),
+                    ),
+                ),
+            )
         return Group(
             GroupId("g"),
             "Trip to Rome",
             eur,
             listOf(Member(m3, "Alice"), Member(m1, "Bob"), Member(m2, "Bob"), Member(m4, "Dora")),
-            listOf(equal, shares, percentage, exact, itemized),
+            listOf(equal, shares, percentage, exact, itemized, proportional),
             listOf(
                 Settlement(
                     SettlementId("s"),
@@ -131,7 +144,8 @@ class GroupJsonTest {
                 is Split.Shares -> "shares ${split.shares.mapKeys { m(it.key) }}"
                 is Split.Percentage -> "percent ${split.percent.mapKeys { m(it.key) }}"
                 is Split.Exact -> "exact ${split.amounts.mapKeys { m(it.key) }}"
-                is Split.Itemized -> "items ${split.items.map { "${it.label} ${it.amount} ${it.participants.map(::m).sorted()}" }}"
+                is Split.Itemized ->
+                    "items ${split.items.map { "${it.label} ${it.amount} ${it.participants.map(::m).sorted()} ${it.proportional}" }}"
             }
         return buildString {
             appendLine("${group.name} ${group.baseCurrency}")

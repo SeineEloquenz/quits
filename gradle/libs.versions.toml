@@ -1,7 +1,10 @@
 [versions]
+# Also read by shell.nix and the CI ONNX Runtime setup, and kept current by the update-android-sdk workflow.
+ndk = "28.0.13004108"
 agp = "9.5.3"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
+onnxruntimeWeb = "1.31.1"
 composeMaterial3 = "1.9.0"
 composeMaterialIconsExtended = "1.7.3"
 

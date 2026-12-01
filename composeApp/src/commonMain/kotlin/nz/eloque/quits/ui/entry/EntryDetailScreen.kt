@@ -51,6 +51,7 @@ import nz.eloque.quits.resources.detail_original_amount
 import nz.eloque.quits.resources.detail_split_summary_dated
 import nz.eloque.quits.resources.detail_split_unsupported
 import nz.eloque.quits.resources.editor_item_label
+import nz.eloque.quits.resources.editor_item_proportional_marker
 import nz.eloque.quits.resources.expense_delete_title
 import nz.eloque.quits.ui.category.CategoryPill
 import nz.eloque.quits.ui.category.categoryDisplay
@@ -293,7 +294,9 @@ private fun ItemRow(item: EntryItemRow) {
         Column(Modifier.weight(1f)) {
             Text(item.label.ifEmpty { stringResource(Res.string.editor_item_label) })
             Text(
-                item.participants.joinToString(", "),
+                item.participants.joinToString(", ").let {
+                    if (item.proportional) stringResource(Res.string.editor_item_proportional_marker, it) else it
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )

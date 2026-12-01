@@ -8,6 +8,7 @@ import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.splitSeed
 import nz.eloque.quits.util.newId
 
@@ -25,6 +26,9 @@ data class ItemInput(
     val label: String = "",
     val amount: String = "",
     val participants: Set<MemberId> = emptySet(),
+    val proportional: Boolean = false,
+    /** Where the line is on a scanned receipt's photo. */
+    val box: ImageBox? = null,
 )
 
 /** The editable inputs that describe a [Bill]. */
@@ -56,6 +60,7 @@ data class EntryFormState(
     val draftParticipants: Set<MemberId> = emptySet(),
     /** The entry's spentAt, so previews hand out leftover minor units like the saved [Bill]. */
     val seed: Long? = null,
+    val draftProportional: Boolean = false,
 ) {
     val isForeign: Boolean get() = baseCurrency != null && currency != baseCurrency
 }
@@ -150,7 +155,7 @@ fun EntryFormState.withSplit(split: Split): EntryFormState =
         items =
             if (split is Split.Itemized) {
                 split.items.map {
-                    ItemInput(newId(), it.label, it.amount.toDecimalString(), it.participants)
+                    ItemInput(newId(), it.label, it.amount.toDecimalString(), it.participants, it.proportional)
                 }
             } else {
                 emptyList()
@@ -185,9 +190,10 @@ fun EntryFormState.withAllDraftParticipantsToggled(): EntryFormState {
 fun EntryFormState.withDraftSubmitted(): EntryFormState {
     if (!isDraftValid()) return this
     return copy(
-        items = items + ItemInput(newId(), draftLabel.trim(), draftAmount.trim(), draftParticipants),
+        items = items + ItemInput(newId(), draftLabel.trim(), draftAmount.trim(), draftParticipants, draftProportional),
         draftLabel = "",
         draftAmount = "",
+        draftProportional = false,
     ).withItemizedTotal()
 }
 
@@ -203,7 +209,32 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
             draftLabel = item.label,
             draftAmount = item.amount,
             draftParticipants = item.participants,
+            draftProportional = item.proportional,
         ).withItemizedTotal()
+}
+
+/** Sets a scanned receipt's total. An itemized split becomes equal, since its total comes from its lines. */
+fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
+    (if (splitKind == SplitKind.ITEMIZED) withSplitKind(SplitKind.EQUAL) else this).withAmount(total.trim())
+
+/** Applies a checked receipt: its currency, then its lines, or only its total when it has no items. */
+fun EntryFormState.withReview(review: ReceiptReview): EntryFormState {
+    val form = withCurrency(review.currency)
+    return if (review.itemized) form.withReceiptLines(review.lines) else form.withReceiptTotal(review.total)
+}
+
+/** Replaces the itemized lines and any half-typed one with a scanned receipt's. Fees are shared by everyone who had an item. */
+fun EntryFormState.withReceiptLines(lines: List<ReviewLine>): EntryFormState {
+    val base = if (splitKind == SplitKind.ITEMIZED) this else withSplitKind(SplitKind.ITEMIZED)
+    val everyone = members.map { it.id }.toSet()
+    val kept = lines.filter { Money.parse(it.amount, currency)?.isZero == false }
+    val sharers = kept.filterNot { it.fee }.flatMap { it.people }.toSet().ifEmpty { everyone }
+    val items =
+        kept.map {
+            val people = if (it.fee) sharers else it.people.ifEmpty { everyone }
+            ItemInput(it.id, it.label.trim(), it.amount.trim(), people, it.fee, it.box)
+        }
+    return base.copy(items = items, draftLabel = "", draftAmount = "", draftProportional = false).withItemizedTotal()
 }
 
 /** Splits what is left of the total evenly across the members whose exact amount is still empty. */
@@ -363,16 +394,22 @@ fun EntryFormState.validate(): EntryValidation {
 private fun ItemInput.toItem(currency: Currency): Split.Itemized.Item? {
     val money = Money.parse(amount.trim(), currency) ?: return null
     if (money.isZero || participants.isEmpty()) return null
-    return Split.Itemized.Item(label.trim(), money, participants)
+    return Split.Itemized.Item(label.trim(), money, participants, proportional)
 }
 
 private fun EntryFormState.draftItem(): Split.Itemized.Item? =
-    ItemInput("draft", draftLabel, draftAmount, draftParticipants).toItem(currency)
+    ItemInput("draft", draftLabel, draftAmount, draftParticipants, draftProportional).toItem(currency)
 
 /** True once the draft line can be committed (a valid positive amount and at least one participant). */
 fun EntryFormState.isDraftValid(): Boolean = draftItem() != null
 
 private fun EntryFormState.itemizedItems(): List<Split.Itemized.Item> = items.mapNotNull { it.toItem(currency) }
+
+/** What each member owes for the itemized lines, or null while they don't make a valid split. */
+fun EntryFormState.itemizedShares(): Map<MemberId, Money>? {
+    val total = Money.parse(amount.trim(), currency) ?: return null
+    return (buildSplit(total) as? SplitOutcome.Valid)?.split?.divide(total, seed?.let { splitSeed(it, total) })
+}
 
 /** For an itemized split, re-derives [EntryFormState.amount] from the item sum and refreshes the equal-payer split. A no-op otherwise. */
 private fun EntryFormState.withItemizedTotal(): EntryFormState {

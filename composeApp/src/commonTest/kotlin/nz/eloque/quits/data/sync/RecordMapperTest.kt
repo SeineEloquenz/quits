@@ -77,7 +77,7 @@ class RecordMapperTest {
                         listOf(EntryItemParticipantEntity("e2:item:0", "m1")),
                     ),
                     ItemWithParticipants(
-                        EntryItemEntity("e2:item:1", "e2", "Wine", 3000, 1),
+                        EntryItemEntity("e2:item:1", "e2", "Wine", 3000, 1, proportional = true),
                         listOf(
                             EntryItemParticipantEntity("e2:item:1", "m1"),
                             EntryItemParticipantEntity("e2:item:1", "m2"),

@@ -7,6 +7,7 @@ import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.mid
+import nz.eloque.quits.domain.receipt.ImageBox
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -129,6 +130,63 @@ class EntryFormStateTest {
         assertEquals(emptyList(), edited.items)
         assertEquals("Beer", edited.draftLabel)
         assertEquals("", edited.amount)
+    }
+
+    @Test
+    fun proportional_draft_lines_reach_the_split() {
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .withPayerToggled(a)
+                .copy(draftLabel = "Pasta", draftAmount = "300", draftParticipants = setOf(a))
+                .withDraftSubmitted()
+                .copy(draftLabel = "Tax", draftAmount = "30", draftParticipants = setOf(a, b), draftProportional = true)
+                .withDraftSubmitted()
+        assertEquals(false, state.draftProportional)
+        val split = assertIs<Split.Itemized>(assertIs<EntryValidation.Valid>(state.validate()).bill.split)
+        assertEquals(listOf(false, true), split.items.map { it.proportional })
+        assertTrue(state.withItemEdited(state.items.last().id).draftProportional)
+    }
+
+    @Test
+    fun receipt_lines_keep_who_had_them_and_fees_go_to_everyone_who_had_an_item() {
+        val state =
+            form()
+                .withPayerToggled(a)
+                .withReceiptLines(
+                    listOf(
+                        ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a)),
+                        ReviewLine("2", "Gyoza", "0", fee = false, people = setOf(c)),
+                        ReviewLine("3", "Beer", "300", fee = false, people = setOf(a, b)),
+                        ReviewLine("4", "Tax", "120", fee = true),
+                    ),
+                )
+        assertEquals(SplitKind.ITEMIZED, state.splitKind)
+        assertEquals(listOf("Ramen", "Beer", "Tax"), state.items.map { it.label })
+        assertEquals(listOf(setOf(a), setOf(a, b), setOf(a, b)), state.items.map { it.participants })
+        assertEquals(listOf(false, false, true), state.items.map { it.proportional })
+        assertEquals("1320", state.amount)
+        assertTrue(state.validate() is EntryValidation.Valid)
+    }
+
+    @Test
+    fun receipt_lines_replace_a_half_typed_line_and_keep_their_place_on_the_photo() {
+        val box = ImageBox(1f, 2f, 3f, 4f)
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .copy(draftLabel = "Wine", draftAmount = "500")
+                .withReceiptLines(listOf(ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a), box = box)))
+        assertEquals("", state.draftLabel)
+        assertEquals(box, state.items.single().box)
+        assertEquals("900", state.withDraftSubmitted().amount)
+    }
+
+    @Test
+    fun receipt_total_leaves_an_itemized_split() {
+        val state = form().withSplitKind(SplitKind.ITEMIZED).withReceiptTotal("1200")
+        assertEquals(SplitKind.EQUAL, state.splitKind)
+        assertEquals("1200", state.amount)
     }
 
     @Test

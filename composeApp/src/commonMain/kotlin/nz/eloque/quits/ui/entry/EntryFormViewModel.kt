@@ -42,6 +42,8 @@ abstract class EntryFormViewModel : ViewModel() {
 
     fun toggleAllDraftParticipants() = updateForm { it.withAllDraftParticipantsToggled() }
 
+    fun toggleDraftProportional() = updateForm { it.copy(draftProportional = !it.draftProportional) }
+
     fun submitDraft() = updateForm { it.withDraftSubmitted() }
 
     fun editItem(id: String) = updateForm { it.withItemEdited(id) }

@@ -30,6 +30,18 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.4.1
 
+      - name: Set up ONNX Runtime build
+        id: onnxruntime
+        run: |
+          .github/scripts/setup-onnxruntime.sh
+          echo "commit=$(git rev-parse HEAD:androidApp/onnxruntime/src)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache ONNX Runtime build
+        uses: actions/cache@v6
+        with:
+          path: androidApp/onnxruntime/build
+          key: onnxruntime-${{ steps.onnxruntime.outputs.commit }}-${{ hashFiles('androidApp/onnxruntime/patches/**', 'androidApp/onnxruntime/*.config', 'androidApp/onnxruntime/*.json', 'androidApp/build.gradle.kts') }}
+
       - name: Lint
         run: ./gradlew ktlintCheck
 
@@ -48,3 +60,9 @@ jobs:
         with:
           name: apk
           path: androidApp/build/outputs/apk/debug
+
+      - name: Upload ONNX Runtime AAR
+        uses: actions/upload-artifact@v7
+        with:
+          name: onnxruntime-aar
+          path: androidApp/build/onnxruntime/onnxruntime-android.aar

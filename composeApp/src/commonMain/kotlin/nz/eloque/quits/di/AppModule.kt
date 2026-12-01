@@ -35,12 +35,20 @@ val appModule =
         factoryOf(::ExportGroup)
         factoryOf(::ImportGroup)
         viewModelOf(::GroupsViewModel)
-        viewModelOf(::SettingsViewModel)
+        viewModel { SettingsViewModel(get(), getOrNull()) }
         viewModelOf(::RelayInfoViewModel)
         viewModel { params -> QuickSplitViewModel(params.getOrNull<String>()) }
         viewModel { params -> GroupDetailViewModel(get(), get(), get(), params.get<GroupId>()) }
         viewModel { params ->
-            EntryEditorViewModel(get(), get(), get(), params.get<GroupId>(), params.getOrNull<String>(), params.get<EntryKind>())
+            EntryEditorViewModel(
+                get(),
+                get(),
+                get(),
+                params.get<GroupId>(),
+                params.getOrNull<String>(),
+                params.get<EntryKind>(),
+                getOrNull(),
+            )
         }
         viewModel { params -> EntryDetailViewModel(get(), get(), params.get<GroupId>(), params.get<EntryId>()) }
         viewModel { params -> MemberDetailViewModel(get(), get(), params.get<GroupId>(), params.get<MemberId>()) }
