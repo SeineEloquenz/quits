@@ -25,13 +25,13 @@ sealed interface ImportIssue {
     ) : ImportIssue
 }
 
-/** Where in the source an issue comes from. [index] is 1-based. */
+/** Where in the source an issue comes from. [index] is 1-based, and for [Kind.LINE] it is the line in the file. */
 data class ImportOrigin(
     val kind: Kind,
     val index: Int,
     val title: String?,
 ) {
-    enum class Kind { ENTRY, SETTLEMENT }
+    enum class Kind { ENTRY, SETTLEMENT, LINE }
 }
 
 sealed interface SkipReason {

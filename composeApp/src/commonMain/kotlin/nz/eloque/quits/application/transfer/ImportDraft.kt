@@ -14,6 +14,8 @@ data class ImportDraft(
     val categories: List<DraftCategory> = emptyList(),
     val entries: List<DraftEntry> = emptyList(),
     val settlements: List<DraftSettlement> = emptyList(),
+    /** What the importer already had to leave out while reading. */
+    val issues: List<ImportIssue> = emptyList(),
 )
 
 data class MemberRef(
@@ -68,6 +70,8 @@ data class DraftEntry(
     val kind: EntryKind = EntryKind.EXPENSE,
     val category: DraftCategoryRef? = null,
     val note: String? = null,
+    /** The line in the source file, used to point at it in issues. */
+    val line: Int? = null,
 )
 
 sealed interface DraftSplit {
@@ -107,4 +111,6 @@ data class DraftSettlement(
     val currency: Currency? = null,
     val rateToBase: Double? = null,
     val note: String? = null,
+    /** The line in the source file, used to point at it in issues. */
+    val line: Int? = null,
 )

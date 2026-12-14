@@ -59,6 +59,7 @@
     <string name="import_origin_titled">“%1$s”</string>
     <string name="import_origin_entry">Entry %1$d</string>
     <string name="import_origin_settlement">Settlement %1$d</string>
+    <string name="import_origin_line">Line %1$d</string>
     <string name="import_skip_mixed_signs">It mixes money paid and money received.</string>
     <string name="import_skip_zero">Its amount is zero.</string>
     <string name="import_skip_same_member">Someone would pay themselves.</string>

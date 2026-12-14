@@ -1,0 +1,100 @@
+package nz.eloque.quits.data.transfer
+
+import nz.eloque.quits.application.transfer.Decimal
+
+/** A CSV row and its 1-based line number in the file. A blank line is a row without cells. */
+internal data class CsvRow(
+    val line: Int,
+    val cells: List<String>,
+)
+
+/** Reads RFC 4180 CSV with a separator of comma, semicolon, tab or pipe, whichever the first line uses most. */
+internal object Csv {
+    private val separators = listOf(',', ';', '\t', '|')
+
+    fun read(text: String): List<CsvRow> {
+        val body = text.removePrefix("﻿")
+        return parse(body, separator(body))
+    }
+
+    private fun separator(text: String): Char {
+        val firstLine = text.lineSequence().firstOrNull { it.isNotBlank() } ?: return ','
+        var quoted = false
+        val counts = mutableMapOf<Char, Int>()
+        firstLine.forEach { c ->
+            if (c == '"') quoted = !quoted
+            if (!quoted && c in separators) counts[c] = (counts[c] ?: 0) + 1
+        }
+        return counts.maxByOrNull { it.value }?.key ?: ','
+    }
+
+    private fun parse(
+        text: String,
+        separator: Char,
+    ): List<CsvRow> {
+        val rows = mutableListOf<CsvRow>()
+        val cells = mutableListOf<String>()
+        val cell = StringBuilder()
+        var line = 1
+        var rowLine = 1
+        var quoted = false
+        var touched = false
+        var i = 0
+
+        fun endRow() {
+            if (touched || cells.isNotEmpty()) cells += cell.toString()
+            rows += CsvRow(rowLine, cells.toList())
+            cells.clear()
+            cell.clear()
+            touched = false
+        }
+
+        while (i < text.length) {
+            val c = text[i]
+            when {
+                quoted && c == '"' && text.getOrNull(i + 1) == '"' -> {
+                    cell.append('"')
+                    i++
+                }
+                c == '"' && (quoted || cell.isEmpty()) -> {
+                    quoted = !quoted
+                    touched = true
+                }
+                quoted -> {
+                    if (c == '\n') line++
+                    cell.append(c)
+                }
+                c == separator -> {
+                    cells += cell.toString()
+                    cell.clear()
+                    touched = true
+                }
+                c == '\r' || c == '\n' -> {
+                    if (c == '\r' && text.getOrNull(i + 1) == '\n') i++
+                    endRow()
+                    line++
+                    rowLine = line
+                }
+                else -> {
+                    cell.append(c)
+                    touched = true
+                }
+            }
+            i++
+        }
+        if (touched || cells.isNotEmpty()) endRow()
+        return rows
+    }
+}
+
+/**
+ * Parses an amount as spreadsheets write it, accepting either '.' or ',' as the decimal mark and the other
+ * as a thousands separator. A lone ',' or '.' is the decimal mark. Blank means zero.
+ */
+internal fun parseAmount(text: String): Decimal? {
+    val t = text.filterNot { it.isWhitespace() || it == '\'' || it == ' ' || it == ' ' }
+    if (t.isEmpty()) return Decimal.ZERO
+    val decimalMark = if (t.lastIndexOf(',') > t.lastIndexOf('.')) ',' else '.'
+    val thousands = if (decimalMark == ',') '.' else ','
+    return Decimal.parse(t.replace(thousands.toString(), "").replace(decimalMark, '.'))
+}

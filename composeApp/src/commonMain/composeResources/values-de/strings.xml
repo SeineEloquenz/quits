@@ -57,6 +57,7 @@
     <string name="import_origin_titled">„%1$s“</string>
     <string name="import_origin_entry">Eintrag %1$d</string>
     <string name="import_origin_settlement">Ausgleich %1$d</string>
+    <string name="import_origin_line">Zeile %1$d</string>
     <string name="import_skip_mixed_signs">Enthält sowohl gezahltes als auch erhaltenes Geld.</string>
     <string name="import_skip_zero">Der Betrag ist null.</string>
     <string name="import_skip_same_member">Jemand würde sich selbst bezahlen.</string>

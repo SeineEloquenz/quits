@@ -1,0 +1,160 @@
+package nz.eloque.quits.data.transfer
+
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.DraftTime
+import nz.eloque.quits.application.transfer.GroupImportException
+import nz.eloque.quits.application.transfer.ImportFile
+import nz.eloque.quits.application.transfer.ImportIssue
+import nz.eloque.quits.application.transfer.ImportOrigin
+import nz.eloque.quits.application.transfer.Resolution
+import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.data.fx.FxRates
+import nz.eloque.quits.data.fx.RateResult
+import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.EntryKind
+import nz.eloque.quits.domain.Group
+import nz.eloque.quits.domain.MemberId
+import nz.eloque.quits.domain.Money
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class SesterceCsvImporterTest {
+    private val importer = SesterceCsvImporter()
+    private val eur = Currency.of("EUR")
+    private val usd = Currency.of("USD")
+
+    private val noRates =
+        object : FxRates {
+            override suspend fun fetch(
+                from: Currency,
+                to: Currency,
+            ): RateResult = error("no rates in tests")
+        }
+
+    /** The example from Sesterce's import documentation, plus a USD dinner and a transfer as tricount-exporter writes them. */
+    private val export =
+        """
+        Date,Title,Paid by Pierre,Paid by Sophie,Paid by Brad,Paid for Pierre,Paid for Sophie,Paid for Brad,Currency,Category,Exchange rate
+        20230722,Hotel aBis,358.0,0.0,0.0,0.0,169.0,189.0,EUR,Hosting,1
+        2023-07-23,Dinner,0,30,0,10,10,10,USD,Food,1.25
+        2023/07/24,Refund,0,0,-12,-6,-6,0,EUR,,
+        2023-07-25,Pierre pays Sophie back,50,0,0,0,50,0,EUR,Money Transfer,1
+        """.trimIndent()
+
+    private suspend fun resolve(text: String): Resolution.Resolved {
+        val draft = importer.read(ImportFile("trip.csv", text))
+        return assertIs<Resolution.Resolved>(DraftResolver(noRates) { TimeZone.UTC }.resolve(draft, null, "trip"))
+    }
+
+    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
+
+    @Test
+    fun detects_paid_by_and_paid_for_headers() {
+        assertEquals(80, importer.detect(ImportFile("x.csv", export)))
+        assertEquals(80, importer.detect(ImportFile("x.csv", "date;description;paid by A;paid for A")))
+        assertEquals(0, importer.detect(ImportFile("x.csv", "Date,Description,Category,Cost,Currency,A,B")))
+        assertEquals(0, importer.detect(ImportFile("x.json", "{\"format\":\"quits-group\"}")))
+    }
+
+    @Test
+    fun reads_members_entries_and_currency() {
+        val draft = importer.read(ImportFile("trip.csv", export))
+
+        assertEquals(listOf("Pierre", "Sophie", "Brad"), draft.members.map { it.name })
+        assertEquals(eur, draft.baseCurrency)
+        assertEquals(listOf("Hotel aBis", "Dinner", "Refund"), draft.entries.map { it.title })
+        assertEquals(DraftTime.Date(LocalDate(2023, 7, 22)), draft.entries.first().time)
+        assertEquals(listOf("Hosting", "Food"), draft.categories.map { it.name })
+        assertEquals(listOf(2, 3, 4), draft.entries.map { it.line })
+    }
+
+    @Test
+    fun resolves_payers_shares_income_and_transfers() =
+        runTest {
+            val resolved = resolve(export)
+            val group = resolved.group
+            val pierre = group.member("Pierre")
+            val sophie = group.member("Sophie")
+            val brad = group.member("Brad")
+
+            val hotel = group.entries.single { it.title == "Hotel aBis" }
+            assertEquals(Money(35800, eur), hotel.paymentsBy(pierre))
+            assertEquals(Money(16900, eur), hotel.shareOf(sophie))
+            assertEquals(Money(18900, eur), hotel.shareOf(brad))
+            assertEquals(1.0, hotel.rateToBase)
+
+            val dinner = group.entries.single { it.title == "Dinner" }
+            assertEquals(Money(3000, usd), dinner.total)
+            assertEquals(0.8, dinner.rateToBase)
+
+            val refund = group.entries.single { it.title == "Refund" }
+            assertEquals(EntryKind.INCOME, refund.kind)
+            assertEquals(Money(1200, eur), refund.paymentsBy(brad))
+            assertEquals(Money(600, eur), refund.shareOf(pierre))
+
+            val transfer = group.settlements.single()
+            assertEquals(pierre to sophie, transfer.from to transfer.to)
+            assertEquals(Money(5000, eur), transfer.amount)
+            assertEquals("Pierre pays Sophie back", transfer.note)
+
+            assertEquals(emptyList(), resolved.issues)
+        }
+
+    @Test
+    fun accepts_semicolons_and_decimal_commas() =
+        runTest {
+            val text = "Date;Title;Paid by A;Paid by B;Paid for A;Paid for B;Currency\n2024-01-02;Taxi;12,50;0;6,25;6,25;EUR"
+
+            val entry = resolve(text).group.entries.single()
+
+            assertEquals(Money(1250, eur), entry.total)
+        }
+
+    @Test
+    fun unreadable_rows_are_reported_by_line_and_the_rest_imports() =
+        runTest {
+            val text =
+                """
+                Date,Title,Paid by A,Paid by B,Paid for A,Paid for B,Currency
+                2024-13-40,Bad date,10,0,5,5,EUR
+                2024-01-02,Bad amount,ten,0,5,5,EUR
+
+                2024-01-03,Fine,10,0,5,5,EUR
+                2024-01-04,Unbalanced,10,0,5,4,EUR
+                """.trimIndent()
+
+            val resolved = resolve(text)
+
+            assertEquals(listOf("Fine"), resolved.group.entries.map { it.title })
+            assertEquals(
+                listOf(2 to "Bad date", 3 to "Bad amount", 6 to "Unbalanced"),
+                resolved.issues.map { (it as ImportIssue.Skipped).at.let { at -> at.index to at.title } },
+            )
+            resolved.issues.forEach {
+                val skipped = assertIs<ImportIssue.Skipped>(it)
+                assertEquals(ImportOrigin.Kind.LINE, skipped.at.kind)
+                assertIs<SkipReason.Invalid>(skipped.reason)
+            }
+        }
+
+    @Test
+    fun without_a_currency_column_the_user_has_to_choose() {
+        val draft = importer.read(ImportFile(null, "Date,Title,Paid by A,Paid for A\n2024-01-02,Lunch,5,5"))
+
+        assertNull(draft.baseCurrency)
+        assertNull(draft.entries.single().currency)
+    }
+
+    @Test
+    fun rejects_files_without_the_needed_columns() {
+        assertFailsWith<GroupImportException> { importer.read(ImportFile(null, "")) }
+        assertFailsWith<GroupImportException> { importer.read(ImportFile(null, "Title,Paid by A,Paid for A")) }
+        assertFailsWith<GroupImportException> { importer.read(ImportFile(null, "Date,Title,A,B")) }
+    }
+}

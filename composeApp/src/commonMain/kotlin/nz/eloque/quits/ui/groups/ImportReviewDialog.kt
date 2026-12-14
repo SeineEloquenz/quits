@@ -34,6 +34,7 @@ import nz.eloque.quits.resources.import_issue_skipped
 import nz.eloque.quits.resources.import_issue_split_converted
 import nz.eloque.quits.resources.import_issues_title
 import nz.eloque.quits.resources.import_origin_entry
+import nz.eloque.quits.resources.import_origin_line
 import nz.eloque.quits.resources.import_origin_settlement
 import nz.eloque.quits.resources.import_origin_titled
 import nz.eloque.quits.resources.import_review_summary
@@ -136,7 +137,8 @@ private fun originText(origin: ImportOrigin): String {
     return when {
         title != null -> stringResource(Res.string.import_origin_titled, title)
         origin.kind == ImportOrigin.Kind.ENTRY -> stringResource(Res.string.import_origin_entry, origin.index)
-        else -> stringResource(Res.string.import_origin_settlement, origin.index)
+        origin.kind == ImportOrigin.Kind.SETTLEMENT -> stringResource(Res.string.import_origin_settlement, origin.index)
+        else -> stringResource(Res.string.import_origin_line, origin.index)
     }
 }
 

@@ -61,7 +61,7 @@ class DraftResolver(
         private val base: Currency,
         private val zone: TimeZone,
     ) {
-        val issues = mutableListOf<ImportIssue>()
+        val issues = draft.issues.toMutableList()
         private val memberIds: Map<MemberRef, MemberId>
         private val categoryIds: Map<String, CategoryId>
         private val filledRates = mutableMapOf<Currency, Double?>()
@@ -74,13 +74,19 @@ class DraftResolver(
         }
 
         suspend fun group(name: String): Group {
-            val entries = draft.entries.mapIndexedNotNull { index, entry -> entry(ImportOrigin(Kind.ENTRY, index + 1, entry.title), entry) }
+            val entries =
+                draft.entries.mapIndexedNotNull {
+                    index,
+                    entry,
+                    ->
+                    entry(origin(Kind.ENTRY, index, entry.line, entry.title), entry)
+                }
             val settlements =
                 draft.settlements.mapIndexedNotNull {
                     index,
                     s,
                     ->
-                    settlement(ImportOrigin(Kind.SETTLEMENT, index + 1, s.note), s)
+                    settlement(origin(Kind.SETTLEMENT, index, s.line, s.note), s)
                 }
             return try {
                 Group(
@@ -99,6 +105,13 @@ class DraftResolver(
                 throw GroupImportException(e.message.orEmpty(), e)
             }
         }
+
+        private fun origin(
+            kind: Kind,
+            index: Int,
+            line: Int?,
+            title: String?,
+        ) = if (line != null) ImportOrigin(Kind.LINE, line, title) else ImportOrigin(kind, index + 1, title)
 
         private suspend fun entry(
             at: ImportOrigin,
