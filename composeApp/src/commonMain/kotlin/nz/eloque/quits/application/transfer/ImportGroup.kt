@@ -1,32 +1,69 @@
 package nz.eloque.quits.application.transfer
 
 import nz.eloque.quits.data.repository.GroupRepository
-import nz.eloque.quits.data.transfer.GroupImportException
-import nz.eloque.quits.data.transfer.GroupJson
+import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 
-sealed interface ImportResult {
-    data class Imported(
-        val id: GroupId,
-    ) : ImportResult
+sealed interface ImportPreview {
+    data object Unrecognized : ImportPreview
 
-    data class Invalid(
+    sealed interface Recognized : ImportPreview {
+        val format: GroupImporter
+
+        /** Other formats that also claim the file, best first. */
+        val alternatives: List<GroupImporter>
+    }
+
+    data class Failed(
+        override val format: GroupImporter,
+        override val alternatives: List<GroupImporter>,
         val reason: String,
-    ) : ImportResult
+    ) : Recognized
+
+    data class NeedsBaseCurrency(
+        override val format: GroupImporter,
+        override val alternatives: List<GroupImporter>,
+    ) : Recognized
+
+    data class Ready(
+        override val format: GroupImporter,
+        override val alternatives: List<GroupImporter>,
+        val group: Group,
+        val issues: List<ImportIssue>,
+    ) : Recognized
 }
 
-/** Creates a new, unshared local group from an exported group file. */
+/** Creates a new, unshared local group from a file of any registered [GroupImporter] format. */
 class ImportGroup(
+    private val importers: List<GroupImporter>,
+    private val resolver: DraftResolver,
     private val repo: GroupRepository,
 ) {
-    suspend operator fun invoke(text: String): ImportResult {
-        val group =
-            try {
-                GroupJson.decode(text)
-            } catch (e: GroupImportException) {
-                return ImportResult.Invalid(e.message.orEmpty())
+    /** Reads [file] as [format], or as the best matching format when null. [fallbackName] names a group whose file has none. */
+    suspend fun preview(
+        file: ImportFile,
+        fallbackName: String,
+        format: GroupImporter? = null,
+        baseCurrency: Currency? = null,
+    ): ImportPreview {
+        val matching = importers.map { it to it.detect(file) }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+        val chosen = format ?: matching.firstOrNull() ?: return ImportPreview.Unrecognized
+        val alternatives = matching - chosen
+        return try {
+            val draft = chosen.read(file)
+            val name = file.name?.substringBefore('.')?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
+            when (val resolution = resolver.resolve(draft, baseCurrency, name)) {
+                Resolution.NeedsBaseCurrency -> ImportPreview.NeedsBaseCurrency(chosen, alternatives)
+                is Resolution.Resolved -> ImportPreview.Ready(chosen, alternatives, resolution.group, resolution.issues)
             }
+        } catch (e: GroupImportException) {
+            ImportPreview.Failed(chosen, alternatives, e.message.orEmpty())
+        }
+    }
+
+    suspend fun save(group: Group): GroupId {
         repo.importGroup(group)
-        return ImportResult.Imported(group.id)
+        return group.id
     }
 }

@@ -40,8 +40,29 @@
 
     <!-- Add group screen -->
     <string name="add_group_title">Gruppe hinzufügen</string>
-    <string name="add_group_import_link">Gruppe aus Datei importieren</string>
+    <string name="add_group_import_link">Aus Datei importieren</string>
     <string name="add_group_import_failed">Datei konnte nicht importiert werden: %1$s</string>
+    <string name="import_unrecognized">Quits kann diese Datei nicht lesen.</string>
+    <string name="import_default_name">Importierte Gruppe</string>
+    <string name="import_review_title">Import aus %1$s</string>
+    <string name="import_review_summary">%1$s mit %2$d Mitgliedern, %3$d Einträgen und %4$d Ausgleichszahlungen</string>
+    <string name="import_format">Dateiformat</string>
+    <string name="import_currency_hint">Die Datei gibt nicht an, welche Währung die Gruppe nutzt.</string>
+    <string name="import_action">Importieren</string>
+    <string name="import_issues_title">Beim Import geändert</string>
+    <string name="import_issue_skipped">%1$s wurde ausgelassen. %2$s</string>
+    <string name="import_issue_split_converted">%1$s wird jetzt nach genauen Beträgen aufgeteilt. Positionen werden in Quits immer gleichmäßig geteilt.</string>
+    <string name="import_issue_amount_rounded">%1$s wurde passend zur Währung gerundet.</string>
+    <string name="import_issue_rate_filled">Die Datei hat keinen Wechselkurs, daher gilt der heutige (%1$s).</string>
+    <string name="import_origin_titled">„%1$s“</string>
+    <string name="import_origin_entry">Eintrag %1$d</string>
+    <string name="import_origin_settlement">Ausgleich %1$d</string>
+    <string name="import_skip_mixed_signs">Enthält sowohl gezahltes als auch erhaltenes Geld.</string>
+    <string name="import_skip_zero">Der Betrag ist null.</string>
+    <string name="import_skip_same_member">Jemand würde sich selbst bezahlen.</string>
+    <string name="import_skip_unknown_member">Nennt jemanden, der nicht in der Gruppe ist.</string>
+    <string name="import_skip_no_rate">Kein Wechselkurs verfügbar.</string>
+    <string name="import_skip_invalid">Quits konnte das nicht lesen.</string>
     <string name="add_group_no_account">Kein Konto und keine Anmeldung nötig</string>
     <string name="onboarding_tagline">Gemeinsame Ausgaben festhalten und sehen, wer wem was schuldet.</string>
     <string name="onboarding_step_create">Eine Gruppe für Reise, WG oder Event erstellen</string>

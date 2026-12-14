@@ -16,8 +16,10 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import nz.eloque.quits.application.transfer.GroupImporter
+import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportGroup
-import nz.eloque.quits.application.transfer.ImportResult
+import nz.eloque.quits.application.transfer.ImportPreview
 import nz.eloque.quits.data.invite.InviteLink
 import nz.eloque.quits.data.repository.GroupRepository
 import nz.eloque.quits.data.repository.GroupSummary
@@ -26,9 +28,12 @@ import nz.eloque.quits.data.sync.SyncSettings
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
+import nz.eloque.quits.domain.deviceCurrency
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.add_group_import_failed
 import nz.eloque.quits.resources.groups_join_not_found
+import nz.eloque.quits.resources.import_default_name
+import nz.eloque.quits.resources.import_unrecognized
 import nz.eloque.quits.ui.sync.toSyncMessage
 import nz.eloque.quits.util.newId
 import org.jetbrains.compose.resources.getString
@@ -157,18 +162,77 @@ class GroupsViewModel(
     private val _importError = MutableStateFlow<String?>(null)
     val importError: StateFlow<String?> = _importError.asStateFlow()
 
-    /** Creates a new local group from an exported group file's [text]. */
-    fun importFile(text: String) {
+    private val _importReview = MutableStateFlow<ImportReview?>(null)
+    val importReview: StateFlow<ImportReview?> = _importReview.asStateFlow()
+
+    /** Reads a picked file. Imports right away when nothing needs the user's attention, otherwise opens [importReview]. */
+    fun importFile(
+        name: String?,
+        text: String,
+    ) {
         viewModelScope.launch {
-            when (val result = importGroup(text)) {
-                is ImportResult.Imported -> {
-                    _importError.value = null
-                    setActiveGroup(result.id)
-                }
-                is ImportResult.Invalid -> _importError.value = getString(Res.string.add_group_import_failed, result.reason)
+            _importError.value = null
+            val review = review(ImportFile(name, text))
+            val preview = review?.preview
+            when {
+                review == null -> _importError.value = getString(Res.string.import_unrecognized)
+                preview is ImportPreview.Failed && preview.alternatives.isEmpty() ->
+                    _importError.value = getString(Res.string.add_group_import_failed, preview.reason)
+                preview is ImportPreview.Ready && preview.issues.isEmpty() && preview.alternatives.isEmpty() && !review.askCurrency ->
+                    save(preview.group)
+                else -> _importReview.value = review
             }
         }
     }
+
+    fun chooseImportFormat(format: GroupImporter) {
+        val review = _importReview.value ?: return
+        viewModelScope.launch { _importReview.value = review(review.file, format) ?: review }
+    }
+
+    fun chooseImportCurrency(currency: Currency) {
+        val review = _importReview.value ?: return
+        viewModelScope.launch { _importReview.value = review(review.file, review.preview.format, currency) ?: review }
+    }
+
+    fun confirmImport() {
+        val ready = _importReview.value?.preview as? ImportPreview.Ready ?: return
+        _importReview.value = null
+        viewModelScope.launch { save(ready.group) }
+    }
+
+    fun dismissImport() {
+        _importReview.value = null
+    }
+
+    /** Previews [file], asking for a currency, preset to the device's, when the file does not name one. */
+    private suspend fun review(
+        file: ImportFile,
+        format: GroupImporter? = null,
+        baseCurrency: Currency? = null,
+    ): ImportReview? {
+        val fallbackName = getString(Res.string.import_default_name)
+        val preview = importGroup.preview(file, fallbackName, format, baseCurrency)
+        if (preview !is ImportPreview.NeedsBaseCurrency) {
+            return (preview as? ImportPreview.Recognized)?.let { ImportReview(file, it, baseCurrency) }
+        }
+        val currency = baseCurrency ?: deviceCurrency()
+        val withCurrency = importGroup.preview(file, fallbackName, preview.format, currency) as? ImportPreview.Recognized ?: return null
+        return ImportReview(file, withCurrency, currency)
+    }
+
+    private suspend fun save(group: Group) {
+        setActiveGroup(importGroup.save(group))
+    }
+}
+
+/** A picked file awaiting the user's go-ahead. A non-null [baseCurrency] was chosen here because the file names none. */
+data class ImportReview(
+    val file: ImportFile,
+    val preview: ImportPreview.Recognized,
+    val baseCurrency: Currency? = null,
+) {
+    val askCurrency: Boolean get() = baseCurrency != null
 }
 
 private fun GroupSummary.toHomeRow(group: Group?): GroupHomeRow =

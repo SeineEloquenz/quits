@@ -43,6 +43,7 @@ fun AddGroupScreen(
 ) {
     val viewModel = koinViewModel<GroupsViewModel>()
     val importError by viewModel.importError.collectAsState()
+    val importReview by viewModel.importReview.collectAsState()
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -64,7 +65,7 @@ fun AddGroupScreen(
             Spacer(Modifier.height(8.dp))
             GroupStartChoices(onStartGroup = onStartGroup, onJoinGroup = onJoinGroup)
             Spacer(Modifier.height(16.dp))
-            val pickFile = rememberTextFilePicker("application/json", viewModel::importFile)
+            val pickFile = rememberTextFilePicker(IMPORT_MIME_TYPES, viewModel::importFile)
             TextButton(onClick = pickFile, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text(stringResource(Res.string.add_group_import_link))
             }
@@ -79,4 +80,16 @@ fun AddGroupScreen(
             }
         }
     }
+
+    importReview?.let { review ->
+        ImportReviewDialog(
+            review = review,
+            onChooseFormat = viewModel::chooseImportFormat,
+            onChooseCurrency = viewModel::chooseImportCurrency,
+            onConfirm = viewModel::confirmImport,
+            onDismiss = viewModel::dismissImport,
+        )
+    }
 }
+
+private val IMPORT_MIME_TYPES = listOf("application/json", "text/csv", "text/comma-separated-values", "text/plain")

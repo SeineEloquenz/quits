@@ -1,5 +1,8 @@
 package nz.eloque.quits.ui.components
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -13,8 +16,8 @@ import kotlinx.coroutines.withContext
 
 @Composable
 actual fun rememberTextFilePicker(
-    mimeType: String,
-    onPicked: (String) -> Unit,
+    mimeTypes: List<String>,
+    onPicked: (name: String?, text: String) -> Unit,
 ): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -23,13 +26,24 @@ actual fun rememberTextFilePicker(
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
             scope.launch {
-                val text =
+                val picked =
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }?.let {
+                            displayName(context, uri) to
+                                it
+                        }
                     }
-                text?.let(currentOnPicked)
+                picked?.let { (name, text) -> currentOnPicked(name, text) }
             }
         }
     // Many file providers report downloaded files as octet-stream, which would otherwise be greyed out.
-    return { launcher.launch(arrayOf(mimeType, "application/octet-stream")) }
+    return { launcher.launch((mimeTypes + "application/octet-stream").toTypedArray()) }
 }
+
+private fun displayName(
+    context: Context,
+    uri: Uri,
+): String? =
+    context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+        if (cursor.moveToFirst()) cursor.getString(0) else null
+    }
