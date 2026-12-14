@@ -60,6 +60,9 @@
     <string name="import_origin_line">Zeile %1$d</string>
     <string name="import_skip_mixed_signs">Enthält sowohl gezahltes als auch erhaltenes Geld.</string>
     <string name="import_skip_zero">Der Betrag ist null.</string>
+    <string name="import_skip_no_effect">Ändert niemandes Saldo.</string>
+    <string name="import_issue_payments_netted">%1$s hatte mehrere Zahlende. Die Datei zeigt nur, was jede Person zurückbekommt, also gilt das hier als ihre Zahlung.</string>
+    <string name="import_issue_balance_mismatch">%1$s steht hier bei %3$s, in der anderen App bei %2$s.</string>
     <string name="import_skip_same_member">Jemand würde sich selbst bezahlen.</string>
     <string name="import_skip_unknown_member">Nennt jemanden, der nicht in der Gruppe ist.</string>
     <string name="import_skip_no_rate">Kein Wechselkurs verfügbar.</string>

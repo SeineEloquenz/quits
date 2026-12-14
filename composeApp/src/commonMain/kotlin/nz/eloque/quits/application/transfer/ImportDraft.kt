@@ -14,6 +14,8 @@ data class ImportDraft(
     val categories: List<DraftCategory> = emptyList(),
     val entries: List<DraftEntry> = emptyList(),
     val settlements: List<DraftSettlement> = emptyList(),
+    /** Each member's balance as the source app showed it, in [baseCurrency], to check the import against. */
+    val expectedBalances: Map<MemberRef, Decimal>? = null,
     /** What the importer already had to leave out while reading. */
     val issues: List<ImportIssue> = emptyList(),
 )

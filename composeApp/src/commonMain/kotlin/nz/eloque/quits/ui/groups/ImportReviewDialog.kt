@@ -29,6 +29,8 @@ import nz.eloque.quits.resources.import_action
 import nz.eloque.quits.resources.import_currency_hint
 import nz.eloque.quits.resources.import_format
 import nz.eloque.quits.resources.import_issue_amount_rounded
+import nz.eloque.quits.resources.import_issue_balance_mismatch
+import nz.eloque.quits.resources.import_issue_payments_netted
 import nz.eloque.quits.resources.import_issue_rate_filled
 import nz.eloque.quits.resources.import_issue_skipped
 import nz.eloque.quits.resources.import_issue_split_converted
@@ -41,12 +43,14 @@ import nz.eloque.quits.resources.import_review_summary
 import nz.eloque.quits.resources.import_review_title
 import nz.eloque.quits.resources.import_skip_invalid
 import nz.eloque.quits.resources.import_skip_mixed_signs
+import nz.eloque.quits.resources.import_skip_no_effect
 import nz.eloque.quits.resources.import_skip_no_rate
 import nz.eloque.quits.resources.import_skip_same_member
 import nz.eloque.quits.resources.import_skip_unknown_member
 import nz.eloque.quits.resources.import_skip_zero
 import nz.eloque.quits.ui.components.CurrencyPickerRow
 import nz.eloque.quits.ui.components.ListFieldCard
+import nz.eloque.quits.ui.components.display
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -129,6 +133,9 @@ private fun issueText(issue: ImportIssue): String =
         is ImportIssue.SplitConverted -> stringResource(Res.string.import_issue_split_converted, originText(issue.at))
         is ImportIssue.AmountRounded -> stringResource(Res.string.import_issue_amount_rounded, originText(issue.at))
         is ImportIssue.RateFilled -> stringResource(Res.string.import_issue_rate_filled, issue.rate.label())
+        is ImportIssue.PaymentsNetted -> stringResource(Res.string.import_issue_payments_netted, originText(issue.at))
+        is ImportIssue.BalanceMismatch ->
+            stringResource(Res.string.import_issue_balance_mismatch, issue.member, issue.expected.display(), issue.actual.display())
     }
 
 @Composable
@@ -147,6 +154,7 @@ private fun reasonText(reason: SkipReason): String =
     when (reason) {
         SkipReason.MixedSigns -> stringResource(Res.string.import_skip_mixed_signs)
         SkipReason.Zero -> stringResource(Res.string.import_skip_zero)
+        SkipReason.NoEffect -> stringResource(Res.string.import_skip_no_effect)
         SkipReason.SameMember -> stringResource(Res.string.import_skip_same_member)
         SkipReason.UnknownMember -> stringResource(Res.string.import_skip_unknown_member)
         SkipReason.NoRate -> stringResource(Res.string.import_skip_no_rate)

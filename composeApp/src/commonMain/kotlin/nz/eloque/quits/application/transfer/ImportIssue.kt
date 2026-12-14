@@ -1,6 +1,7 @@
 package nz.eloque.quits.application.transfer
 
 import nz.eloque.quits.domain.ExchangeRate
+import nz.eloque.quits.domain.Money
 
 /** Something an import could not carry over exactly. */
 sealed interface ImportIssue {
@@ -23,6 +24,18 @@ sealed interface ImportIssue {
     data class RateFilled(
         val rate: ExchangeRate,
     ) : ImportIssue
+
+    /** The source only had each member's net amount, so several payers became payments of what they were owed back. */
+    data class PaymentsNetted(
+        val at: ImportOrigin,
+    ) : ImportIssue
+
+    /** [member] ends at [actual] here but at [expected] in the source app. */
+    data class BalanceMismatch(
+        val member: String,
+        val expected: Money,
+        val actual: Money,
+    ) : ImportIssue
 }
 
 /** Where in the source an issue comes from. [index] is 1-based, and for [Kind.LINE] it is the line in the file. */
@@ -38,6 +51,8 @@ sealed interface SkipReason {
     data object MixedSigns : SkipReason
 
     data object Zero : SkipReason
+
+    data object NoEffect : SkipReason
 
     data object SameMember : SkipReason
 

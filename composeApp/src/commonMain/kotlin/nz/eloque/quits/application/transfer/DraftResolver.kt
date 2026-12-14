@@ -53,6 +53,7 @@ class DraftResolver(
         val base = baseCurrency ?: draft.baseCurrency ?: return Resolution.NeedsBaseCurrency
         val run = Run(draft, base, timeZone())
         val group = run.group(draft.groupName?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName)
+        run.checkBalances(group)
         return Resolution.Resolved(group, run.issues)
     }
 
@@ -74,20 +75,8 @@ class DraftResolver(
         }
 
         suspend fun group(name: String): Group {
-            val entries =
-                draft.entries.mapIndexedNotNull {
-                    index,
-                    entry,
-                    ->
-                    entry(origin(Kind.ENTRY, index, entry.line, entry.title), entry)
-                }
-            val settlements =
-                draft.settlements.mapIndexedNotNull {
-                    index,
-                    s,
-                    ->
-                    settlement(origin(Kind.SETTLEMENT, index, s.line, s.note), s)
-                }
+            val entries = draft.entries.mapIndexedNotNull { i, e -> entry(origin(Kind.ENTRY, i, e.line, e.title), e) }
+            val settlements = draft.settlements.mapIndexedNotNull { i, s -> settlement(origin(Kind.SETTLEMENT, i, s.line, s.note), s) }
             return try {
                 Group(
                     id = GroupId(newId()),
@@ -103,6 +92,18 @@ class DraftResolver(
                 )
             } catch (e: IllegalArgumentException) {
                 throw GroupImportException(e.message.orEmpty(), e)
+            }
+        }
+
+        /** Compares with the balances the source app showed, when the whole group is in one currency. */
+        fun checkBalances(group: Group) {
+            val expected = draft.expectedBalances ?: return
+            if (group.entries.any { it.currency != base } || group.settlements.any { it.amount.currency != base }) return
+            val net = group.balances().net
+            draft.members.forEach { member ->
+                val want = Money(expected[member.ref]?.toMinorUnits(base.decimalDigits) ?: 0L, base)
+                val have = net[memberIds.getValue(member.ref)] ?: Money.zero(base)
+                if (want != have) issues += ImportIssue.BalanceMismatch(member.name.trim(), want, have)
             }
         }
 

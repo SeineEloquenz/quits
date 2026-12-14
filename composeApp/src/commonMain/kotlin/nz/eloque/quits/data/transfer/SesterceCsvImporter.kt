@@ -1,6 +1,5 @@
 package nz.eloque.quits.data.transfer
 
-import kotlinx.datetime.LocalDate
 import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
@@ -140,15 +139,6 @@ class SesterceCsvImporter : GroupImporter {
     private companion object {
         /** The category tricount-exporter writes for money moved between members. */
         const val TRANSFER_CATEGORY = "Money Transfer"
-
-        private val separated = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2}).*""")
-        private val compact = Regex("""(\d{4})(\d{2})(\d{2})""")
-
-        fun parseDate(text: String): LocalDate {
-            val match = separated.matchEntire(text) ?: compact.matchEntire(text) ?: throw IllegalArgumentException("bad date \"$text\"")
-            val (year, month, day) = match.destructured
-            return LocalDate(year.toInt(), month.toInt(), day.toInt())
-        }
 
         /** Sesterce's rate is units of the expense currency per one unit of the group currency. */
         fun rateToBase(text: String): Double {

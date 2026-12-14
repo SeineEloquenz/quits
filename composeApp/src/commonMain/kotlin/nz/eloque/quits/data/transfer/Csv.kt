@@ -1,5 +1,6 @@
 package nz.eloque.quits.data.transfer
 
+import kotlinx.datetime.LocalDate
 import nz.eloque.quits.application.transfer.Decimal
 
 /** A CSV row and its 1-based line number in the file. A blank line is a row without cells. */
@@ -97,4 +98,14 @@ internal fun parseAmount(text: String): Decimal? {
     val decimalMark = if (t.lastIndexOf(',') > t.lastIndexOf('.')) ',' else '.'
     val thousands = if (decimalMark == ',') '.' else ','
     return Decimal.parse(t.replace(thousands.toString(), "").replace(decimalMark, '.'))
+}
+
+private val separatedDate = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2}).*""")
+private val compactDate = Regex("""(\d{4})(\d{2})(\d{2})""")
+
+/** Parses a year-first date like 2023-07-22, 2023/07/22 or 20230722, ignoring any time after it. */
+internal fun parseDate(text: String): LocalDate {
+    val match = separatedDate.matchEntire(text) ?: compactDate.matchEntire(text) ?: throw IllegalArgumentException("bad date \"$text\"")
+    val (year, month, day) = match.destructured
+    return LocalDate(year.toInt(), month.toInt(), day.toInt())
 }
