@@ -10,6 +10,7 @@ import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.MemberId
@@ -117,5 +118,31 @@ class CospendCsvImporterTest {
 
             assertEquals(Split.Shares(mapOf(group.member("Dan") to 3L, group.member("Eve") to 1L)), group.entries.single().split)
             assertEquals(Money(1250, eur), group.entries.single().total)
+        }
+
+    @Test
+    fun reads_a_moneybuster_export() =
+        runTest {
+            val text =
+                """
+                what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,repeat,categoryid,paymentmode
+                "deleteMeIfYouWant",1.0,1970-01-01,666,"Dora",3.0,1,"Dora,",n,0,n
+                "deleteMeIfYouWant",1.0,1970-01-01,666,"Bob",2.0,1,"Bob,",n,0,n
+                "deleteMeIfYouWant",1.0,1970-01-01,666,"Alice",1.0,1,"Alice,",n,0,n
+                "Fondue Bern",1.23456789E7,2026-12-16,1797459739,"Alice",1.0,1,"Bob,Alice,Dora,",n,-1,n
+                "Flat",450.0,2026-12-17,1797546139,"Erin",1.0,1,"Erin,Bob,",n,-3,n
+                """.trimIndent()
+
+            val group = resolve(text, baseCurrency = eur).group
+            val fondue = group.entries.first()
+
+            assertEquals(listOf("Dora", "Bob", "Alice", "Erin"), group.members.map { it.name })
+            assertEquals(Money(1234567890, eur), fondue.total)
+            assertEquals(
+                Split.Shares(mapOf(group.member("Bob") to 2L, group.member("Alice") to 1L, group.member("Dora") to 3L)),
+                fondue.split,
+            )
+            assertEquals(CategoryId("groceries"), fondue.categoryId)
+            assertEquals(group.categories.single { it.name == "Rent" }.id, group.entries.last().categoryId)
         }
 }

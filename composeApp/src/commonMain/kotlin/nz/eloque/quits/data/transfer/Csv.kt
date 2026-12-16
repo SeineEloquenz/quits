@@ -2,6 +2,7 @@ package nz.eloque.quits.data.transfer
 
 import kotlinx.datetime.LocalDate
 import nz.eloque.quits.application.transfer.Decimal
+import nz.eloque.quits.domain.pow10
 
 /** A CSV row and its 1-based line number in the file. A blank line is a row without cells. */
 internal data class CsvRow(
@@ -90,15 +91,28 @@ internal object Csv {
 
 /**
  * Parses an amount as spreadsheets write it, accepting either '.' or ',' as the decimal mark and the other
- * as a thousands separator. A lone ',' or '.' is the decimal mark. Blank means zero.
+ * as a thousands separator. A lone ',' or '.' is the decimal mark. Blank means zero. Java's exponent form like 1.2E7 is read too.
  */
 internal fun parseAmount(text: String): Decimal? {
     val t = text.filterNot { it.isWhitespace() || it == '\'' || it == ' ' || it == ' ' }
     if (t.isEmpty()) return Decimal.ZERO
+    exponentNotation.matchEntire(t)?.let { match ->
+        val mantissa = Decimal.parse(match.groupValues[1]) ?: return null
+        val scale = mantissa.scale - match.groupValues[2].toInt()
+        return when {
+            scale >= 0 -> Decimal.of(mantissa.unscaled, scale)
+            -scale <= MAX_SHIFT -> Decimal.of(mantissa.unscaled * pow10(-scale), 0)
+            else -> null
+        }
+    }
     val decimalMark = if (t.lastIndexOf(',') > t.lastIndexOf('.')) ',' else '.'
     val thousands = if (decimalMark == ',') '.' else ','
     return Decimal.parse(t.replace(thousands.toString(), "").replace(decimalMark, '.'))
 }
+
+/** Java writes doubles from 10 million up and below 0.001 like 1.23456789E7. */
+private val exponentNotation = Regex("""([+-]?\d+(?:\.\d+)?)[eE]([+-]?\d{1,2})""")
+private const val MAX_SHIFT = 9
 
 private val separatedDate = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2}).*""")
 private val compactDate = Regex("""(\d{4})(\d{2})(\d{2})""")

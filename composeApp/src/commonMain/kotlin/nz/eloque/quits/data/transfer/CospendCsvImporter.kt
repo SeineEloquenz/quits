@@ -43,7 +43,7 @@ class CospendCsvImporter : GroupImporter {
             }
         }
 
-        val categories = mutableMapOf<String, DraftCategory>()
+        val categories = mutableMapOf(BUILT_IN_RENT to DraftCategory(BUILT_IN_RENT, "Rent"))
         sections.filter { it.kind == Kind.CATEGORIES }.forEach { section ->
             section.rows.forEach { row ->
                 val id = section.cell(row, "categoryid")
@@ -67,7 +67,16 @@ class CospendCsvImporter : GroupImporter {
             section.rows.forEach { row ->
                 fun cell(name: String) = section.cell(row, name)
                 val title = cell("what")
-                if (title == PLACEHOLDER_BILL || cell("deleted") == "1") return@forEach
+                if (cell("deleted") == "1") return@forEach
+                if (title == PLACEHOLDER_BILL) {
+                    cell("payer_name").takeIf { it.isNotEmpty() }?.let {
+                        members.getOrPut(it) {
+                            parseAmount(cell("payer_weight"))
+                                ?: Decimal.of(1)
+                        }
+                    }
+                    return@forEach
+                }
                 try {
                     val payer = cell("payer_name").ifEmpty { throw IllegalArgumentException("no payer") }
                     members.getOrPut(payer) { parseAmount(cell("payer_weight")) ?: Decimal.of(1) }
@@ -87,15 +96,18 @@ class CospendCsvImporter : GroupImporter {
                     if (categoryId == REIMBURSEMENT_CATEGORY && recipient != null && recipient != payer) {
                         settlements += DraftSettlement(MemberRef(payer), MemberRef(recipient), amount, time, note = note, line = row.line)
                     } else {
-                        val category = categories[categoryId]
-                        if (category != null) usedCategories += categoryId
+                        val category =
+                            categories[categoryId]?.let {
+                                usedCategories += categoryId
+                                DraftCategoryRef.Custom(it.ref)
+                            } ?: BUILT_IN_PRESETS[categoryId]?.let { DraftCategoryRef.Preset(it) }
                         entries +=
                             DraftEntry(
                                 title = title,
                                 payments = listOf(MemberRef(payer) to amount),
                                 split = memberWeightSplit(owers, members),
                                 time = time,
-                                category = category?.let { DraftCategoryRef.Custom(it.ref) },
+                                category = category,
                                 note = note,
                                 line = row.line,
                             )
@@ -178,6 +190,22 @@ class CospendCsvImporter : GroupImporter {
 
     private companion object {
         const val REIMBURSEMENT_CATEGORY = "-11"
+        const val BUILT_IN_RENT = "-3"
+
+        /** MoneyBuster's and older Cospend's built-in categories, which the file references by id only. */
+        val BUILT_IN_PRESETS =
+            mapOf(
+                "-1" to "groceries",
+                "-2" to "entertainment",
+                "-4" to "utilities",
+                "-5" to "entertainment",
+                "-6" to "health",
+                "-10" to "shopping",
+                "-12" to "dining",
+                "-13" to "accommodation",
+                "-14" to "transport",
+                "-15" to "entertainment",
+            )
 
         /** The sample row of Cospend's import template. */
         const val PLACEHOLDER_BILL = "deleteMeIfYouWant"

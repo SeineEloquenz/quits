@@ -47,4 +47,11 @@ class CsvTest {
         assertEquals(Decimal.ZERO, parseAmount(""))
         assertNull(parseAmount("abc"))
     }
+
+    @Test
+    fun parses_java_exponent_amounts() {
+        assertEquals(Decimal.parse("12345678.9"), parseAmount("1.23456789E7"))
+        assertEquals(Decimal.parse("0.0005"), parseAmount("5.0E-4"))
+        assertNull(parseAmount("1.0E30"))
+    }
 }
