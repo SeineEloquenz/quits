@@ -23,6 +23,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SpliitJsonImporterTest {
     private val importer = SpliitJsonImporter()
@@ -181,5 +182,23 @@ class SpliitJsonImporterTest {
             val skipped = assertIs<ImportIssue.Skipped>(resolved.issues.single())
             assertEquals(1, skipped.at.index)
             assertIs<SkipReason.Invalid>(skipped.reason)
+        }
+
+    @Test
+    fun a_real_export_ends_at_spliits_balances() =
+        runTest {
+            val resolved = resolve(SPLIIT_EXPORT)
+            val group = resolved.group
+            val net = group.balances().net
+
+            assertEquals(emptyList(), resolved.issues)
+            assertEquals(7, group.entries.size)
+            assertEquals(1, group.settlements.size)
+            val spliit = mapOf("Alice" to 60455L, "Bob" to -30374L, "Carol Jr." to -30081L)
+            spliit.forEach { (name, cents) ->
+                val off = net.getValue(group.member(name)).minorUnits - cents
+                assertTrue(off in -1L..1L, "$name is $off cents off")
+            }
+            assertEquals(0L, net.values.sumOf { it.minorUnits })
         }
 }
