@@ -1,0 +1,121 @@
+package nz.eloque.quits.data.transfer
+
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.TimeZone
+import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.ImportFile
+import nz.eloque.quits.application.transfer.ImportIssue
+import nz.eloque.quits.application.transfer.ImportOrigin
+import nz.eloque.quits.application.transfer.Resolution
+import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.data.fx.FxRates
+import nz.eloque.quits.data.fx.RateResult
+import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Group
+import nz.eloque.quits.domain.MemberId
+import nz.eloque.quits.domain.Money
+import nz.eloque.quits.domain.Split
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+
+class CospendCsvImporterTest {
+    private val importer = CospendCsvImporter()
+    private val eur = Currency.of("EUR")
+
+    private val rates =
+        object : FxRates {
+            override suspend fun fetch(
+                from: Currency,
+                to: Currency,
+            ): RateResult = error("no rates in tests")
+        }
+
+    private val export =
+        """
+        id,name,weight,active,color
+        1,Alice,1,1,#ff0000
+        2,Bob,2,1,#00ff00
+        3,"Carol, Jr",1,0,#0000ff
+
+        what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted
+        Groceries,30,2024-01-01,1704110400,Alice,1,1,"Alice,Bob,Carol, Jr","1,2,3",n,1,0,,5,c,1,From+the+market%21,0
+        Pizza,20,2024-01-02,1704196800,Bob,2,1,"Alice,Carol, Jr","1,3",n,1,0,,0,n,0,,0
+        Paid back,15,2024-01-03,1704283200,Bob,2,1,Alice,1,n,1,0,,-11,n,0,,0
+        Trashed,99,2024-01-04,1704369600,Alice,1,1,Bob,2,n,1,0,,0,n,0,,1
+        Broken,abc,2024-01-05,1704456000,Alice,1,1,Bob,2,n,1,0,,0,n,0,,0
+
+        categoryname,categoryid,icon,color
+        Grocery,5,🛒,#ffaa00
+        Unused,6,x,#000000
+
+        paymentmodename,paymentmodeid,icon,color
+        Card,1,💳,#123456
+
+        currencyname,exchange_rate
+        EUR,1
+        USD,1.1
+        """.trimIndent()
+
+    private suspend fun resolve(
+        text: String,
+        baseCurrency: Currency? = null,
+    ): Resolution.Resolved {
+        val draft = importer.read(ImportFile("trip.csv", text))
+        return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "trip"))
+    }
+
+    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
+
+    @Test
+    fun detects_a_bills_section() {
+        assertEquals(85, importer.detect(ImportFile("x.csv", export)))
+        assertEquals(0, importer.detect(ImportFile("x.csv", "Date,Description,Category,Cost,Currency,A\n2024-01-01,x,General,1,EUR,1")))
+    }
+
+    @Test
+    fun reads_every_section() =
+        runTest {
+            val resolved = resolve(export)
+            val group = resolved.group
+            val alice = group.member("Alice")
+            val bob = group.member("Bob")
+            val carol = group.member("Carol, Jr")
+
+            assertEquals(eur, group.baseCurrency)
+            assertEquals(listOf("Groceries", "Pizza"), group.entries.map { it.title })
+
+            val (groceries, pizza) = group.entries
+            assertEquals(Money(3000, eur), groceries.paymentsBy(alice))
+            assertEquals(Split.Shares(mapOf(alice to 1L, bob to 2L, carol to 1L)), groceries.split)
+            assertEquals("From the market!", groceries.note)
+            assertEquals(1704110400000, groceries.spentAt)
+            val grocery = group.categories.single()
+            assertEquals("Grocery" to 0xFFFFAA00, grocery.name to grocery.color)
+            assertEquals(grocery.id, groceries.categoryId)
+
+            assertEquals(Split.Equal(listOf(alice, carol)), pizza.split)
+            assertNull(pizza.categoryId)
+
+            val settlement = group.settlements.single()
+            assertEquals(bob to alice, settlement.from to settlement.to)
+            assertEquals(Money(1500, eur), settlement.amount)
+
+            val skipped = assertIs<ImportIssue.Skipped>(resolved.issues.single())
+            assertEquals(ImportOrigin(ImportOrigin.Kind.LINE, 11, "Broken"), skipped.at)
+            assertIs<SkipReason.Invalid>(skipped.reason)
+        }
+
+    @Test
+    fun bills_alone_take_weights_from_the_payer_column() =
+        runTest {
+            val text = "what,amount,date,payer_name,payer_weight,owers\nTaxi,12.5,2024-02-01,Dan,3,\"Dan,Eve\""
+
+            assertNull(importer.read(ImportFile(null, text)).baseCurrency)
+            val group = resolve(text, baseCurrency = eur).group
+
+            assertEquals(Split.Shares(mapOf(group.member("Dan") to 3L, group.member("Eve") to 1L)), group.entries.single().split)
+            assertEquals(Money(1250, eur), group.entries.single().total)
+        }
+}
