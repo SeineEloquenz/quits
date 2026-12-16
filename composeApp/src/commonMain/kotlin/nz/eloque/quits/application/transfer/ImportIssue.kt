@@ -1,5 +1,6 @@
 package nz.eloque.quits.application.transfer
 
+import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.ExchangeRate
 import nz.eloque.quits.domain.Money
 
@@ -23,6 +24,12 @@ sealed interface ImportIssue {
     /** The source had no exchange rate, so today's [rate] was used. */
     data class RateFilled(
         val rate: ExchangeRate,
+    ) : ImportIssue
+
+    /** The source had no exchange rates, so the ECB rate of each date was used to convert [from] to [to]. */
+    data class HistoricalRatesFilled(
+        val from: Currency,
+        val to: Currency,
     ) : ImportIssue
 
     /** The source only had each member's net amount, so several payers became payments of what they were owed back. */

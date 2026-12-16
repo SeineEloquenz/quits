@@ -3,10 +3,12 @@
 package nz.eloque.quits.application.transfer
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import nz.eloque.quits.application.transfer.ImportOrigin.Kind
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.domain.Category
@@ -15,6 +17,7 @@ import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Entry
 import nz.eloque.quits.domain.EntryId
 import nz.eloque.quits.domain.EntryKind
+import nz.eloque.quits.domain.FxHistory
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Member
@@ -42,6 +45,7 @@ sealed interface Resolution {
 class DraftResolver(
     private val rates: FxRates,
     private val newId: () -> String = ::newId,
+    private val history: FxHistory? = null,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     /** [baseCurrency] overrides the draft's. Throws [GroupImportException] when the draft's members are not unique. */
@@ -66,6 +70,15 @@ class DraftResolver(
         private val memberIds: Map<MemberRef, MemberId>
         private val categoryIds: Map<String, CategoryId>
         private val filledRates = mutableMapOf<Currency, Double?>()
+        private val seriesByCurrency = mutableMapOf<Currency, List<Pair<LocalDate, Double>>>()
+
+        /** The dates each currency needs a rate for, so its series is fetched once. */
+        private val unratedDates: Map<Currency, List<LocalDate>> =
+            (
+                draft.entries.map { Triple(it.currency, it.rateToBase, it.time) } +
+                    draft.settlements.map { Triple(it.currency, it.rateToBase, it.time) }
+            ).filter { (currency, rate, _) -> currency != null && currency != base && rate == null }
+                .groupBy({ it.first!! }, { localDate(it.third) })
 
         init {
             val refs = draft.members.map { it.ref }
@@ -133,7 +146,7 @@ class DraftResolver(
             if (split is DraftSplit.Exact && split.amounts.values.any { it.signum < 0 }) return skip(SkipReason.MixedSigns)
 
             val currency = draftEntry.currency ?: base
-            val rate = rate(currency, draftEntry.rateToBase) ?: return skip(SkipReason.NoRate)
+            val rate = rate(currency, draftEntry.rateToBase, draftEntry.time) ?: return skip(SkipReason.NoRate)
             val money = MoneyReader(currency)
             val (spentAt, tzOffset) = time(draftEntry.time)
             return try {
@@ -173,7 +186,7 @@ class DraftResolver(
             if (from == to) return skip(SkipReason.SameMember)
             if (draftSettlement.amount.signum == 0) return skip(SkipReason.Zero)
             val currency = draftSettlement.currency ?: base
-            val rate = rate(currency, draftSettlement.rateToBase) ?: return skip(SkipReason.NoRate)
+            val rate = rate(currency, draftSettlement.rateToBase, draftSettlement.time) ?: return skip(SkipReason.NoRate)
             val money = MoneyReader(currency)
             val reversed = draftSettlement.amount.signum < 0
             val (paidAt, tzOffset) = time(draftSettlement.time)
@@ -248,9 +261,11 @@ class DraftResolver(
         private suspend fun rate(
             currency: Currency,
             given: Double?,
+            time: DraftTime,
         ): Double? {
             if (given != null) return given
             if (currency == base) return 1.0
+            historicalRate(currency, localDate(time))?.let { return it }
             if (currency !in filledRates) {
                 filledRates[currency] =
                     try {
@@ -263,6 +278,39 @@ class DraftResolver(
             }
             return filledRates[currency]
         }
+
+        /** The rate of the last business day on or before [date], or of the first one after when there is none before. */
+        private suspend fun historicalRate(
+            currency: Currency,
+            date: LocalDate,
+        ): Double? {
+            val series =
+                seriesByCurrency.getOrPut(currency) {
+                    val dates = unratedDates[currency].orEmpty()
+                    if (history == null || dates.isEmpty()) return@getOrPut emptyList()
+                    try {
+                        history
+                            .series(currency, base, dates.min(), dates.max())
+                            .toList()
+                            .sortedBy { it.first }
+                            .also { if (it.isNotEmpty()) issues += ImportIssue.HistoricalRatesFilled(currency, base) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+            return (series.lastOrNull { it.first <= date } ?: series.firstOrNull())?.second
+        }
+
+        private fun localDate(time: DraftTime): LocalDate =
+            when (time) {
+                is DraftTime.Date -> time.date
+                is DraftTime.Instant -> {
+                    val offset = time.tzOffsetMinutes ?: offsetAt(Instant.fromEpochMilliseconds(time.millis))
+                    Instant.fromEpochMilliseconds(time.millis + offset * 60_000L).toLocalDateTime(TimeZone.UTC).date
+                }
+            }
 
         private fun time(time: DraftTime): Pair<Long, Int> =
             when (time) {

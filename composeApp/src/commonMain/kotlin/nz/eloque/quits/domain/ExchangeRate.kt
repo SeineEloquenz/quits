@@ -1,5 +1,6 @@
 package nz.eloque.quits.domain
 
+import kotlinx.datetime.LocalDate
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.roundToLong
@@ -41,4 +42,15 @@ interface FxRateProvider {
         from: Currency,
         to: Currency,
     ): ExchangeRate
+}
+
+/** Domain port for past daily rates. */
+interface FxHistory {
+    /** Units of [to] per [from] by business day from [start] to [end], plus the last business day before [start]. */
+    suspend fun series(
+        from: Currency,
+        to: Currency,
+        start: LocalDate,
+        end: LocalDate,
+    ): Map<LocalDate, Double>
 }

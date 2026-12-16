@@ -30,6 +30,7 @@ import nz.eloque.quits.resources.import_currency_hint
 import nz.eloque.quits.resources.import_format
 import nz.eloque.quits.resources.import_issue_amount_rounded
 import nz.eloque.quits.resources.import_issue_balance_mismatch
+import nz.eloque.quits.resources.import_issue_historical_rates_filled
 import nz.eloque.quits.resources.import_issue_payments_netted
 import nz.eloque.quits.resources.import_issue_rate_filled
 import nz.eloque.quits.resources.import_issue_skipped
@@ -133,6 +134,12 @@ private fun issueText(issue: ImportIssue): String =
         is ImportIssue.SplitConverted -> stringResource(Res.string.import_issue_split_converted, originText(issue.at))
         is ImportIssue.AmountRounded -> stringResource(Res.string.import_issue_amount_rounded, originText(issue.at))
         is ImportIssue.RateFilled -> stringResource(Res.string.import_issue_rate_filled, issue.rate.label())
+        is ImportIssue.HistoricalRatesFilled ->
+            stringResource(
+                Res.string.import_issue_historical_rates_filled,
+                issue.from.code,
+                issue.to.code,
+            )
         is ImportIssue.PaymentsNetted -> stringResource(Res.string.import_issue_payments_netted, originText(issue.at))
         is ImportIssue.BalanceMismatch ->
             stringResource(Res.string.import_issue_balance_mismatch, issue.member, issue.expected.display(), issue.actual.display())

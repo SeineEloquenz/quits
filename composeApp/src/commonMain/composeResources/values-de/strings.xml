@@ -54,6 +54,7 @@
     <string name="import_issue_split_converted">%1$s wird jetzt nach genauen Beträgen aufgeteilt. Positionen werden in Quits immer gleichmäßig geteilt.</string>
     <string name="import_issue_amount_rounded">%1$s wurde passend zur Währung gerundet.</string>
     <string name="import_issue_rate_filled">Die Datei hat keinen Wechselkurs, daher gilt der heutige (%1$s).</string>
+    <string name="import_issue_historical_rates_filled">Die Datei hat keine Wechselkurse, daher nutzen Einträge in %1$s den Kurs zu %2$s von ihrem Datum.</string>
     <string name="import_origin_titled">„%1$s“</string>
     <string name="import_origin_entry">Eintrag %1$d</string>
     <string name="import_origin_settlement">Ausgleich %1$d</string>

@@ -2,13 +2,16 @@ package nz.eloque.quits.application.transfer
 
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.ExchangeRate
+import nz.eloque.quits.domain.FxHistory
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
@@ -78,14 +81,66 @@ class DraftResolverTest {
         rates: FxRates = FakeRates(emptyMap()),
         baseCurrency: Currency? = null,
         zone: TimeZone = TimeZone.UTC,
+        history: FxHistory? = null,
     ): Resolution.Resolved =
         assertIs<Resolution.Resolved>(
-            DraftResolver(rates, descendingIds()) {
+            DraftResolver(rates, descendingIds(), history) {
                 zone
             }.resolve(draft, baseCurrency, "Fallback"),
         )
 
     private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
+
+    private class FakeHistory(
+        private val series: Map<LocalDate, Double>?,
+    ) : FxHistory {
+        val requested = mutableListOf<Pair<LocalDate, LocalDate>>()
+
+        override suspend fun series(
+            from: Currency,
+            to: Currency,
+            start: LocalDate,
+            end: LocalDate,
+        ): Map<LocalDate, Double> {
+            requested += start to end
+            return series ?: error("offline")
+        }
+    }
+
+    @Test
+    fun foreign_entries_take_the_rate_of_their_date() =
+        runTest {
+            val history = FakeHistory(mapOf(LocalDate(2024, 1, 5) to 0.9, LocalDate(2024, 1, 8) to 0.8))
+            val lateEvening = LocalDateTime(2024, 1, 7, 23, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
+            val resolved =
+                resolve(
+                    draft(
+                        entry(title = "Saturday", currency = usd, time = DraftTime.Date(LocalDate(2024, 1, 6))),
+                        entry(title = "Monday", currency = usd, time = DraftTime.Instant(lateEvening, 60)),
+                        entry(title = "Before", currency = usd, time = DraftTime.Date(LocalDate(2024, 1, 1))),
+                        entry(title = "Given", currency = usd, rateToBase = 0.5, time = DraftTime.Date(LocalDate(2023, 1, 1))),
+                    ),
+                    history = history,
+                )
+
+            assertEquals(listOf(0.9, 0.8, 0.9, 0.5), resolved.group.entries.map { it.rateToBase })
+            assertEquals(listOf(LocalDate(2024, 1, 1) to LocalDate(2024, 1, 8)), history.requested)
+            assertEquals(listOf<ImportIssue>(ImportIssue.HistoricalRatesFilled(usd, eur)), resolved.issues)
+        }
+
+    @Test
+    fun todays_rate_fills_in_when_past_rates_are_unavailable() =
+        runTest {
+            val resolved =
+                resolve(
+                    draft(entry(currency = usd)),
+                    rates = FakeRates(mapOf("USD" to 0.95)),
+                    history = FakeHistory(null),
+                )
+
+            assertEquals(0.95, resolved.group.entries.single().rateToBase)
+            assertEquals(listOf<ImportIssue>(ImportIssue.RateFilled(ExchangeRate(usd, eur, 0.95))), resolved.issues)
+        }
 
     @Test
     fun asks_for_a_base_currency_only_when_the_draft_has_none() =
