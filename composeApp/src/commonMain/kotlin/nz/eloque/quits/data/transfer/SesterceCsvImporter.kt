@@ -17,6 +17,8 @@ import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
+import kotlin.math.abs
+import kotlin.math.sign
 
 /**
  * Sesterce's "Paid by" and "Paid for" CSV, which Sesterce exports and tricount-exporter writes for Tricount groups.
@@ -60,7 +62,7 @@ class SesterceCsvImporter : GroupImporter {
                 val rate = cell(header.exchangeRate).takeIf { it.isNotEmpty() }?.let { rateToBase(it) }
                 val time = DraftTime.Date(parseDate(cell(date)))
                 val category = cell(header.category)
-                if (category.equals(TRANSFER_CATEGORY, ignoreCase = true) && paid.size == 1 && owed.size == 1) {
+                if (category.lowercase() in TRANSFER_CATEGORIES && paid.size == 1 && owed.size == 1) {
                     settlements +=
                         DraftSettlement(
                             paid.keys.single(),
@@ -73,16 +75,18 @@ class SesterceCsvImporter : GroupImporter {
                             row.line,
                         )
                 } else {
-                    if (category.isNotEmpty() && category !in categories) categories += category
+                    val ref = categoryRef(category)
+                    if (ref is DraftCategoryRef.Custom && ref.ref !in categories) categories += ref.ref
                     entries +=
                         DraftEntry(
                             title = rowTitle,
                             payments = paid.toList(),
-                            split = DraftSplit.Exact(owed),
+                            split = split(paid, owed, (currency ?: baseCurrency)?.decimalDigits ?: 2),
                             time = time,
                             currency = currency,
                             rateToBase = rate,
-                            category = category.takeIf { it.isNotEmpty() }?.let { DraftCategoryRef.Custom(it) },
+                            category = ref,
+                            note = cell(header.comment).ifEmpty { null },
                             line = row.line,
                         )
                 }
@@ -96,7 +100,7 @@ class SesterceCsvImporter : GroupImporter {
             groupName = null,
             baseCurrency = baseCurrency,
             members = names.map { DraftMember(it, it.value) },
-            categories = categories.map { DraftCategory(it, it) },
+            categories = categories.map { DraftCategory(it, it.replaceFirstChar { c -> c.uppercase() }) },
             entries = entries,
             settlements = settlements,
             issues = issues,
@@ -114,6 +118,7 @@ class SesterceCsvImporter : GroupImporter {
         val currency = column("currency")
         val category = column("category")
         val exchangeRate = column("exchange rate")
+        val comment = column("comment")
         val paidBy = members(cells, "paid by ")
         val paidFor = members(cells, "paid for ")
 
@@ -130,6 +135,22 @@ class SesterceCsvImporter : GroupImporter {
                 .filterKeys { it.value.isNotEmpty() }
     }
 
+    /**
+     * Sesterce rounds each share it exports, so shares can miss the total by a minor unit per member. That residue goes
+     * to the members in column order, one unit each.
+     */
+    private fun split(
+        paid: Map<MemberRef, Decimal>,
+        owed: Map<MemberRef, Decimal>,
+        digits: Int,
+    ): DraftSplit {
+        val scale = (paid.values + owed.values).maxOfOrNull { it.scale }?.coerceAtLeast(digits) ?: digits
+        val residue = (paid.values + owed.values.map { -it }).fold(Decimal.ZERO) { acc, it -> acc + it }.rescaled(scale)
+        if (residue == 0L || abs(residue) > owed.size) return DraftSplit.Exact(owed)
+        val unit = Decimal.of(residue.sign.toLong(), scale)
+        return DraftSplit.Exact(owed.entries.withIndex().associate { (i, e) -> e.key to if (i < abs(residue)) e.value + unit else e.value })
+    }
+
     private fun Map<MemberRef, Int>.amounts(cells: List<String>): Map<MemberRef, Decimal> =
         mapValues { (ref, column) ->
             val text = cells.getOrNull(column).orEmpty()
@@ -137,8 +158,34 @@ class SesterceCsvImporter : GroupImporter {
         }.filterValues { it.signum != 0 }
 
     private companion object {
-        /** The category tricount-exporter writes for money moved between members. */
-        const val TRANSFER_CATEGORY = "Money Transfer"
+        /** Sesterce's key for a repayment, and the name tricount-exporter writes for money moved between members. */
+        val TRANSFER_CATEGORIES = setOf("refund", "money transfer")
+
+        /** Sesterce exports category keys, not names. Keys that are no category or name a preset differently. */
+        val CATEGORY_KEYS = mapOf("misc" to null, "food" to "groceries", "leisure" to "entertainment")
+        val PRESET_IDS =
+            setOf(
+                "groceries",
+                "dining",
+                "transport",
+                "accommodation",
+                "entertainment",
+                "shopping",
+                "utilities",
+                "health",
+                "travel",
+                "gifts",
+            )
+
+        fun categoryRef(category: String): DraftCategoryRef? {
+            val key = category.lowercase()
+            return when {
+                category.isEmpty() -> null
+                key in CATEGORY_KEYS -> CATEGORY_KEYS[key]?.let { DraftCategoryRef.Preset(it) }
+                key in PRESET_IDS -> DraftCategoryRef.Preset(key)
+                else -> DraftCategoryRef.Custom(category)
+            }
+        }
 
         /** Sesterce's rate is units of the expense currency per one unit of the group currency. */
         fun rateToBase(text: String): Double {

@@ -13,16 +13,19 @@ import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SesterceCsvImporterTest {
     private val importer = SesterceCsvImporter()
@@ -70,7 +73,7 @@ class SesterceCsvImporterTest {
         assertEquals(eur, draft.baseCurrency)
         assertEquals(listOf("Hotel aBis", "Dinner", "Refund"), draft.entries.map { it.title })
         assertEquals(DraftTime.Date(LocalDate(2023, 7, 22)), draft.entries.first().time)
-        assertEquals(listOf("Hosting", "Food"), draft.categories.map { it.name })
+        assertEquals(listOf("Hosting"), draft.categories.map { it.name })
         assertEquals(listOf(2, 3, 4), draft.entries.map { it.line })
     }
 
@@ -157,4 +160,49 @@ class SesterceCsvImporterTest {
         assertFailsWith<GroupImportException> { importer.read(ImportFile(null, "Title,Paid by A,Paid for A")) }
         assertFailsWith<GroupImportException> { importer.read(ImportFile(null, "Date,Title,A,B")) }
     }
+
+    /** The demo group of app.sesterce.io, exported with default options and then with comma decimals and semicolons. */
+    private val realExports =
+        listOf(
+            "﻿" +
+                """
+                Date,Title,Paid by Alicia,Paid by Jen & Ben,Paid by Tom,Paid for Alicia,Paid for Jen & Ben,Paid for Tom,Currency,Category,Exchange Rate,Comment,Tags
+                20261215,Subway,0.0,12.45,0.0,3.11,6.23,3.11,EUR,transport,1,,
+                20261215,Tickets,0.0,135.0,0.0,33.75,67.50,33.75,EUR,misc,1,,
+                20261214,Repayment,0.0,0.0,41.36,0.0,41.36,0.0,EUR,refund,1,,
+                20261206,Refund chocolate,0.0,-11.42,0.0,-2.85,-5.71,-2.85,EUR,food,1,,
+                20261203,Groceries,0.0,51.34,0.0,12.84,25.67,12.84,EUR,food,1,,
+                20261111,Restaurant,120.0,0.0,0.0,60.0,0.0,60.0,EUR,leisure,1,,
+                """.trimIndent(),
+            """
+            Date;Title;Paid by Alicia;Paid by Jen & Ben;Paid by Tom;Paid for Alicia;Paid for Jen & Ben;Paid for Tom;Currency;Category;Exchange Rate;Comment;Tags
+            20261215;Subway;0,0;12,45;0,0;3,11;6,23;3,11;EUR;transport;1;;
+            20261215;Tickets;0,0;135,0;0,0;33,75;67,50;33,75;EUR;misc;1;;
+            20261214;Repayment;0,0;0,0;41,36;0,0;41,36;0,0;EUR;refund;1;;
+            20261206;Refund chocolate;0,0;-11,42;0,0;-2,85;-5,71;-2,85;EUR;food;1;;
+            20261203;Groceries;0,0;51,34;0,0;12,84;25,67;12,84;EUR;food;1;;
+            20261111;Restaurant;120,0;0,0;0,0;60,0;0,0;60,0;EUR;leisure;1;;
+            """.trimIndent(),
+        )
+
+    @Test
+    fun real_exports_end_at_sesterces_balances() =
+        runTest {
+            realExports.forEach { text ->
+                val resolved = resolve(text)
+                val group = resolved.group
+                val net = group.balances().net
+
+                assertEquals(emptyList(), resolved.issues)
+                assertEquals(5, group.entries.size)
+                val repayment = group.settlements.single()
+                assertEquals(group.member("Tom") to group.member("Jen & Ben"), repayment.from to repayment.to)
+                assertEquals(Money(5232, eur), net[group.member("Jen & Ben")])
+                mapOf("Alicia" to 1316L, "Tom" to -6548L).forEach { (name, cents) ->
+                    assertTrue(abs(net.getValue(group.member(name)).minorUnits - cents) <= 1, name)
+                }
+                assertEquals(CategoryId("transport"), group.entries.first().categoryId)
+                assertEquals(emptyList(), group.categories)
+            }
+        }
 }
