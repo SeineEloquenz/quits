@@ -1,0 +1,3 @@
+* Import groups from Splitwise, Sesterce, Tricount (via tricount-exporter), Spliit, Cospend, MoneyBuster and IHateMoney exports
+* Fetch historical exchange rates for imported foreign-currency entries
+* Add a "Report an issue" link to the About page
