@@ -3,6 +3,7 @@ package nz.eloque.quits.ui.groups
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportIssue
@@ -26,6 +28,7 @@ import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.add_group_import_failed
 import nz.eloque.quits.resources.groups_base_currency
 import nz.eloque.quits.resources.import_action
+import nz.eloque.quits.resources.import_best_effort
 import nz.eloque.quits.resources.import_currency_hint
 import nz.eloque.quits.resources.import_entries
 import nz.eloque.quits.resources.import_format
@@ -42,6 +45,7 @@ import nz.eloque.quits.resources.import_origin_entry
 import nz.eloque.quits.resources.import_origin_line
 import nz.eloque.quits.resources.import_origin_settlement
 import nz.eloque.quits.resources.import_origin_titled
+import nz.eloque.quits.resources.import_report_problem
 import nz.eloque.quits.resources.import_review_summary
 import nz.eloque.quits.resources.import_review_title
 import nz.eloque.quits.resources.import_settlements
@@ -105,6 +109,19 @@ fun ImportReviewDialog(
                             color = MaterialTheme.colorScheme.error,
                         )
                     is ImportPreview.NeedsBaseCurrency -> Unit
+                }
+                if (!preview.format.lossless) {
+                    Column {
+                        Text(
+                            stringResource(Res.string.import_best_effort),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        val uriHandler = LocalUriHandler.current
+                        TextButton(onClick = { uriHandler.openUri(ISSUES_URL) }, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(Res.string.import_report_problem))
+                        }
+                    }
                 }
             }
         },
@@ -178,3 +195,5 @@ private fun reasonText(reason: SkipReason): String =
         SkipReason.NoRate -> stringResource(Res.string.import_skip_no_rate)
         is SkipReason.Invalid -> stringResource(Res.string.import_skip_invalid)
     }
+
+private const val ISSUES_URL = "https://github.com/SeineEloquenz/quits/issues"

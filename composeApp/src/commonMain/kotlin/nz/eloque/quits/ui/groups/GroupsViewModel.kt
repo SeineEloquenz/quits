@@ -165,7 +165,7 @@ class GroupsViewModel(
     private val _importReview = MutableStateFlow<ImportReview?>(null)
     val importReview: StateFlow<ImportReview?> = _importReview.asStateFlow()
 
-    /** Reads a picked file. Imports right away when nothing needs the user's attention, otherwise opens [importReview]. */
+    /** Reads a picked file. Imports a lossless file right away when nothing needs attention, otherwise opens [importReview]. */
     fun importFile(
         name: String?,
         text: String,
@@ -178,7 +178,11 @@ class GroupsViewModel(
                 review == null -> _importError.value = getString(Res.string.import_unrecognized)
                 preview is ImportPreview.Failed && preview.alternatives.isEmpty() ->
                     _importError.value = getString(Res.string.add_group_import_failed, preview.reason)
-                preview is ImportPreview.Ready && preview.issues.isEmpty() && preview.alternatives.isEmpty() && !review.askCurrency ->
+                preview is ImportPreview.Ready &&
+                    preview.format.lossless &&
+                    preview.issues.isEmpty() &&
+                    preview.alternatives.isEmpty() &&
+                    !review.askCurrency ->
                     save(preview.group)
                 else -> _importReview.value = review
             }

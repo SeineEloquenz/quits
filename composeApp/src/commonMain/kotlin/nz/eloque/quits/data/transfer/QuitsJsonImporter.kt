@@ -7,6 +7,7 @@ import nz.eloque.quits.application.transfer.ImportFile
 class QuitsJsonImporter : GroupImporter {
     override val id = "quits-json"
     override val displayName = "Quits"
+    override val lossless = true
 
     override fun detect(file: ImportFile): Int = if (GroupJson.isGroupDocument(file.text)) 100 else 0
 

@@ -12,6 +12,9 @@ interface GroupImporter {
     /** The source app's name, which is not translated. */
     val displayName: String
 
+    /** True when the format carries a Quits group exactly, so its imports need no review. */
+    val lossless: Boolean get() = false
+
     /** Confidence that this importer reads [file]. 0 means no, higher wins. */
     fun detect(file: ImportFile): Int
 

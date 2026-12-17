@@ -61,6 +61,8 @@
     <string name="import_format">Dateiformat</string>
     <string name="import_currency_hint">Die Datei gibt nicht an, welche Währung die Gruppe nutzt.</string>
     <string name="import_action">Importieren</string>
+    <string name="import_best_effort">Andere Apps runden anders, daher können Salden ein paar Cent abweichen.</string>
+    <string name="import_report_problem">Weicht mehr ab? Melde es ›</string>
     <string name="import_issues_title">Beim Import geändert</string>
     <string name="import_issue_skipped">%1$s wurde ausgelassen. %2$s</string>
     <string name="import_issue_split_converted">%1$s wird jetzt nach genauen Beträgen aufgeteilt. Positionen werden in Quits immer gleichmäßig geteilt.</string>

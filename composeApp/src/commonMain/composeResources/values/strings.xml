@@ -63,6 +63,8 @@
     <string name="import_format">File format</string>
     <string name="import_currency_hint">The file doesn't say which currency the group uses.</string>
     <string name="import_action">Import</string>
+    <string name="import_best_effort">Other apps round differently, so balances can end up a few cents off.</string>
+    <string name="import_report_problem">Off by more? Report it ›</string>
     <string name="import_issues_title">Changed on import</string>
     <string name="import_issue_skipped">Left out %1$s. %2$s</string>
     <string name="import_issue_split_converted">%1$s is now split by exact amounts. Items in Quits are always shared equally.</string>
