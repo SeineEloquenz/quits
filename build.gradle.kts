@@ -1,8 +1,10 @@
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
@@ -35,6 +37,20 @@ if (nodeHome != null) {
         the<NodeJsEnvSpec>().apply {
             download.set(false)
             version.set(pinnedNode)
+        }
+    }
+    allprojects {
+        plugins.withType<WasmNodeJsPlugin> {
+            the<WasmNodeJsEnvSpec>().apply {
+                download.set(false)
+                version.set(pinnedNode)
+            }
+        }
+        plugins.withType<NodeJsPlugin> {
+            the<NodeJsEnvSpec>().apply {
+                download.set(false)
+                version.set(pinnedNode)
+            }
         }
     }
     plugins.withType<WasmYarnPlugin> { the<WasmYarnRootEnvSpec>().download.set(false) }

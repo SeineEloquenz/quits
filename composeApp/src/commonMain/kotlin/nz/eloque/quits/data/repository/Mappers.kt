@@ -35,7 +35,11 @@ internal const val SPLIT_PERCENTAGE = "PERCENTAGE"
 internal const val SPLIT_EXACT = "EXACT"
 internal const val SPLIT_ITEMIZED = "ITEMIZED"
 
-private val KNOWN_SPLIT_TYPES = setOf(SPLIT_EQUAL, SPLIT_SHARES, SPLIT_PERCENTAGE, SPLIT_EXACT, SPLIT_ITEMIZED)
+/** Itemized with proportional lines. Its own type so older versions, which would split those lines equally, show it read-only. */
+internal const val SPLIT_ITEMIZED_PROPORTIONAL = "ITEMIZED_PROPORTIONAL"
+
+private val KNOWN_SPLIT_TYPES =
+    setOf(SPLIT_EQUAL, SPLIT_SHARES, SPLIT_PERCENTAGE, SPLIT_EXACT, SPLIT_ITEMIZED, SPLIT_ITEMIZED_PROPORTIONAL)
 
 internal fun splitTypeName(split: Split): String =
     when (split) {
@@ -43,7 +47,7 @@ internal fun splitTypeName(split: Split): String =
         is Split.Shares -> SPLIT_SHARES
         is Split.Percentage -> SPLIT_PERCENTAGE
         is Split.Exact -> SPLIT_EXACT
-        is Split.Itemized -> SPLIT_ITEMIZED
+        is Split.Itemized -> if (split.hasProportional) SPLIT_ITEMIZED_PROPORTIONAL else SPLIT_ITEMIZED
     }
 
 internal fun MemberEntity.toDomain(): Member = Member(MemberId(id), name)
@@ -94,7 +98,7 @@ private fun toSplit(
         SPLIT_SHARES -> Split.Shares(rows.associate { MemberId(it.memberId) to (it.weight ?: 0.0).toLong() })
         SPLIT_PERCENTAGE -> Split.Percentage(rows.associate { MemberId(it.memberId) to (it.weight ?: 0.0).toInt() })
         SPLIT_EXACT -> Split.Exact(rows.associate { MemberId(it.memberId) to Money(it.shareMinor, currency) })
-        SPLIT_ITEMIZED ->
+        SPLIT_ITEMIZED, SPLIT_ITEMIZED_PROPORTIONAL ->
             Split.Itemized(
                 items
                     .sortedBy { it.item.position }
@@ -103,6 +107,7 @@ private fun toSplit(
                             iwp.item.label,
                             Money(iwp.item.amountMinor, currency),
                             iwp.participants.map { MemberId(it.memberId) }.toSet(),
+                            iwp.item.proportional,
                         )
                     },
             )
@@ -192,7 +197,7 @@ internal fun itemRows(entry: Entry): List<EntryItemEntity> {
     val split = entry.split
     if (split !is Split.Itemized) return emptyList()
     return split.items.mapIndexed { i, item ->
-        EntryItemEntity(itemId(entry.id.value, i), entry.id.value, item.label, item.amount.minorUnits, i)
+        EntryItemEntity(itemId(entry.id.value, i), entry.id.value, item.label, item.amount.minorUnits, i, item.proportional)
     }
 }
 

@@ -2,6 +2,7 @@ package nz.eloque.quits.ui.entry
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.data.repository.GroupRepository
@@ -27,6 +29,8 @@ import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.receipt.ReceiptOcr
+import nz.eloque.quits.domain.receipt.detectCurrency
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.error_discount_too_large
 import nz.eloque.quits.resources.error_exact_sum
@@ -47,6 +51,7 @@ import nz.eloque.quits.resources.error_paid_sum
 import nz.eloque.quits.resources.error_percent_sum
 import nz.eloque.quits.resources.rate_cached
 import nz.eloque.quits.resources.rate_fetch_failed
+import nz.eloque.quits.resources.scan_failed
 import nz.eloque.quits.util.currentOffsetMinutes
 import nz.eloque.quits.util.formatLocalDate
 import nz.eloque.quits.util.newId
@@ -69,8 +74,36 @@ data class EntryEditorUiState(
     val tzOffsetMinutes: Int = 0,
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
+    val scanning: Boolean = false,
+    /** Whether the menu to take or choose a receipt photo is open. */
+    val scanMenu: Boolean = false,
+    /** The one-time download of the text recognition files, while it is offered, running or failed. */
+    val scanDownload: ScanDownload? = null,
+    /** A scanned receipt awaiting review, shown over the editor. */
+    val review: ReceiptReview? = null,
+    /** Whether [review] was opened again from lines already applied. */
+    val reviewReopened: Boolean = false,
+    /** Whether the user changed [review] since it opened. */
+    val reviewEdited: Boolean = false,
+    /** The receipt the itemized lines came from, for checking them against it again. */
+    val appliedReview: ReceiptReview? = null,
+    /** The currencies of the group's latest entries, newest first. */
+    val recentCurrencies: List<Currency> = emptyList(),
 ) {
     val kind: EntryKind get() = form.kind
+}
+
+sealed interface ScanDownload {
+    data class Offered(
+        val bytes: Long,
+        val source: String,
+    ) : ScanDownload
+
+    data class Running(
+        val progress: Float,
+    ) : ScanDownload
+
+    data object Failed : ScanDownload
 }
 
 class EntryEditorViewModel(
@@ -80,6 +113,7 @@ class EntryEditorViewModel(
     private val groupId: GroupId,
     private val entryId: String?,
     private val kind: EntryKind,
+    private val ocr: ReceiptOcr?,
 ) : EntryFormViewModel() {
     private var rateJob: Job? = null
     private val _state = MutableStateFlow(EntryEditorUiState())
@@ -92,7 +126,8 @@ class EntryEditorViewModel(
         viewModelScope.launch {
             val group = repo.load(groupId) ?: return@launch
             val existing = entryId?.let { id -> group.entries.firstOrNull { it.id.value == id } }
-            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first())
+            val recent = group.entries.sortedByDescending { it.spentAt }.map { it.currency }.distinct().take(RECENT_CURRENCIES)
+            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first()).copy(recentCurrencies = recent)
         }
     }
 
@@ -298,6 +333,105 @@ class EntryEditorViewModel(
         }
     }
 
+    val canScan: Boolean get() = ocr != null
+
+    private var downloadJob: Job? = null
+
+    /** Opens the scan menu, or first offers to download what text recognition needs. */
+    fun openScan() {
+        val ocr = ocr ?: return
+        viewModelScope.launch {
+            val missing = ocr.missingBytes()
+            _state.update {
+                if (missing ==
+                    0L
+                ) {
+                    it.copy(scanMenu = true)
+                } else {
+                    it.copy(scanDownload = ScanDownload.Offered(missing, ocr.source))
+                }
+            }
+        }
+    }
+
+    fun closeScanMenu() = _state.update { it.copy(scanMenu = false) }
+
+    fun downloadOcr() {
+        val ocr = ocr ?: return
+        downloadJob?.cancel()
+        downloadJob =
+            viewModelScope.launch {
+                _state.update { it.copy(scanDownload = ScanDownload.Running(0f)) }
+                try {
+                    ocr.download { progress -> _state.update { it.copy(scanDownload = ScanDownload.Running(progress)) } }
+                    _state.update { it.copy(scanDownload = null, scanMenu = true) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    _state.update { it.copy(scanDownload = ScanDownload.Failed) }
+                }
+            }
+    }
+
+    fun dismissOcrDownload() {
+        downloadJob?.cancel()
+        _state.update { it.copy(scanDownload = null) }
+    }
+
+    fun scanReceipt(image: ByteArray) {
+        val ocr = ocr ?: return
+        _state.update { it.copy(scanning = true) }
+        viewModelScope.launch {
+            val lines =
+                try {
+                    ocr.read(image)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            if (lines == null) {
+                _state.update { it.copy(scanning = false, error = getString(Res.string.scan_failed)) }
+            } else {
+                val currency = _state.value.form.currency
+                val review =
+                    withContext(Dispatchers.Default) {
+                        val detected = detectCurrency(lines)
+                        receiptReview(image, lines, detected ?: currency, detected)
+                    }
+                _state.update { it.copy(scanning = false, review = review, reviewReopened = false, reviewEdited = false) }
+            }
+        }
+    }
+
+    fun updateReview(transform: (ReceiptReview) -> ReceiptReview) =
+        _state.update { it.copy(review = it.review?.let(transform), reviewEdited = it.review != null) }
+
+    fun dismissReview() = _state.update { it.copy(review = null) }
+
+    fun setReviewCurrency(currency: Currency) =
+        _state.update { s ->
+            val review = s.review ?: return@update s
+            val read = review.inCurrency(currency)
+            s.copy(review = read, reviewEdited = s.reviewEdited || read != review)
+        }
+
+    fun applyReview() {
+        val review = _state.value.review ?: return
+        if (review.currency != _state.value.form.currency) setCurrency(review.currency)
+        _state.update {
+            it.copy(form = it.form.withReview(review), review = null, appliedReview = review.takeIf { review.itemized })
+        }
+    }
+
+    /** Opens the receipt again with the itemized lines as they are now. */
+    fun reopenReview() =
+        _state.update { s ->
+            val applied = s.appliedReview ?: return@update s
+            val review = applied.reopened(s.form.items).inCurrency(s.form.currency)
+            s.copy(review = review, reviewReopened = true, reviewEdited = false)
+        }
+
     private fun setError(message: String) = _state.update { it.copy(error = message) }
 }
 
@@ -321,3 +455,5 @@ suspend fun EntryValidationError.message(): String =
         is EntryValidationError.ItemsSum -> getString(Res.string.error_items_sum)
         is EntryValidationError.DiscountTooLarge -> getString(Res.string.error_discount_too_large)
     }
+
+private const val RECENT_CURRENCIES = 3

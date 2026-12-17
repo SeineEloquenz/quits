@@ -9,8 +9,10 @@
 //
 // Bump CACHE_VERSION whenever this file's caching logic changes, so old caches are dropped.
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE = `quits-${CACHE_VERSION}`;
+// Receipt scanning files, stored by the app only after the user agrees to download them.
+const OCR_CACHE = 'quits-ocr';
 
 // Enough to render and boot; everything else (wasm, skiko, fonts, resources) is picked up at
 // runtime by the stale-while-revalidate handler on first online load.
@@ -26,7 +28,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== OCR_CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -54,6 +56,12 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(() => caches.match('./index.html').then((r) => r || caches.match('./'))),
     );
+    return;
+  }
+
+  // Receipt scanning files come from the app's own cache, never copied into the shell cache.
+  if (/\/(ocr|ort)\//.test(url.pathname)) {
+    event.respondWith(caches.open(OCR_CACHE).then((c) => c.match(req)).then((r) => r || fetch(req)));
     return;
   }
 
