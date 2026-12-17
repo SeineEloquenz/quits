@@ -1,6 +1,8 @@
 package nz.eloque.quits.application.transfer
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import nz.eloque.quits.data.repository.GroupRepository
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Group
@@ -48,28 +50,29 @@ class ImportGroup(
         format: GroupImporter? = null,
         baseCurrency: Currency? = null,
         fetchRates: Boolean = false,
-    ): ImportPreview {
-        val matching =
-            importers
-                .map { it to score(it, file) }
-                .filter { it.second > 0 }
-                .sortedWith(compareByDescending<Pair<GroupImporter, Int>> { it.second }.thenBy { it.first.id })
-                .map { it.first }
-        val chosen = format ?: matching.firstOrNull() ?: return ImportPreview.Unrecognized
-        val alternatives = matching - chosen
-        return try {
-            val draft = chosen.read(file)
-            val name = file.name?.replace(EXTENSION, "")?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
-            when (val resolution = resolver.resolve(draft, baseCurrency, name, fetchRates)) {
-                Resolution.NeedsBaseCurrency -> ImportPreview.NeedsBaseCurrency(chosen, alternatives)
-                is Resolution.Resolved -> ImportPreview.Ready(chosen, alternatives, resolution.group, resolution.issues)
+    ): ImportPreview =
+        withContext(Dispatchers.Default) {
+            val matching =
+                importers
+                    .map { it to score(it, file) }
+                    .filter { it.second > 0 }
+                    .sortedWith(compareByDescending<Pair<GroupImporter, Int>> { it.second }.thenBy { it.first.id })
+                    .map { it.first }
+            val chosen = format ?: matching.firstOrNull() ?: return@withContext ImportPreview.Unrecognized
+            val alternatives = matching - chosen
+            try {
+                val draft = chosen.read(file)
+                val name = file.name?.replace(EXTENSION, "")?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
+                when (val resolution = resolver.resolve(draft, baseCurrency, name, fetchRates)) {
+                    Resolution.NeedsBaseCurrency -> ImportPreview.NeedsBaseCurrency(chosen, alternatives)
+                    is Resolution.Resolved -> ImportPreview.Ready(chosen, alternatives, resolution.group, resolution.issues)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ImportPreview.Failed(chosen, alternatives, e.message.orEmpty())
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            ImportPreview.Failed(chosen, alternatives, e.message.orEmpty())
         }
-    }
 
     private fun score(
         importer: GroupImporter,
