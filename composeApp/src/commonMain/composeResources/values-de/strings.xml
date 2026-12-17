@@ -311,6 +311,7 @@
     <string name="about_source_code">Quellcode</string>
     <string name="about_license">Lizenz</string>
     <string name="about_privacy">Datenschutz</string>
+    <string name="about_report_issue">Problem melden</string>
     <string name="about_libraries">Bibliotheken</string>
 
     <!-- Currency picker -->

@@ -56,6 +56,7 @@ import nz.eloque.quits.resources.import_skip_no_rate
 import nz.eloque.quits.resources.import_skip_same_member
 import nz.eloque.quits.resources.import_skip_unknown_member
 import nz.eloque.quits.resources.import_skip_zero
+import nz.eloque.quits.ui.about.ISSUES_URL
 import nz.eloque.quits.ui.components.CurrencyPickerRow
 import nz.eloque.quits.ui.components.ListFieldCard
 import nz.eloque.quits.ui.components.display
@@ -195,5 +196,3 @@ private fun reasonText(reason: SkipReason): String =
         SkipReason.NoRate -> stringResource(Res.string.import_skip_no_rate)
         is SkipReason.Invalid -> stringResource(Res.string.import_skip_invalid)
     }
-
-private const val ISSUES_URL = "https://github.com/SeineEloquenz/quits/issues"
