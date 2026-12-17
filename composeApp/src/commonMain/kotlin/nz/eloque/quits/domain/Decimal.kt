@@ -1,6 +1,5 @@
-package nz.eloque.quits.application.transfer
+package nz.eloque.quits.domain
 
-import nz.eloque.quits.domain.pow10
 import kotlin.math.abs
 
 /** An exact decimal number, [unscaled] times 10^-[scale]. Equality ignores trailing zeros. */
@@ -20,7 +19,7 @@ class Decimal private constructor(
     /** Whole [digits]-place units, rounding half away from zero. */
     fun toMinorUnits(digits: Int): Long =
         if (scale <= digits) {
-            unscaled * pow10(digits - scale)
+            times10(unscaled, digits - scale)
         } else {
             val divisor = pow10(scale - digits)
             val quotient = unscaled / divisor
@@ -30,7 +29,10 @@ class Decimal private constructor(
     fun fitsIn(digits: Int): Boolean = scale <= digits
 
     /** This number times 10^[s], for [s] at least [scale]. */
-    fun rescaled(s: Int): Long = unscaled * pow10(s - scale)
+    fun rescaled(s: Int): Long = times10(unscaled, s - scale)
+
+    /** This number times 10^[n]. */
+    fun movePointRight(n: Int): Decimal = if (n <= scale) of(unscaled, scale - n) else of(times10(unscaled, n - scale), 0)
 
     override fun compareTo(other: Decimal): Int {
         val s = maxOf(scale, other.scale)
@@ -87,4 +89,18 @@ class Decimal private constructor(
             return of(if (negative) -unscaled else unscaled, fraction.length)
         }
     }
+}
+
+/** This amount in [currency], rounding half away from zero to its minor units. */
+fun Decimal.toMoney(currency: Currency): Money = Money(toMinorUnits(currency.decimalDigits), currency)
+
+/** [value] times 10^[n]. Throws [IllegalArgumentException] when that does not fit a [Long]. */
+private fun times10(
+    value: Long,
+    n: Int,
+): Long {
+    require(n <= 18) { "number too large" }
+    val factor = pow10(n)
+    require(value == 0L || abs(value) <= Long.MAX_VALUE / factor) { "number too large" }
+    return value * factor
 }

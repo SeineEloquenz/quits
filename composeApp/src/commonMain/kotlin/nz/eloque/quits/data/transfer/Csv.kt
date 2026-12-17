@@ -1,8 +1,7 @@
 package nz.eloque.quits.data.transfer
 
 import kotlinx.datetime.LocalDate
-import nz.eloque.quits.application.transfer.Decimal
-import nz.eloque.quits.domain.pow10
+import nz.eloque.quits.domain.Decimal
 
 /** A CSV row and its 1-based line number in the file. A blank line is a row without cells. */
 internal data class CsvRow(
@@ -98,12 +97,7 @@ internal fun parseAmount(text: String): Decimal? {
     if (t.isEmpty()) return Decimal.ZERO
     exponentNotation.matchEntire(t)?.let { match ->
         val mantissa = Decimal.parse(match.groupValues[1]) ?: return null
-        val scale = mantissa.scale - match.groupValues[2].toInt()
-        return when {
-            scale >= 0 -> Decimal.of(mantissa.unscaled, scale)
-            -scale <= MAX_SHIFT -> Decimal.of(mantissa.unscaled * pow10(-scale), 0)
-            else -> null
-        }
+        return runCatching { mantissa.movePointRight(match.groupValues[2].toInt()) }.getOrNull()
     }
     val decimalMark = if (t.lastIndexOf(',') > t.lastIndexOf('.')) ',' else '.'
     val thousands = if (decimalMark == ',') '.' else ','
@@ -112,7 +106,6 @@ internal fun parseAmount(text: String): Decimal? {
 
 /** Java writes doubles from 10 million up and below 0.001 like 1.23456789E7. */
 private val exponentNotation = Regex("""([+-]?\d+(?:\.\d+)?)[eE]([+-]?\d{1,2})""")
-private const val MAX_SHIFT = 9
 
 private val separatedDate = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2}).*""")
 private val compactDate = Regex("""(\d{4})(\d{2})(\d{2})""")

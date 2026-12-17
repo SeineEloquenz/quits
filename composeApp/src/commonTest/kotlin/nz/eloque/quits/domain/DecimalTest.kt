@@ -1,7 +1,8 @@
-package nz.eloque.quits.application.transfer
+package nz.eloque.quits.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -51,5 +52,14 @@ class DecimalTest {
         assertEquals(1235L, d("1.2345").toMinorUnits(3))
         assertTrue(d("1.23").fitsIn(2))
         assertFalse(d("1.234").fitsIn(2))
+    }
+
+    @Test
+    fun moves_the_point_and_refuses_overflow() {
+        assertEquals(d("12345678.9"), d("1.23456789").movePointRight(7))
+        assertEquals(d("0.0012"), d("1.2").movePointRight(-3))
+        assertEquals(Money(1250, EUR), d("12.5").toMoney(EUR))
+        assertFailsWith<IllegalArgumentException> { d("9").movePointRight(19) }
+        assertFailsWith<IllegalArgumentException> { Decimal.of(Long.MAX_VALUE / 5).movePointRight(1) }
     }
 }

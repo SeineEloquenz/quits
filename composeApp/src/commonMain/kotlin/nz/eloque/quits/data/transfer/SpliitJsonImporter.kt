@@ -3,7 +3,6 @@ package nz.eloque.quits.data.transfer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftEntry
@@ -20,6 +19,7 @@ import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import kotlin.math.pow
 
 /** Spliit's JSON group export. Amounts are in minor units, and split shares are always in the group currency. */

@@ -1,6 +1,5 @@
 package nz.eloque.quits.data.transfer
 
-import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftEntry
@@ -18,6 +17,7 @@ import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.CurrencyCatalog
+import nz.eloque.quits.domain.Decimal
 
 /**
  * Cospend's and MoneyBuster's project CSV, made of blank-line separated sections for members, bills,

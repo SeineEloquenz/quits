@@ -13,6 +13,7 @@ import nz.eloque.quits.application.transfer.ImportOrigin.Kind
 import nz.eloque.quits.domain.Category
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.Entry
 import nz.eloque.quits.domain.EntryId
 import nz.eloque.quits.domain.EntryKind
@@ -26,6 +27,7 @@ import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Settlement
 import nz.eloque.quits.domain.SettlementId
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.toMoney
 import nz.eloque.quits.util.newId
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -309,7 +311,7 @@ class DraftResolver(
 
         operator fun invoke(amount: Decimal): Money {
             if (!amount.fitsIn(currency.decimalDigits)) rounded = true
-            return Money(amount.toMinorUnits(currency.decimalDigits), currency)
+            return amount.toMoney(currency)
         }
     }
 

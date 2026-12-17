@@ -2,6 +2,7 @@ package nz.eloque.quits.application.transfer
 
 import kotlinx.datetime.LocalDate
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.EntryKind
 
 /** A group as an [GroupImporter] read it, before any policy is applied. [DraftResolver] turns it into a group. */

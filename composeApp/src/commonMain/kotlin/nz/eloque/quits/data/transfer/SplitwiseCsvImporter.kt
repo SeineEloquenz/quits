@@ -1,6 +1,5 @@
 package nz.eloque.quits.data.transfer
 
-import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftEntry
@@ -17,6 +16,7 @@ import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 
 /**
  * Splitwise's group spreadsheet export. Each member column holds what that member paid minus their share, so

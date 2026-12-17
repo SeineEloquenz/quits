@@ -1,6 +1,6 @@
 package nz.eloque.quits.data.transfer
 
-import nz.eloque.quits.application.transfer.Decimal
+import nz.eloque.quits.domain.Decimal
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

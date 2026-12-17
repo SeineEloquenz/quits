@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
-import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftEntry
 import nz.eloque.quits.application.transfer.DraftMember
 import nz.eloque.quits.application.transfer.DraftSettlement
@@ -21,6 +20,7 @@ import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 
 /**
  * IHateMoney's bill export, as JSON or CSV. Amounts are in each bill's own currency and bills are split by

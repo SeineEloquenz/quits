@@ -1,8 +1,8 @@
 package nz.eloque.quits.data.transfer
 
-import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftSplit
 import nz.eloque.quits.application.transfer.MemberRef
+import nz.eloque.quits.domain.Decimal
 
 /** A member weight cell, where blank or unreadable means the default weight of 1. */
 internal fun parseWeight(text: String): Decimal = text.takeIf { it.isNotBlank() }?.let { parseAmount(it) } ?: Decimal.of(1)

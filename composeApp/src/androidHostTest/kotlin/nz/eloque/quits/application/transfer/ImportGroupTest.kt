@@ -7,6 +7,7 @@ import nz.eloque.quits.data.repository.GroupRepository
 import nz.eloque.quits.data.transfer.GroupJson
 import nz.eloque.quits.data.transfer.QuitsJsonImporter
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.Entry
 import nz.eloque.quits.domain.EntryId
 import nz.eloque.quits.domain.Group

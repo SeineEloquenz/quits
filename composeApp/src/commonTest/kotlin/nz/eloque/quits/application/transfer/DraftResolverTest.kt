@@ -7,6 +7,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.ExchangeRate
 import nz.eloque.quits.domain.Group
