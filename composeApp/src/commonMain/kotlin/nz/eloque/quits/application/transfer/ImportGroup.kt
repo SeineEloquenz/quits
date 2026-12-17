@@ -58,7 +58,7 @@ class ImportGroup(
         val alternatives = matching - chosen
         return try {
             val draft = chosen.read(file)
-            val name = file.name?.substringBefore('.')?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
+            val name = file.name?.replace(EXTENSION, "")?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
             when (val resolution = resolver.resolve(draft, baseCurrency, name)) {
                 Resolution.NeedsBaseCurrency -> ImportPreview.NeedsBaseCurrency(chosen, alternatives)
                 is Resolution.Resolved -> ImportPreview.Ready(chosen, alternatives, resolution.group, resolution.issues)
@@ -85,3 +85,5 @@ class ImportGroup(
         return group.id
     }
 }
+
+private val EXTENSION = Regex("""(\.quits)?\.(json|csv|txt)$""", RegexOption.IGNORE_CASE)

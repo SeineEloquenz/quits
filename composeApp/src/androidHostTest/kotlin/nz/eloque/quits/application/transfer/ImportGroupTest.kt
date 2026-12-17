@@ -110,7 +110,7 @@ class ImportGroupTest {
         runTest {
             val weak = FakeImporter("weak", "Date", 10)
             val strong = FakeImporter("strong", "Date", 50)
-            val file = ImportFile("export.csv", "Date,Cost")
+            val file = ImportFile("export.2024.csv", "Date,Cost")
 
             val preview = assertIs<ImportPreview.NeedsBaseCurrency>(importer(weak, strong).preview(file, "Imported"))
             assertEquals("strong", preview.format.id)
@@ -119,7 +119,7 @@ class ImportGroupTest {
             val chosen = assertIs<ImportPreview.Ready>(importer(weak, strong).preview(file, "Imported", format = weak, baseCurrency = eur))
             assertEquals("weak", chosen.format.id)
             assertEquals(listOf("strong"), chosen.alternatives.map { it.id })
-            assertEquals("export", chosen.group.name)
+            assertEquals("export.2024", chosen.group.name)
         }
 
     @Test
