@@ -200,5 +200,9 @@ class SpliitJsonImporterTest {
                 assertTrue(off in -1L..1L, "$name is $off cents off")
             }
             assertEquals(0L, net.values.sumOf { it.minorUnits })
+
+            val ramen = group.entries.single { it.title == "Ramen" }
+            assertEquals(Money(2000, Currency.of("JPY")), ramen.total)
+            assertEquals(0.0062, ramen.rateToBase, 1e-12)
         }
 }

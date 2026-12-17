@@ -20,11 +20,9 @@ import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
+import kotlin.math.pow
 
-/**
- * Spliit's JSON group export. Amounts are in minor units of the group currency, with any original
- * currency already converted by Spliit.
- */
+/** Spliit's JSON group export. Amounts are in minor units, and split shares are always in the group currency. */
 class SpliitJsonImporter : GroupImporter {
     override val id = "spliit-json"
     override val displayName = "Spliit"
@@ -38,6 +36,16 @@ class SpliitJsonImporter : GroupImporter {
 
         fun amount(minor: Long) = Decimal.of(minor, digits)
 
+        fun paid(expense: SpliitExpense): Paid {
+            val original = expense.originalCurrency?.takeIf { it.isNotEmpty() && it != currency?.code }?.let { Currency.parse(it) }
+            val originalMinor = expense.originalAmount?.takeIf { it != 0L }
+            if (original == null || originalMinor == null) return Paid(amount(expense.amount), null, null)
+            val originalDigits = SPLIIT_DIGITS[original.code] ?: 2
+            val rate = expense.amount.toDouble() / originalMinor * 10.0.pow(originalDigits - digits)
+            if (rate <= 0.0) throw IllegalArgumentException("bad conversion from ${original.code}")
+            return Paid(Decimal.of(originalMinor, originalDigits), original, rate)
+        }
+
         val categories = mutableListOf<String>()
         val entries = mutableListOf<DraftEntry>()
         val settlements = mutableListOf<DraftSettlement>()
@@ -49,9 +57,18 @@ class SpliitJsonImporter : GroupImporter {
                 val time = DraftTime.Date(parseDate(expense.expenseDate))
                 val payer = MemberRef(expense.paidById)
                 val recipient = expense.paidFor.singleOrNull()
+                val paid = paid(expense)
                 if (expense.isReimbursement && recipient != null) {
                     settlements +=
-                        DraftSettlement(payer, MemberRef(recipient.participantId), amount(expense.amount), time, note = expense.notes)
+                        DraftSettlement(
+                            payer,
+                            MemberRef(recipient.participantId),
+                            paid.amount,
+                            time,
+                            paid.currency,
+                            paid.rateToBase,
+                            note = expense.notes,
+                        )
                     return@forEachIndexed
                 }
                 val category = expense.category?.let { category(it) }
@@ -59,8 +76,10 @@ class SpliitJsonImporter : GroupImporter {
                 entries +=
                     DraftEntry(
                         title = expense.title,
-                        payments = listOf(payer to amount(expense.amount)),
-                        split = split(expense, ::amount),
+                        payments = listOf(payer to paid.amount),
+                        split = split(expense, ::amount, foreign = paid.currency != null),
+                        currency = paid.currency,
+                        rateToBase = paid.rateToBase,
                         time = time,
                         category = category,
                         note = expense.notes,
@@ -94,6 +113,7 @@ class SpliitJsonImporter : GroupImporter {
     private fun split(
         expense: SpliitExpense,
         amount: (Long) -> Decimal,
+        foreign: Boolean,
     ): DraftSplit {
         val shares = expense.paidFor.associate { MemberRef(it.participantId) to it.shares }
         return when (expense.splitMode) {
@@ -101,7 +121,7 @@ class SpliitJsonImporter : GroupImporter {
             "BY_SHARES" -> DraftSplit.Weighted(shares.mapValues { Decimal.of(it.value, 2) })
             "BY_PERCENTAGE" -> DraftSplit.Percentage(shares.mapValues { Decimal.of(it.value, 2) })
             "BY_AMOUNT" ->
-                if (shares.values.sum() == expense.amount) {
+                if (!foreign && shares.values.sum() == expense.amount) {
                     DraftSplit.Exact(shares.mapValues { amount(it.value) })
                 } else {
                     DraftSplit.Weighted(shares.mapValues { Decimal.of(it.value) })
@@ -115,6 +135,12 @@ class SpliitJsonImporter : GroupImporter {
         val preset = PRESETS[category.name] ?: PRESETS[category.grouping]
         return if (preset != null) DraftCategoryRef.Preset(preset) else DraftCategoryRef.Custom(category.name)
     }
+
+    private class Paid(
+        val amount: Decimal,
+        val currency: Currency?,
+        val rateToBase: Double?,
+    )
 
     @Serializable
     private data class SpliitExport(
@@ -136,6 +162,8 @@ class SpliitJsonImporter : GroupImporter {
         val title: String,
         val category: SpliitCategory? = null,
         val amount: Long,
+        val originalAmount: Long? = null,
+        val originalCurrency: String? = null,
         val paidById: String,
         val paidFor: List<SpliitPaidFor>,
         val isReimbursement: Boolean = false,
