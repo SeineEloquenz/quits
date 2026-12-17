@@ -11,9 +11,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Money
+import kotlin.math.abs
 
-/** Human-readable amount, e.g. "$19.99", "US$19.99" (falls back to the ISO code if no symbol exists). */
-fun Money.display(): String = "${Currencies.symbol(currency)}${toDecimalString()}"
+/** Human-readable amount, e.g. "$19.99", "-US$19.99" (falls back to the ISO code if no symbol exists). */
+fun Money.display(): String {
+    val sign = if (isNegative) "-" else ""
+    return "$sign${Currencies.symbol(currency)}${Money(abs(minorUnits), currency).toDecimalString()}"
+}
 
 /** A plain amount with no balance semantics. */
 @Composable
