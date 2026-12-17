@@ -52,7 +52,11 @@ class IHateMoneyImporterTest {
         baseCurrency: Currency? = null,
     ): Resolution.Resolved {
         val draft = importer.read(ImportFile("trip-bills.json", text))
-        return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "trip-bills"))
+        return assertIs<Resolution.Resolved>(
+            DraftResolver(rates) {
+                TimeZone.UTC
+            }.resolve(draft, baseCurrency, "trip-bills", fetchRates = true),
+        )
     }
 
     private fun Group.member(name: String): MemberId = members.single { it.name == name }.id

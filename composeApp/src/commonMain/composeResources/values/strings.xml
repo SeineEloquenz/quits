@@ -68,6 +68,9 @@
     <string name="import_issues_title">Changed on import</string>
     <string name="import_issue_skipped">Left out %1$s. %2$s</string>
     <string name="import_issue_amount_rounded">%1$s was rounded to fit its currency.</string>
+    <string name="import_issue_rates_to_fetch">The file has no exchange rates for %1$s. Import fetches each entry's rate to %2$s online.</string>
+    <string name="import_fetching_rates">Fetching rates…</string>
+    <string name="import_rates_failed">Couldn't fetch exchange rates. Check your connection and try again.</string>
     <string name="import_issue_rate_filled">The file has no exchange rate, so today's is used (%1$s).</string>
     <string name="import_issue_historical_rates_filled">The file has no exchange rates, so %1$s entries use the rate to %2$s from their own date.</string>
     <string name="import_origin_titled">“%1$s”</string>

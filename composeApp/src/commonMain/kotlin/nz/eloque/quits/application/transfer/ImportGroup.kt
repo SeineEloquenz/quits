@@ -47,6 +47,7 @@ class ImportGroup(
         fallbackName: String,
         format: GroupImporter? = null,
         baseCurrency: Currency? = null,
+        fetchRates: Boolean = false,
     ): ImportPreview {
         val matching =
             importers
@@ -59,7 +60,7 @@ class ImportGroup(
         return try {
             val draft = chosen.read(file)
             val name = file.name?.replace(EXTENSION, "")?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName
-            when (val resolution = resolver.resolve(draft, baseCurrency, name)) {
+            when (val resolution = resolver.resolve(draft, baseCurrency, name, fetchRates)) {
                 Resolution.NeedsBaseCurrency -> ImportPreview.NeedsBaseCurrency(chosen, alternatives)
                 is Resolution.Resolved -> ImportPreview.Ready(chosen, alternatives, resolution.group, resolution.issues)
             }

@@ -66,6 +66,9 @@
     <string name="import_issues_title">Beim Import geändert</string>
     <string name="import_issue_skipped">%1$s wurde ausgelassen. %2$s</string>
     <string name="import_issue_amount_rounded">%1$s wurde passend zur Währung gerundet.</string>
+    <string name="import_issue_rates_to_fetch">Die Datei hat keine Wechselkurse für %1$s. Der Import ruft den Kurs zu %2$s für jeden Eintrag online ab.</string>
+    <string name="import_fetching_rates">Kurse werden abgerufen…</string>
+    <string name="import_rates_failed">Wechselkurse konnten nicht abgerufen werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="import_issue_rate_filled">Die Datei hat keinen Wechselkurs, daher gilt der heutige (%1$s).</string>
     <string name="import_issue_historical_rates_filled">Die Datei hat keine Wechselkurse, daher nutzen Einträge in %1$s den Kurs zu %2$s von ihrem Datum.</string>
     <string name="import_origin_titled">„%1$s“</string>

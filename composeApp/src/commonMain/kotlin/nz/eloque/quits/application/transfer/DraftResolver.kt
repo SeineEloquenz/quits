@@ -45,14 +45,18 @@ class DraftResolver(
     private val newId: () -> String = ::newId,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
-    /** [baseCurrency] applies only to drafts without one, whose rates are relative to it. Throws [GroupImportException] on duplicate members. */
+    /**
+     * [baseCurrency] applies only to drafts without one. Missing rates are looked up only with [fetchRates] and reported as
+     * [ImportIssue.RatesToFetch] otherwise. Throws [GroupImportException] on duplicate members.
+     */
     suspend fun resolve(
         draft: ImportDraft,
         baseCurrency: Currency?,
         fallbackName: String,
+        fetchRates: Boolean = false,
     ): Resolution {
         val base = draft.baseCurrency ?: baseCurrency ?: return Resolution.NeedsBaseCurrency
-        val run = Run(draft, base, timeZone())
+        val run = Run(draft, base, timeZone(), fetchRates)
         val group = run.group(draft.groupName?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName)
         run.checkBalances(group)
         return Resolution.Resolved(group, run.issues)
@@ -62,11 +66,13 @@ class DraftResolver(
         private val draft: ImportDraft,
         private val base: Currency,
         private val zone: TimeZone,
+        private val fetch: Boolean,
     ) {
         val issues = draft.issues.toMutableList()
         private val memberIds: Map<MemberRef, MemberId>
         private val categoryIds: Map<String, CategoryId>
         private val filledRates = mutableMapOf<Currency, Double?>()
+        private val unfetched = linkedSetOf<Currency>()
         private val seriesByCurrency = mutableMapOf<Currency, List<Pair<LocalDate, Double>>>()
 
         /** The dates each currency needs a rate for, so its series is fetched once. */
@@ -87,6 +93,7 @@ class DraftResolver(
         suspend fun group(name: String): Group {
             val entries = draft.entries.mapIndexedNotNull { i, e -> entry(origin(Kind.ENTRY, i, e.line, e.title), e) }
             val settlements = draft.settlements.mapIndexedNotNull { i, s -> settlement(origin(Kind.SETTLEMENT, i, s.line, s.note), s) }
+            unfetched.forEach { issues += ImportIssue.RatesToFetch(it, base) }
             return try {
                 Group(
                     id = GroupId(newId()),
@@ -232,6 +239,10 @@ class DraftResolver(
         ): Double? {
             if (given != null) return given
             if (currency == base) return 1.0
+            if (!fetch) {
+                unfetched += currency
+                return 1.0
+            }
             historicalRate(currency, localDate(time))?.let { return it }
             if (currency !in filledRates) {
                 filledRates[currency] =

@@ -64,11 +64,12 @@ class DraftResolverTest {
         rates: FakeRateLookup = FakeRateLookup(),
         baseCurrency: Currency? = null,
         zone: TimeZone = TimeZone.UTC,
+        fetchRates: Boolean = true,
     ): Resolution.Resolved =
         assertIs<Resolution.Resolved>(
             DraftResolver(rates, descendingIds()) {
                 zone
-            }.resolve(draft, baseCurrency, "Fallback"),
+            }.resolve(draft, baseCurrency, "Fallback", fetchRates),
         )
 
     private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
@@ -92,6 +93,18 @@ class DraftResolverTest {
             assertEquals(listOf(0.9, 0.8, 0.9, 0.5), resolved.group.entries.map { it.rateToBase })
             assertEquals(listOf(LocalDate(2024, 1, 1) to LocalDate(2024, 1, 8)), rates.requested)
             assertEquals(listOf<ImportIssue>(ImportIssue.HistoricalRatesFilled(usd, eur)), resolved.issues)
+        }
+
+    @Test
+    fun previews_name_the_rates_to_fetch_without_looking_them_up() =
+        runTest {
+            val rates = FakeRateLookup(mapOf("USD" to 0.95), series = emptyMap())
+
+            val resolved = resolve(draft(entry(currency = usd), entry(currency = usd)), rates = rates, fetchRates = false)
+
+            assertEquals(listOf<ImportIssue>(ImportIssue.RatesToFetch(usd, eur)), resolved.issues)
+            assertEquals(emptyList(), rates.fetched)
+            assertEquals(emptyList(), rates.requested)
         }
 
     @Test

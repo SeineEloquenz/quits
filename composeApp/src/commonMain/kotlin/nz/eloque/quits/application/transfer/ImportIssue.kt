@@ -16,6 +16,12 @@ sealed interface ImportIssue {
         val at: ImportOrigin,
     ) : ImportIssue
 
+    /** Entries in [from] have no rate to [to] yet. Confirming the import fetches one for each date. */
+    data class RatesToFetch(
+        val from: Currency,
+        val to: Currency,
+    ) : ImportIssue
+
     /** The source had no exchange rate, so today's [rate] was used. */
     data class RateFilled(
         val rate: ExchangeRate,

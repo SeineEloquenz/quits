@@ -31,12 +31,14 @@ import nz.eloque.quits.resources.import_action
 import nz.eloque.quits.resources.import_best_effort
 import nz.eloque.quits.resources.import_currency_hint
 import nz.eloque.quits.resources.import_entries
+import nz.eloque.quits.resources.import_fetching_rates
 import nz.eloque.quits.resources.import_format
 import nz.eloque.quits.resources.import_issue_amount_rounded
 import nz.eloque.quits.resources.import_issue_balance_mismatch
 import nz.eloque.quits.resources.import_issue_historical_rates_filled
 import nz.eloque.quits.resources.import_issue_payments_netted
 import nz.eloque.quits.resources.import_issue_rate_filled
+import nz.eloque.quits.resources.import_issue_rates_to_fetch
 import nz.eloque.quits.resources.import_issue_skipped
 import nz.eloque.quits.resources.import_issues_title
 import nz.eloque.quits.resources.import_members
@@ -44,6 +46,7 @@ import nz.eloque.quits.resources.import_origin_entry
 import nz.eloque.quits.resources.import_origin_line
 import nz.eloque.quits.resources.import_origin_settlement
 import nz.eloque.quits.resources.import_origin_titled
+import nz.eloque.quits.resources.import_rates_failed
 import nz.eloque.quits.resources.import_report_problem
 import nz.eloque.quits.resources.import_review_summary
 import nz.eloque.quits.resources.import_review_title
@@ -110,6 +113,9 @@ fun ImportReviewDialog(
                         )
                     is ImportPreview.NeedsBaseCurrency -> Unit
                 }
+                if (review.fetchFailed) {
+                    Text(stringResource(Res.string.import_rates_failed), color = MaterialTheme.colorScheme.error)
+                }
                 if (!preview.format.lossless) {
                     Column {
                         Text(
@@ -126,8 +132,8 @@ fun ImportReviewDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = preview is ImportPreview.Ready) {
-                Text(stringResource(Res.string.import_action))
+            TextButton(onClick = onConfirm, enabled = preview is ImportPreview.Ready && !review.fetching) {
+                Text(stringResource(if (review.fetching) Res.string.import_fetching_rates else Res.string.import_action))
             }
         },
         dismissButton = {
@@ -160,6 +166,7 @@ private fun issueText(issue: ImportIssue): String =
     when (issue) {
         is ImportIssue.Skipped -> stringResource(Res.string.import_issue_skipped, originText(issue.at), reasonText(issue.reason))
         is ImportIssue.AmountRounded -> stringResource(Res.string.import_issue_amount_rounded, originText(issue.at))
+        is ImportIssue.RatesToFetch -> stringResource(Res.string.import_issue_rates_to_fetch, issue.from.code, issue.to.code)
         is ImportIssue.RateFilled -> stringResource(Res.string.import_issue_rate_filled, issue.rate.label())
         is ImportIssue.HistoricalRatesFilled ->
             stringResource(

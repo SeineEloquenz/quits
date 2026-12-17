@@ -46,7 +46,7 @@ class SplitwiseCsvImporterTest {
         baseCurrency: Currency? = null,
     ): Resolution.Resolved {
         val draft = importer.read(ImportFile("Flat.csv", text))
-        return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "Flat"))
+        return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "Flat", fetchRates = true))
     }
 
     private fun Group.member(name: String): MemberId = members.single { it.name == name }.id

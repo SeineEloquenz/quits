@@ -20,7 +20,9 @@ import kotlinx.coroutines.launch
 import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportGroup
+import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportPreview
+import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.data.invite.InviteLink
 import nz.eloque.quits.data.repository.GroupRepository
 import nz.eloque.quits.data.repository.GroupSummary
@@ -208,10 +210,26 @@ class GroupsViewModel(
         importWork { _importReview.value = review(review.file, review.preview.format, currency) ?: review }
     }
 
+    /** Saves the reviewed group, first fetching the rates it lacks. Keeps the review open when they cannot be fetched. */
     fun confirmImport() {
-        val ready = _importReview.value?.preview as? ImportPreview.Ready ?: return
-        _importReview.value = null
-        importWork { save(ready.group) }
+        val review = _importReview.value ?: return
+        val ready = review.preview as? ImportPreview.Ready ?: return
+        if (ready.issues.none { it is ImportIssue.RatesToFetch }) {
+            _importReview.value = null
+            importWork { save(ready.group) }
+            return
+        }
+        _importReview.value = review.copy(fetching = true, fetchFailed = false)
+        importWork {
+            val fallbackName = getString(Res.string.import_default_name)
+            val fetched = importGroup.preview(review.file, fallbackName, ready.format, review.baseCurrency, fetchRates = true)
+            if (fetched is ImportPreview.Ready && fetched.issues.none { it is ImportIssue.Skipped && it.reason == SkipReason.NoRate }) {
+                _importReview.value = null
+                save(fetched.group)
+            } else {
+                _importReview.value = review.copy(fetchFailed = true)
+            }
+        }
     }
 
     fun dismissImport() {
@@ -245,6 +263,8 @@ data class ImportReview(
     val file: ImportFile,
     val preview: ImportPreview.Recognized,
     val baseCurrency: Currency? = null,
+    val fetching: Boolean = false,
+    val fetchFailed: Boolean = false,
 ) {
     val askCurrency: Boolean get() = baseCurrency != null
 }
