@@ -11,24 +11,24 @@ import org.w3c.files.get
 
 @Composable
 actual fun rememberTextFilePicker(
-    mimeType: String,
-    onPicked: (String) -> Unit,
+    mimeTypes: List<String>,
+    onPicked: (name: String?, text: String) -> Unit,
 ): () -> Unit {
     val currentOnPicked by rememberUpdatedState(onPicked)
-    return remember(mimeType) { { pickTextFile(mimeType) { currentOnPicked(it) } } }
+    return remember(mimeTypes) { { pickTextFile(mimeTypes) { name, text -> currentOnPicked(name, text) } } }
 }
 
 private fun pickTextFile(
-    mimeType: String,
-    onText: (String) -> Unit,
+    mimeTypes: List<String>,
+    onText: (String?, String) -> Unit,
 ) {
     val input = document.createElement("input") as HTMLInputElement
     input.type = "file"
-    input.accept = mimeType
+    input.accept = mimeTypes.joinToString(",")
     input.onchange = {
         input.files?.get(0)?.let { file ->
             val reader = FileReader()
-            reader.onload = { reader.result?.toString()?.let(onText) }
+            reader.onload = { reader.result?.toString()?.let { onText(file.name, it) } }
             reader.readAsText(file)
         }
     }

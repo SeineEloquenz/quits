@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.EntryKind
+import nz.eloque.quits.domain.PresetCategoryIds
 import nz.eloque.quits.domain.isIncome
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.category_accommodation
@@ -152,28 +153,28 @@ fun categoryColor(argb: Long): Color = Color(argb.toInt())
 
 val PRESET_CATEGORIES: List<PresetCategory> =
     listOf(
-        PresetCategory(CategoryId("groceries"), Res.string.category_groceries, "grocery", 0xFF4CAF50),
-        PresetCategory(CategoryId("dining"), Res.string.category_dining, "restaurant", 0xFFFF9800),
-        PresetCategory(CategoryId("transport"), Res.string.category_transport, "car", 0xFF2196F3),
-        PresetCategory(CategoryId("accommodation"), Res.string.category_accommodation, "hotel", 0xFF9C27B0),
-        PresetCategory(CategoryId("entertainment"), Res.string.category_entertainment, "movie", 0xFFE91E63),
-        PresetCategory(CategoryId("shopping"), Res.string.category_shopping, "shopping_bag", 0xFF009688),
-        PresetCategory(CategoryId("utilities"), Res.string.category_utilities, "bolt", 0xFFFFC107),
-        PresetCategory(CategoryId("health"), Res.string.category_health, "hospital", 0xFFF44336),
-        PresetCategory(CategoryId("travel"), Res.string.category_travel, "flight", 0xFF00BCD4),
-        PresetCategory(CategoryId("gifts"), Res.string.category_gifts, "gift", 0xFF3F51B5),
-        PresetCategory(CategoryId("other"), Res.string.category_other, "category", 0xFF607D8B),
+        PresetCategory(PresetCategoryIds.GROCERIES, Res.string.category_groceries, "grocery", 0xFF4CAF50),
+        PresetCategory(PresetCategoryIds.DINING, Res.string.category_dining, "restaurant", 0xFFFF9800),
+        PresetCategory(PresetCategoryIds.TRANSPORT, Res.string.category_transport, "car", 0xFF2196F3),
+        PresetCategory(PresetCategoryIds.ACCOMMODATION, Res.string.category_accommodation, "hotel", 0xFF9C27B0),
+        PresetCategory(PresetCategoryIds.ENTERTAINMENT, Res.string.category_entertainment, "movie", 0xFFE91E63),
+        PresetCategory(PresetCategoryIds.SHOPPING, Res.string.category_shopping, "shopping_bag", 0xFF009688),
+        PresetCategory(PresetCategoryIds.UTILITIES, Res.string.category_utilities, "bolt", 0xFFFFC107),
+        PresetCategory(PresetCategoryIds.HEALTH, Res.string.category_health, "hospital", 0xFFF44336),
+        PresetCategory(PresetCategoryIds.TRAVEL, Res.string.category_travel, "flight", 0xFF00BCD4),
+        PresetCategory(PresetCategoryIds.GIFTS, Res.string.category_gifts, "gift", 0xFF3F51B5),
+        PresetCategory(PresetCategoryIds.OTHER, Res.string.category_other, "category", 0xFF607D8B),
     )
 
 /** Preset categories offered for income events (money in), distinct from the entry set. */
 val INCOME_PRESET_CATEGORIES: List<PresetCategory> =
     listOf(
-        PresetCategory(CategoryId("income_refund"), Res.string.category_income_refund, "undo", 0xFF009688),
-        PresetCategory(CategoryId("income_reimbursement"), Res.string.category_income_reimbursement, "exchange", 0xFF3F51B5),
-        PresetCategory(CategoryId("income_salary"), Res.string.category_income_salary, "payments", 0xFF4CAF50),
-        PresetCategory(CategoryId("income_rental"), Res.string.category_income_rental, "home", 0xFF2196F3),
-        PresetCategory(CategoryId("income_gift"), Res.string.category_income_gift, "gift", 0xFFE91E63),
-        PresetCategory(CategoryId("income_other"), Res.string.category_income_other, "category", 0xFF607D8B),
+        PresetCategory(PresetCategoryIds.INCOME_REFUND, Res.string.category_income_refund, "undo", 0xFF009688),
+        PresetCategory(PresetCategoryIds.INCOME_REIMBURSEMENT, Res.string.category_income_reimbursement, "exchange", 0xFF3F51B5),
+        PresetCategory(PresetCategoryIds.INCOME_SALARY, Res.string.category_income_salary, "payments", 0xFF4CAF50),
+        PresetCategory(PresetCategoryIds.INCOME_RENTAL, Res.string.category_income_rental, "home", 0xFF2196F3),
+        PresetCategory(PresetCategoryIds.INCOME_GIFT, Res.string.category_income_gift, "gift", 0xFFE91E63),
+        PresetCategory(PresetCategoryIds.INCOME_OTHER, Res.string.category_income_other, "category", 0xFF607D8B),
     )
 
 // Resolution recognizes every preset (entry + income) so a stored id renders correctly regardless

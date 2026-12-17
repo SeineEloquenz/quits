@@ -1,5 +1,17 @@
 package nz.eloque.quits.data.transfer
 
+import kotlinx.coroutines.test.runTest
+import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.FakeRateLookup
+import nz.eloque.quits.application.transfer.GroupImportException
+import nz.eloque.quits.application.transfer.GroupImporter
+import nz.eloque.quits.application.transfer.ImportFile
+import nz.eloque.quits.application.transfer.ImportIssue
+import nz.eloque.quits.application.transfer.ImportOrigin
+import nz.eloque.quits.application.transfer.Resolution
+import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.application.transfer.descendingIds
+import nz.eloque.quits.application.transfer.member
 import nz.eloque.quits.domain.Category
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
@@ -15,6 +27,7 @@ import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Settlement
 import nz.eloque.quits.domain.SettlementId
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.util.newId
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -22,6 +35,18 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class GroupJsonTest {
+    private val noRates = FakeRateLookup()
+
+    private suspend fun resolve(
+        text: String,
+        newId: () -> String = ::newId,
+    ): Resolution.Resolved = DraftResolver(noRates, newId).resolve(GroupJson.read(text), null, "fallback") as Resolution.Resolved
+
+    private suspend fun decode(
+        text: String,
+        newId: () -> String = ::newId,
+    ): Group = resolve(text, newId).also { assertEquals(emptyList(), it.issues) }.group
+
     private val eur = Currency.of("EUR")
     private val usd = Currency.of("USD")
     private val jpy = Currency.of("JPY")
@@ -112,12 +137,6 @@ class GroupJsonTest {
         )
     }
 
-    /** Ids that sort in the reverse order of their creation, so a naive remap would reorder members. */
-    private fun descendingIds(): () -> String {
-        var next = 999
-        return { "new-${next--}" }
-    }
-
     /** Everything a group carries, with member and category ids replaced by stable positions. */
     private fun canonical(group: Group): String {
         val rank = group.members.sortedBy { it.id.value }.withIndex().associate { (i, m) -> m.id to "#$i" }
@@ -161,67 +180,72 @@ class GroupJsonTest {
     }
 
     @Test
-    fun round_trip_preserves_everything() {
-        val original = richGroup()
+    fun round_trip_preserves_everything() =
+        runTest {
+            val original = richGroup()
 
-        val restored = GroupJson.decode(GroupJson.encode(original), descendingIds())
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
 
-        assertEquals(canonical(original), canonical(restored))
-    }
-
-    @Test
-    fun remainder_cents_land_on_the_same_member() {
-        val original = richGroup()
-
-        val restored = GroupJson.decode(GroupJson.encode(original), descendingIds())
-
-        val position = { g: Group, id: MemberId -> g.members.sortedBy { it.id.value }.indexOfFirst { it.id == id } }
-        val dinnerShares = { g: Group -> g.entries.first { it.title == "Dinner" }.shares.mapKeys { position(g, it.key) } }
-        assertEquals(dinnerShares(original), dinnerShares(restored))
-        assertEquals(setOf(333L, 334L), dinnerShares(restored).values.map { it.minorUnits }.toSet())
-    }
+            assertEquals(canonical(original), canonical(restored))
+        }
 
     @Test
-    fun import_assigns_fresh_ids() {
-        val original = richGroup()
+    fun remainder_cents_land_on_the_same_member() =
+        runTest {
+            val original = richGroup()
 
-        val restored = GroupJson.decode(GroupJson.encode(original), descendingIds())
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
 
-        val originalIds =
-            buildSet {
-                add(original.id.value)
-                addAll(original.members.map { it.id.value })
-                addAll(original.entries.map { it.id.value })
-                addAll(original.settlements.map { it.id.value })
-                addAll(original.categories.map { it.id.value })
-            }
-        val restoredIds =
-            listOf(restored.id.value) +
-                restored.members.map { it.id.value } +
-                restored.entries.map { it.id.value } +
-                restored.settlements.map { it.id.value } +
-                restored.categories.map { it.id.value }
-        assertTrue(restoredIds.none { it in originalIds })
-        assertEquals(restoredIds.size, restoredIds.toSet().size)
-    }
+            val position = { g: Group, id: MemberId -> g.members.sortedBy { it.id.value }.indexOfFirst { it.id == id } }
+            val dinnerShares = { g: Group -> g.entries.first { it.title == "Dinner" }.shares.mapKeys { position(g, it.key) } }
+            assertEquals(dinnerShares(original), dinnerShares(restored))
+            assertEquals(setOf(333L, 334L), dinnerShares(restored).values.map { it.minorUnits }.toSet())
+        }
 
     @Test
-    fun custom_category_reference_follows_the_new_id() {
-        val restored = GroupJson.decode(GroupJson.encode(richGroup()), descendingIds())
+    fun import_assigns_fresh_ids() =
+        runTest {
+            val original = richGroup()
 
-        val ramen = restored.entries.first { it.title == "Ramen" }
-        assertEquals(restored.categories.single().id, ramen.categoryId)
-        assertEquals(CategoryId("dining"), restored.entries.first { it.title == "Dinner" }.categoryId)
-    }
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
+
+            val originalIds =
+                buildSet {
+                    add(original.id.value)
+                    addAll(original.members.map { it.id.value })
+                    addAll(original.entries.map { it.id.value })
+                    addAll(original.settlements.map { it.id.value })
+                    addAll(original.categories.map { it.id.value })
+                }
+            val restoredIds =
+                listOf(restored.id.value) +
+                    restored.members.map { it.id.value } +
+                    restored.entries.map { it.id.value } +
+                    restored.settlements.map { it.id.value } +
+                    restored.categories.map { it.id.value }
+            assertTrue(restoredIds.none { it in originalIds })
+            assertEquals(restoredIds.size, restoredIds.toSet().size)
+        }
 
     @Test
-    fun empty_group_round_trips() {
-        val original = Group(GroupId("g"), "Empty", usd, emptyList())
+    fun custom_category_reference_follows_the_new_id() =
+        runTest {
+            val restored = decode(GroupJson.encode(richGroup()), descendingIds("new"))
 
-        val restored = GroupJson.decode(GroupJson.encode(original))
+            val ramen = restored.entries.first { it.title == "Ramen" }
+            assertEquals(restored.categories.single().id, ramen.categoryId)
+            assertEquals(CategoryId("dining"), restored.entries.first { it.title == "Dinner" }.categoryId)
+        }
 
-        assertEquals(canonical(original), canonical(restored))
-    }
+    @Test
+    fun empty_group_round_trips() =
+        runTest {
+            val original = Group(GroupId("g"), "Empty", usd, emptyList())
+
+            val restored = decode(GroupJson.encode(original))
+
+            assertEquals(canonical(original), canonical(restored))
+        }
 
     private fun document(
         format: String = GROUP_DOCUMENT_FORMAT,
@@ -247,29 +271,55 @@ class GroupJsonTest {
         """.trimIndent()
 
     @Test
-    fun hand_written_document_with_unknown_fields_imports() {
-        val group = GroupJson.decode(document())
+    fun hand_written_document_with_unknown_fields_imports() =
+        runTest {
+            val group = decode(document())
 
-        assertEquals(1, group.entries.size)
-        assertEquals(Money(1000, eur), group.entries.single().shareOf(group.members.first { it.name == "B" }.id))
-    }
+            assertEquals(1, group.entries.size)
+            assertEquals(Money(1000, eur), group.entries.single().shareOf(group.members.first { it.name == "B" }.id))
+        }
 
     @Test
-    fun rejects_invalid_documents() {
-        val cases =
-            mapOf(
-                "{ not json" to "not a Quits group file",
-                document(format = "something-else") to "not a Quits group file",
-                document(version = GROUP_DOCUMENT_VERSION + 1) to "newer version",
-                document(payer = "ghost") to "unknown member ghost",
-                document(exactShareMinor = 999) to "Lunch",
-                document(currency = "EU") to "Lunch",
-                document(baseCurrency = "1") to "group",
-            )
-        cases.forEach { (text, expected) ->
-            val error = assertFailsWith<GroupImportException> { GroupJson.decode(text) }
-            assertContains(error.message.orEmpty(), expected)
+    fun rejects_invalid_documents() =
+        runTest {
+            val cases =
+                mapOf(
+                    "{ not json" to "not a Quits group file",
+                    document(format = "something-else") to "not a Quits group file",
+                    document(version = GROUP_DOCUMENT_VERSION + 1) to "newer version",
+                    document(currency = "EU") to "Lunch",
+                    document(baseCurrency = "1") to "group",
+                )
+            cases.forEach { (text, expected) ->
+                val error = assertFailsWith<GroupImportException> { decode(text) }
+                assertContains(error.message.orEmpty(), expected)
+            }
         }
+
+    @Test
+    fun invalid_entries_are_left_out_and_reported() =
+        runTest {
+            val origin = ImportOrigin(ImportOrigin.Kind.ENTRY, 1, "Lunch")
+
+            val ghost = resolve(document(payer = "ghost"))
+            val unbalanced = resolve(document(exactShareMinor = 999))
+
+            assertTrue(ghost.group.entries.isEmpty())
+            assertEquals(listOf(ImportIssue.Skipped(origin, SkipReason.UnknownMember)), ghost.issues)
+            assertTrue(unbalanced.group.entries.isEmpty())
+            val issue = unbalanced.issues.single() as ImportIssue.Skipped
+            assertEquals(origin, issue.at)
+            assertTrue(issue.reason is SkipReason.Invalid)
+        }
+
+    @Test
+    fun detects_only_quits_documents() {
+        val importer = QuitsJsonImporter()
+
+        assertEquals(GroupImporter.CERTAIN, importer.detect(ImportFile("g.json", document())))
+        assertEquals(GroupImporter.CERTAIN, importer.detect(ImportFile(null, document(version = GROUP_DOCUMENT_VERSION + 1))))
+        assertEquals(0, importer.detect(ImportFile("g.json", document(format = "something-else"))))
+        assertEquals(0, importer.detect(ImportFile("g.csv", "Date,Description,Cost")))
     }
 
     @Test

@@ -19,12 +19,13 @@ fun CurrencyPickerRow(
     selected: Currency,
     onSelected: (Currency) -> Unit,
     modifier: Modifier = Modifier,
+    codeOnly: Boolean = false,
 ) {
     SearchablePickerRow(
         icon = icon,
         label = fieldLabel,
         selected = selected,
-        selectedLabel = ::label,
+        selectedLabel = { if (codeOnly) it.code else label(it) },
         onSelected = onSelected,
         search = { Currencies.search(it) },
         itemKey = { it.code },

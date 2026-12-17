@@ -40,8 +40,50 @@
 
     <!-- Add group screen -->
     <string name="add_group_title">Gruppe hinzufügen</string>
-    <string name="add_group_import_link">Gruppe aus Datei importieren</string>
+    <string name="add_group_import_link">Aus Datei importieren</string>
     <string name="add_group_import_failed">Datei konnte nicht importiert werden: %1$s</string>
+    <string name="import_unrecognized">Quits kann diese Datei nicht lesen.</string>
+    <string name="import_default_name">Importierte Gruppe</string>
+    <string name="import_review_title">Import aus %1$s</string>
+    <string name="import_review_summary">%1$s hat %2$s, %3$s und %4$s.</string>
+    <plurals name="import_members">
+        <item quantity="one">%1$d Mitglied</item>
+        <item quantity="other">%1$d Mitglieder</item>
+    </plurals>
+    <plurals name="import_entries">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <plurals name="import_settlements">
+        <item quantity="one">%1$d Ausgleich</item>
+        <item quantity="other">%1$d Ausgleiche</item>
+    </plurals>
+    <string name="import_format">Dateiformat</string>
+    <string name="import_currency_hint">Die Datei gibt nicht an, welche Währung die Gruppe nutzt.</string>
+    <string name="import_action">Importieren</string>
+    <string name="import_best_effort">Andere Apps runden anders, daher können Salden ein paar Cent abweichen.</string>
+    <string name="import_report_problem">Weicht mehr ab? Melde es ›</string>
+    <string name="import_issues_title">Beim Import geändert</string>
+    <string name="import_issue_skipped">%1$s wurde ausgelassen. %2$s</string>
+    <string name="import_issue_amount_rounded">%1$s wurde passend zur Währung gerundet.</string>
+    <string name="import_issue_rates_to_fetch">Die Datei hat keine Wechselkurse für %1$s. Der Import ruft den Kurs zu %2$s für jeden Eintrag online ab.</string>
+    <string name="import_fetching_rates">Kurse werden abgerufen…</string>
+    <string name="import_rates_failed">Wechselkurse konnten nicht abgerufen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="import_issue_rate_filled">Die Datei hat keinen Wechselkurs, daher gilt der heutige (%1$s).</string>
+    <string name="import_issue_historical_rates_filled">Die Datei hat keine Wechselkurse, daher nutzen Einträge in %1$s den Kurs zu %2$s von ihrem Datum.</string>
+    <string name="import_origin_titled">„%1$s“</string>
+    <string name="import_origin_entry">Eintrag %1$d</string>
+    <string name="import_origin_settlement">Ausgleich %1$d</string>
+    <string name="import_origin_line">Zeile %1$d</string>
+    <string name="import_skip_mixed_signs">Enthält sowohl gezahltes als auch erhaltenes Geld.</string>
+    <string name="import_skip_zero">Der Betrag ist null.</string>
+    <string name="import_skip_no_effect">Ändert niemandes Saldo.</string>
+    <string name="import_issue_payments_netted">%1$s hatte mehrere Zahlende. Die Datei zeigt nur, was jede Person zurückbekommt, also gilt das hier als ihre Zahlung.</string>
+    <string name="import_issue_balance_mismatch">%1$s steht hier bei %3$s, in der anderen App bei %2$s.</string>
+    <string name="import_skip_same_member">Jemand würde sich selbst bezahlen.</string>
+    <string name="import_skip_unknown_member">Nennt jemanden, der nicht in der Gruppe ist.</string>
+    <string name="import_skip_no_rate">Kein Wechselkurs verfügbar.</string>
+    <string name="import_skip_invalid">Quits konnte das nicht lesen.</string>
     <string name="add_group_no_account">Kein Konto und keine Anmeldung nötig</string>
     <string name="onboarding_tagline">Gemeinsame Ausgaben festhalten und sehen, wer wem was schuldet.</string>
     <string name="onboarding_step_create">Eine Gruppe für Reise, WG oder Event erstellen</string>
@@ -271,6 +313,7 @@
     <string name="about_source_code">Quellcode</string>
     <string name="about_license">Lizenz</string>
     <string name="about_privacy">Datenschutz</string>
+    <string name="about_report_issue">Problem melden</string>
     <string name="about_libraries">Bibliotheken</string>
 
     <!-- Currency picker -->
