@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -165,12 +166,20 @@ class GroupsViewModel(
     private val _importReview = MutableStateFlow<ImportReview?>(null)
     val importReview: StateFlow<ImportReview?> = _importReview.asStateFlow()
 
+    private var importJob: Job? = null
+
+    /** Runs [block] as the only import work, cancelling what an earlier pick or choice started. */
+    private fun importWork(block: suspend () -> Unit) {
+        importJob?.cancel()
+        importJob = viewModelScope.launch { block() }
+    }
+
     /** Reads a picked file. Imports a lossless file right away when nothing needs attention, otherwise opens [importReview]. */
     fun importFile(
         name: String?,
         text: String,
     ) {
-        viewModelScope.launch {
+        importWork {
             _importError.value = null
             val review = review(ImportFile(name, text))
             val preview = review?.preview
@@ -191,21 +200,22 @@ class GroupsViewModel(
 
     fun chooseImportFormat(format: GroupImporter) {
         val review = _importReview.value ?: return
-        viewModelScope.launch { _importReview.value = review(review.file, format) ?: review }
+        importWork { _importReview.value = review(review.file, format) ?: review }
     }
 
     fun chooseImportCurrency(currency: Currency) {
         val review = _importReview.value ?: return
-        viewModelScope.launch { _importReview.value = review(review.file, review.preview.format, currency) ?: review }
+        importWork { _importReview.value = review(review.file, review.preview.format, currency) ?: review }
     }
 
     fun confirmImport() {
         val ready = _importReview.value?.preview as? ImportPreview.Ready ?: return
         _importReview.value = null
-        viewModelScope.launch { save(ready.group) }
+        importWork { save(ready.group) }
     }
 
     fun dismissImport() {
+        importJob?.cancel()
         _importReview.value = null
     }
 
