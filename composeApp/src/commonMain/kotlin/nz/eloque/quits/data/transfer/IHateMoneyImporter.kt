@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import nz.eloque.quits.application.transfer.DraftEntry
-import nz.eloque.quits.application.transfer.DraftMember
 import nz.eloque.quits.application.transfer.DraftSettlement
 import nz.eloque.quits.application.transfer.DraftTime
 import nz.eloque.quits.application.transfer.GroupImportException
@@ -18,7 +17,6 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
-import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 
@@ -33,7 +31,7 @@ class IHateMoneyImporter : GroupImporter {
     override fun detect(file: ImportFile): Int =
         when {
             jsonBills(file.text) != null -> 95
-            csvHeader(Csv.read(file.text)) != null -> 88
+            csvTable(file.text) != null -> 88
             else -> 0
         }
 
@@ -42,7 +40,7 @@ class IHateMoneyImporter : GroupImporter {
         val bills =
             jsonBills(file.text)?.mapIndexedNotNull { index, bill ->
                 val title = (bill["what"] as? JsonPrimitive)?.content.orEmpty()
-                parse(ImportOrigin(ImportOrigin.Kind.ENTRY, index + 1, title), issues) {
+                issues.skipOnError(ImportOrigin(ImportOrigin.Kind.ENTRY, index + 1, title)) {
                     fun text(key: String) = (bill[key] as? JsonPrimitive)?.takeUnless { it.content == "null" }?.content.orEmpty()
                     Bill(
                         what = title,
@@ -69,8 +67,8 @@ class IHateMoneyImporter : GroupImporter {
             val origin =
                 bill.line?.let { ImportOrigin(ImportOrigin.Kind.LINE, it, bill.what) }
                     ?: ImportOrigin(ImportOrigin.Kind.ENTRY, index + 1, bill.what)
-            parse(origin, issues) {
-                val amount = parseAmount(bill.amount) ?: throw IllegalArgumentException("bad amount \"${bill.amount}\"")
+            issues.skipOnError(origin) {
+                val amount = requireAmount(bill.amount)
                 val time = DraftTime.Date(parseDate(bill.date))
                 val currency = currency(bill.currency)
                 val recipient = bill.owers.distinct().singleOrNull()
@@ -93,7 +91,7 @@ class IHateMoneyImporter : GroupImporter {
         return ImportDraft(
             groupName = null,
             baseCurrency = currencies.singleOrNull(),
-            members = weights.keys.map { DraftMember(MemberRef(it), it) },
+            members = weights.keys.map(::namedMember),
             categories = emptyList(),
             entries = entries,
             settlements = settlements,
@@ -118,18 +116,6 @@ class IHateMoneyImporter : GroupImporter {
         }
     }
 
-    private fun <T> parse(
-        origin: ImportOrigin,
-        issues: MutableList<ImportIssue>,
-        block: () -> T,
-    ): T? =
-        try {
-            block()
-        } catch (e: IllegalArgumentException) {
-            issues += ImportIssue.Skipped(origin, SkipReason.Invalid(e.message.orEmpty()))
-            null
-        }
-
     private fun jsonBills(text: String): List<JsonObject>? {
         val root =
             try {
@@ -141,25 +127,22 @@ class IHateMoneyImporter : GroupImporter {
         return bills.takeIf { list -> list.isNotEmpty() && list.all { "payer_name" in it && "owers" in it } }
     }
 
-    private fun csvHeader(rows: List<CsvRow>): Map<String, Int>? {
-        val header = rows.firstOrNull { it.cells.isNotEmpty() }?.cells ?: return null
-        val columns = header.withIndex().associate { it.value.trim() to it.index }
-        return columns.takeIf {
-            it.keys.containsAll(listOf("what", "amount", "date", "payer_name", "payer_weight", "owers")) &&
-                ("bill_type" in it || "currency" in it)
-        }
+    private fun csvTable(text: String): CsvTable? {
+        val rows = Csv.nonBlank(Csv.read(text))
+        val table = CsvTable(rows.firstOrNull()?.cells ?: return null, rows.drop(1))
+        val bills = listOf("what", "amount", "date", "payer_name", "payer_weight", "owers").all(table::has)
+        return table.takeIf { bills && (it.has("bill_type") || it.has("currency")) }
     }
 
     private fun csvBills(
         text: String,
         issues: MutableList<ImportIssue>,
     ): List<Bill> {
-        val rows = Csv.read(text).filter { row -> row.cells.any { it.isNotBlank() } }
-        val columns = csvHeader(rows) ?: throw GroupImportException("not an IHateMoney export")
-        return rows.drop(1).mapNotNull { row ->
-            fun cell(name: String) = columns[name]?.let { row.cells.getOrNull(it) }?.trim().orEmpty()
+        val table = csvTable(text) ?: throw GroupImportException("not an IHateMoney export")
+        return table.rows.mapNotNull { row ->
+            fun cell(name: String) = table.cell(row, name)
             val title = unescape(cell("what"))
-            parse(ImportOrigin(ImportOrigin.Kind.LINE, row.line, title), issues) {
+            issues.skipOnError(ImportOrigin(ImportOrigin.Kind.LINE, row.line, title)) {
                 Bill(
                     what = title,
                     reimbursement = cell("bill_type") == REIMBURSEMENT,

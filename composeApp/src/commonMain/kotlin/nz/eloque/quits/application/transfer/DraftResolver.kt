@@ -29,6 +29,7 @@ import nz.eloque.quits.domain.SettlementId
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.toMoney
 import nz.eloque.quits.util.newId
+import kotlin.math.abs
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -126,6 +127,14 @@ class DraftResolver(
             }
         }
 
+        private fun <T> skip(
+            at: ImportOrigin,
+            reason: SkipReason,
+        ): T? {
+            issues += ImportIssue.Skipped(at, reason)
+            return null
+        }
+
         private fun origin(
             kind: Kind,
             index: Int,
@@ -137,22 +146,17 @@ class DraftResolver(
             at: ImportOrigin,
             draftEntry: DraftEntry,
         ): Entry? {
-            fun skip(reason: SkipReason): Entry? {
-                issues += ImportIssue.Skipped(at, reason)
-                return null
-            }
-
-            if (!draftEntry.refs().all { it in memberIds }) return skip(SkipReason.UnknownMember)
+            if (!draftEntry.refs().all { it in memberIds }) return skip(at, SkipReason.UnknownMember)
             val total = draftEntry.payments.fold(Decimal.ZERO) { acc, (_, amount) -> acc + amount }
-            if (total.signum == 0) return skip(SkipReason.Zero)
+            if (total.signum == 0) return skip(at, SkipReason.Zero)
             val flip = total.signum < 0
             val payments = if (flip) draftEntry.payments.map { (ref, amount) -> ref to -amount } else draftEntry.payments
             val split = if (flip) draftEntry.split.negated() else draftEntry.split
-            if (payments.any { it.second.signum < 0 }) return skip(SkipReason.MixedSigns)
-            if (split is DraftSplit.Exact && split.amounts.values.any { it.signum < 0 }) return skip(SkipReason.MixedSigns)
+            if (payments.any { it.second.signum < 0 }) return skip(at, SkipReason.MixedSigns)
+            if (split is DraftSplit.Exact && split.amounts.values.any { it.signum < 0 }) return skip(at, SkipReason.MixedSigns)
 
             val currency = draftEntry.currency ?: base
-            val rate = rate(currency, draftEntry.rateToBase, draftEntry.time) ?: return skip(SkipReason.NoRate)
+            val rate = rate(currency, draftEntry.rateToBase, draftEntry.time) ?: return skip(at, SkipReason.NoRate)
             val money = MoneyReader(currency)
             val (spentAt, tzOffset) = time(draftEntry.time)
             return try {
@@ -174,7 +178,7 @@ class DraftResolver(
                     kind = if (flip) draftEntry.kind.opposite() else draftEntry.kind,
                 ).also { if (money.rounded) issues += ImportIssue.AmountRounded(at) }
             } catch (e: IllegalArgumentException) {
-                skip(SkipReason.Invalid(e.message.orEmpty()))
+                skip(at, SkipReason.Invalid(e.message.orEmpty()))
             }
         }
 
@@ -182,17 +186,12 @@ class DraftResolver(
             at: ImportOrigin,
             draftSettlement: DraftSettlement,
         ): Settlement? {
-            fun skip(reason: SkipReason): Settlement? {
-                issues += ImportIssue.Skipped(at, reason)
-                return null
-            }
-
-            val from = memberIds[draftSettlement.from] ?: return skip(SkipReason.UnknownMember)
-            val to = memberIds[draftSettlement.to] ?: return skip(SkipReason.UnknownMember)
-            if (from == to) return skip(SkipReason.SameMember)
-            if (draftSettlement.amount.signum == 0) return skip(SkipReason.Zero)
+            val from = memberIds[draftSettlement.from] ?: return skip(at, SkipReason.UnknownMember)
+            val to = memberIds[draftSettlement.to] ?: return skip(at, SkipReason.UnknownMember)
+            if (from == to) return skip(at, SkipReason.SameMember)
+            if (draftSettlement.amount.signum == 0) return skip(at, SkipReason.Zero)
             val currency = draftSettlement.currency ?: base
-            val rate = rate(currency, draftSettlement.rateToBase, draftSettlement.time) ?: return skip(SkipReason.NoRate)
+            val rate = rate(currency, draftSettlement.rateToBase, draftSettlement.time) ?: return skip(at, SkipReason.NoRate)
             val money = MoneyReader(currency)
             val reversed = draftSettlement.amount.signum < 0
             val (paidAt, tzOffset) = time(draftSettlement.time)
@@ -208,7 +207,7 @@ class DraftResolver(
                     note = draftSettlement.note,
                 ).also { if (money.rounded) issues += ImportIssue.AmountRounded(at) }
             } catch (e: IllegalArgumentException) {
-                skip(SkipReason.Invalid(e.message.orEmpty()))
+                skip(at, SkipReason.Invalid(e.message.orEmpty()))
             }
         }
 
@@ -326,7 +325,7 @@ internal fun wholeWeights(weights: Map<MemberRef, Decimal>): Map<MemberRef, Long
     val scale = weights.values.maxOfOrNull { it.scale } ?: 0
     if (scale == 0) return weights.mapValues { it.value.unscaled }
     val scaled = weights.mapValues { it.value.rescaled(scale) }
-    val divisor = scaled.values.filter { it != 0L }.map { kotlin.math.abs(it) }.reduceOrNull(::gcd) ?: 1L
+    val divisor = scaled.values.filter { it != 0L }.map { abs(it) }.reduceOrNull(::gcd) ?: 1L
     return scaled.mapValues { it.value / divisor }
 }
 

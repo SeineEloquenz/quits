@@ -32,29 +32,22 @@ class SplitwiseCsvImporter : GroupImporter {
         val rows = Csv.read(file.text)
         val headerIndex = header(rows) ?: throw GroupImportException("no Date, Description, Category, Cost and Currency columns")
         val header = rows[headerIndex].cells
-        val members =
-            (FIRST_MEMBER_COLUMN until header.size).filter {
-                header[it].isNotBlank()
-            }.map { DraftMember(MemberRef("$it"), header[it].trim()) }
+        val members = (FIRST_MEMBER_COLUMN until header.size).filter { header[it].isNotBlank() }.associateBy { MemberRef("$it") }
         if (members.isEmpty()) throw GroupImportException("no member columns")
 
         val entries = mutableListOf<DraftEntry>()
         val settlements = mutableListOf<DraftSettlement>()
-        val categories = mutableListOf<String>()
+        val categories = linkedSetOf<String>()
         val currencies = mutableSetOf<Currency>()
         val totals = mutableListOf<Map<MemberRef, Decimal>>()
         val issues = mutableListOf<ImportIssue>()
 
-        rows.drop(headerIndex + 1).filter { row -> row.cells.any { it.isNotBlank() } }.forEach { row ->
+        Csv.nonBlank(rows.drop(headerIndex + 1)).forEach { row ->
             fun cell(column: Int) = row.cells.getOrNull(column)?.trim().orEmpty()
             val title = cell(DESCRIPTION)
             val origin = ImportOrigin(ImportOrigin.Kind.LINE, row.line, title)
-            try {
-                val values =
-                    members.associate { member ->
-                        val text = cell(member.ref.value.toInt())
-                        member.ref to (parseAmount(text) ?: throw IllegalArgumentException("bad amount \"$text\" for ${member.name}"))
-                    }
+            issues.skipOnError(origin) {
+                val values = members.mapValues { (_, column) -> requireAmount(cell(column), "amount for ${header[column].trim()}") }
                 if (cell(DATE).isEmpty()) {
                     totals += values
                     return@forEach
@@ -62,8 +55,8 @@ class SplitwiseCsvImporter : GroupImporter {
                 val time = DraftTime.Date(parseDate(cell(DATE)))
                 val currency = Currency.parse(cell(CURRENCY)) ?: throw IllegalArgumentException("unknown currency \"${cell(CURRENCY)}\"")
                 currencies += currency
-                val cost = parseAmount(cell(COST)) ?: throw IllegalArgumentException("bad cost \"${cell(COST)}\"")
-                val category = cell(CATEGORY)
+                val cost = requireAmount(cell(COST), "cost")
+                val category = cell(CATEGORY).takeUnless { it.isEmpty() || it.equals(UNCATEGORIZED, ignoreCase = true) }
                 val owed = values.filterValues { it.signum != 0 }
                 if (owed.isEmpty()) {
                     issues += ImportIssue.Skipped(origin, SkipReason.NoEffect)
@@ -72,7 +65,8 @@ class SplitwiseCsvImporter : GroupImporter {
 
                 val payer = owed.entries.singleOrNull { it.value.signum > 0 }
                 val payee = owed.entries.singleOrNull { it.value.signum < 0 }
-                if (category.lowercase() in PAYMENT_CATEGORIES &&
+                if (category != null &&
+                    category.lowercase() in PAYMENT_CATEGORIES &&
                     owed.size == 2 &&
                     payer != null &&
                     payee != null &&
@@ -83,12 +77,7 @@ class SplitwiseCsvImporter : GroupImporter {
                 }
 
                 val (payments, split) = bill(cost, owed) ?: netted(owed).also { issues += ImportIssue.PaymentsNetted(origin) }
-                if (category.isNotEmpty() &&
-                    !category.equals(UNCATEGORIZED, ignoreCase = true) &&
-                    category !in categories
-                ) {
-                    categories += category
-                }
+                category?.let { categories += it }
                 entries +=
                     DraftEntry(
                         title = title,
@@ -96,11 +85,9 @@ class SplitwiseCsvImporter : GroupImporter {
                         split = split,
                         time = time,
                         currency = currency,
-                        category = category.takeIf { it in categories }?.let { DraftCategoryRef.Custom(it) },
+                        category = category?.let { DraftCategoryRef.Custom(it) },
                         line = row.line,
                     )
-            } catch (e: IllegalArgumentException) {
-                issues += ImportIssue.Skipped(origin, SkipReason.Invalid(e.message.orEmpty()))
             }
         }
 
@@ -108,7 +95,7 @@ class SplitwiseCsvImporter : GroupImporter {
         return ImportDraft(
             groupName = null,
             baseCurrency = baseCurrency,
-            members = members,
+            members = members.map { (ref, column) -> DraftMember(ref, header[column].trim()) },
             categories = categories.map { DraftCategory(it, it) },
             entries = entries,
             settlements = settlements,
@@ -144,13 +131,13 @@ class SplitwiseCsvImporter : GroupImporter {
         owed.filterValues { it.signum > 0 }.toList() to DraftSplit.Exact(owed.filterValues { it.signum < 0 }.mapValues { -it.value })
 
     private companion object {
-        const val DATE = 0
-        const val CATEGORY = 2
-        const val DESCRIPTION = 1
-        const val COST = 3
-        const val CURRENCY = 4
-        const val FIRST_MEMBER_COLUMN = 5
         val COLUMNS = listOf("date", "description", "category", "cost", "currency")
+        val DATE = COLUMNS.indexOf("date")
+        val DESCRIPTION = COLUMNS.indexOf("description")
+        val CATEGORY = COLUMNS.indexOf("category")
+        val COST = COLUMNS.indexOf("cost")
+        val CURRENCY = COLUMNS.indexOf("currency")
+        val FIRST_MEMBER_COLUMN = COLUMNS.size
 
         /** Splitwise names the category of a settle-up after the account's language. */
         val PAYMENT_CATEGORIES = setOf("payment", "zahlung")

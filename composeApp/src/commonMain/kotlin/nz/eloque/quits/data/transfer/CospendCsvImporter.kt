@@ -3,7 +3,6 @@ package nz.eloque.quits.data.transfer
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftEntry
-import nz.eloque.quits.application.transfer.DraftMember
 import nz.eloque.quits.application.transfer.DraftSettlement
 import nz.eloque.quits.application.transfer.DraftTime
 import nz.eloque.quits.application.transfer.GroupImportException
@@ -13,11 +12,11 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
-import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.CurrencyCatalog
 import nz.eloque.quits.domain.Decimal
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Cospend's and MoneyBuster's project CSV, made of blank-line separated sections for members, bills,
@@ -28,18 +27,17 @@ class CospendCsvImporter : GroupImporter {
     override val displayName = "Cospend / MoneyBuster"
 
     override fun detect(file: ImportFile): Int {
-        val bills = sections(Csv.read(file.text)).firstOrNull { it.kind == Kind.BILLS } ?: return 0
+        val bills = sections(Csv.read(file.text))[Kind.BILLS]?.first() ?: return 0
         return if (bills.has("bill_type") || bills.has("currency")) 0 else 85
     }
 
     override fun read(file: ImportFile): ImportDraft {
         val sections = sections(Csv.read(file.text))
-        val bills = sections.filter { it.kind == Kind.BILLS }
-        if (bills.isEmpty()) throw GroupImportException("no bills section")
+        val bills = sections[Kind.BILLS] ?: throw GroupImportException("no bills section")
 
         val members = linkedMapOf<String, Decimal>()
         val idToName = mutableMapOf<String, String>()
-        sections.filter { it.kind == Kind.MEMBERS }.forEach { section ->
+        sections[Kind.MEMBERS].orEmpty().forEach { section ->
             section.rows.forEach { row ->
                 val name = section.cell(row, "name")
                 if (name.isEmpty()) return@forEach
@@ -50,7 +48,7 @@ class CospendCsvImporter : GroupImporter {
 
         val categories = mutableMapOf(BUILT_IN_RENT to DraftCategory(BUILT_IN_RENT, "Rent"))
         val presets = BUILT_IN_PRESETS.toMutableMap()
-        sections.filter { it.kind == Kind.CATEGORIES }.forEach { section ->
+        sections[Kind.CATEGORIES].orEmpty().forEach { section ->
             section.rows.forEach { row ->
                 val id = section.cell(row, "categoryid")
                 val preset = DEFAULT_CATEGORY_ICONS[section.cell(row, "icon")]
@@ -63,7 +61,7 @@ class CospendCsvImporter : GroupImporter {
         }
 
         val mainCurrency =
-            sections.filter { it.kind == Kind.CURRENCIES }.firstNotNullOfOrNull { section ->
+            sections[Kind.CURRENCIES].orEmpty().firstNotNullOfOrNull { section ->
                 section.rows.firstOrNull { parseAmount(section.cell(it, "exchange_rate")) == Decimal.of(1) }?.let {
                     currencyNamed(section.cell(it, "currencyname"))
                 }
@@ -82,7 +80,7 @@ class CospendCsvImporter : GroupImporter {
                 val payer = cell("payer_name")
                 if (payer.isNotEmpty()) members.getOrPut(payer) { parseWeight(cell("payer_weight")) }
                 if (title == PLACEHOLDER_BILL) return@forEach
-                try {
+                issues.skipOnError(ImportOrigin(ImportOrigin.Kind.LINE, row.line, title)) {
                     if (payer.isEmpty()) throw IllegalArgumentException("no payer")
                     val owers =
                         cell("owerids").takeIf { it.isNotEmpty() && idToName.isNotEmpty() }?.split(',')?.map {
@@ -91,7 +89,7 @@ class CospendCsvImporter : GroupImporter {
                     if (owers.isEmpty()) throw IllegalArgumentException("no owers")
                     owers.forEach { members.getOrPut(it) { Decimal.of(1) } }
 
-                    val amount = parseAmount(cell("amount")) ?: throw IllegalArgumentException("bad amount \"${cell("amount")}\"")
+                    val amount = requireAmount(cell("amount"))
                     val time = time(cell("timestamp"), cell("date"))
                     val note = urlDecode(cell("comment")).ifEmpty { null }
                     val categoryId = cell("categoryid")
@@ -116,9 +114,6 @@ class CospendCsvImporter : GroupImporter {
                                 line = row.line,
                             )
                     }
-                } catch (e: IllegalArgumentException) {
-                    issues +=
-                        ImportIssue.Skipped(ImportOrigin(ImportOrigin.Kind.LINE, row.line, title), SkipReason.Invalid(e.message.orEmpty()))
                 }
             }
         }
@@ -126,7 +121,7 @@ class CospendCsvImporter : GroupImporter {
         return ImportDraft(
             groupName = null,
             baseCurrency = mainCurrency,
-            members = members.keys.map { DraftMember(MemberRef(it), it) },
+            members = members.keys.map(::namedMember),
             categories = categories.filterKeys { it in usedCategories }.values.toList(),
             entries = entries,
             settlements = settlements,
@@ -138,35 +133,21 @@ class CospendCsvImporter : GroupImporter {
         timestamp: String,
         date: String,
     ): DraftTime =
-        timestamp.toLongOrNull()?.let { DraftTime.Instant(it * 1000) }
+        timestamp.toLongOrNull()?.let { DraftTime.Instant(it.seconds.inWholeMilliseconds) }
             ?: DraftTime.Date(parseDate(date))
 
-    private fun color(text: String): Long? = text.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { 0xFF000000 or it }
+    private fun color(text: String): Long? = text.removePrefix("#").takeIf { it.length == 6 }?.toLongOrNull(16)?.let { OPAQUE or it }
 
     private enum class Kind { MEMBERS, BILLS, CATEGORIES, PAYMENT_MODES, CURRENCIES }
 
-    private class Section(
-        val kind: Kind?,
-        header: List<String>,
-        val rows: List<CsvRow>,
-    ) {
-        private val columns = header.withIndex().associate { it.value.trim() to it.index }
-
-        fun has(name: String) = name in columns
-
-        fun cell(
-            row: CsvRow,
-            name: String,
-        ): String = columns[name]?.let { row.cells.getOrNull(it) }?.trim().orEmpty()
-    }
-
-    private fun sections(rows: List<CsvRow>): List<Section> {
-        val sections = mutableListOf<Section>()
+    /** The file's blank-line separated tables by what they hold, in file order. */
+    private fun sections(rows: List<CsvRow>): Map<Kind, List<CsvTable>> {
+        val sections = mutableListOf<CsvTable>()
         var header: List<String>? = null
         val body = mutableListOf<CsvRow>()
 
         fun close() {
-            header?.let { sections += Section(kind(it), it, body.toList()) }
+            header?.let { sections += CsvTable(it, body.toList()) }
             header = null
             body.clear()
         }
@@ -178,23 +159,23 @@ class CospendCsvImporter : GroupImporter {
             }
         }
         close()
-        return sections
+        return sections.mapNotNull { table -> kind(table)?.let { it to table } }.groupBy({ it.first }, { it.second })
     }
 
-    private fun kind(header: List<String>): Kind? {
-        val names = header.map { it.trim() }.toSet()
+    private fun kind(table: CsvTable): Kind? {
+        fun hasAll(vararg names: String) = names.all(table::has)
         return when {
-            names.containsAll(listOf("what", "amount", "payer_name", "payer_weight", "owers")) &&
-                ("date" in names || "timestamp" in names) -> Kind.BILLS
-            names.containsAll(listOf("name", "weight", "active")) -> Kind.MEMBERS
-            names.containsAll(listOf("paymentmodename", "paymentmodeid")) -> Kind.PAYMENT_MODES
-            names.containsAll(listOf("categoryname", "categoryid")) -> Kind.CATEGORIES
-            names.containsAll(listOf("currencyname", "exchange_rate")) -> Kind.CURRENCIES
+            hasAll("what", "amount", "payer_name", "payer_weight", "owers") && (table.has("date") || table.has("timestamp")) -> Kind.BILLS
+            hasAll("name", "weight", "active") -> Kind.MEMBERS
+            hasAll("paymentmodename", "paymentmodeid") -> Kind.PAYMENT_MODES
+            hasAll("categoryname", "categoryid") -> Kind.CATEGORIES
+            hasAll("currencyname", "exchange_rate") -> Kind.CURRENCIES
             else -> null
         }
     }
 
     private companion object {
+        const val OPAQUE = 0xFF000000
         const val REIMBURSEMENT_CATEGORY = "-11"
         const val BUILT_IN_RENT = "-3"
 

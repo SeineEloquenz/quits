@@ -3,6 +3,21 @@ package nz.eloque.quits.data.transfer
 import kotlinx.datetime.LocalDate
 import nz.eloque.quits.domain.Decimal
 
+/** A header row and the rows below it, read by column name, ignoring case and surrounding spaces. */
+internal class CsvTable(
+    header: List<String>,
+    val rows: List<CsvRow>,
+) {
+    private val columns = header.withIndex().associate { it.value.trim().lowercase() to it.index }
+
+    fun has(name: String) = name.lowercase() in columns
+
+    fun cell(
+        row: CsvRow,
+        name: String,
+    ): String = columns[name.lowercase()]?.let { row.cells.getOrNull(it) }?.trim().orEmpty()
+}
+
 /** A CSV row and its 1-based line number in the file. A blank line is a row without cells. */
 internal data class CsvRow(
     val line: Int,
@@ -13,8 +28,10 @@ internal data class CsvRow(
 internal object Csv {
     private val separators = listOf(',', ';', '\t', '|')
 
+    fun nonBlank(rows: List<CsvRow>): List<CsvRow> = rows.filter { row -> row.cells.any { it.isNotBlank() } }
+
     fun read(text: String): List<CsvRow> {
-        val body = text.removePrefix("﻿")
+        val body = text.removePrefix("\uFEFF")
         return parse(body, separator(body))
     }
 
@@ -93,7 +110,7 @@ internal object Csv {
  * as a thousands separator. A lone ',' or '.' is the decimal mark. Blank means zero. Java's exponent form like 1.2E7 is read too.
  */
 internal fun parseAmount(text: String): Decimal? {
-    val t = text.filterNot { it.isWhitespace() || it == '\'' || it == ' ' || it == ' ' }
+    val t = text.filterNot { it.isWhitespace() || it == '\'' || it == '\u00A0' || it == '\u202F' }
     if (t.isEmpty()) return Decimal.ZERO
     exponentNotation.matchEntire(t)?.let { match ->
         val mantissa = Decimal.parse(match.groupValues[1]) ?: return null

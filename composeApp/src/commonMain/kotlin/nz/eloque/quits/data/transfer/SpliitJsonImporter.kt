@@ -1,7 +1,6 @@
 package nz.eloque.quits.data.transfer
 
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import nz.eloque.quits.application.transfer.DraftCategory
 import nz.eloque.quits.application.transfer.DraftCategoryRef
@@ -17,7 +16,6 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
-import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import kotlin.math.pow
@@ -32,7 +30,7 @@ class SpliitJsonImporter : GroupImporter {
     override fun read(file: ImportFile): ImportDraft {
         val export = parse(file.text) ?: throw GroupImportException("not a Spliit export")
         val currency = export.currencyCode?.let { Currency.parse(it) }
-        val digits = currency?.let { SPLIIT_DIGITS[it.code] } ?: 2
+        val digits = currency?.let { SPLIIT_DIGITS[it.code] } ?: DEFAULT_DIGITS
 
         fun amount(minor: Long) = Decimal.of(minor, digits)
 
@@ -40,20 +38,19 @@ class SpliitJsonImporter : GroupImporter {
             val original = expense.originalCurrency?.takeIf { it.isNotEmpty() && it != currency?.code }?.let { Currency.parse(it) }
             val originalMinor = expense.originalAmount?.takeIf { it != 0L }
             if (original == null || originalMinor == null) return Paid(amount(expense.amount), null, null)
-            val originalDigits = SPLIIT_DIGITS[original.code] ?: 2
+            val originalDigits = SPLIIT_DIGITS[original.code] ?: DEFAULT_DIGITS
             val rate = expense.amount.toDouble() / originalMinor * 10.0.pow(originalDigits - digits)
             if (rate <= 0.0) throw IllegalArgumentException("bad conversion from ${original.code}")
             return Paid(Decimal.of(originalMinor, originalDigits), original, rate)
         }
 
-        val categories = mutableListOf<String>()
+        val categories = linkedSetOf<String>()
         val entries = mutableListOf<DraftEntry>()
         val settlements = mutableListOf<DraftSettlement>()
         val issues = mutableListOf<ImportIssue>()
 
         export.expenses.forEachIndexed { index, expense ->
-            val origin = ImportOrigin(ImportOrigin.Kind.ENTRY, index + 1, expense.title)
-            try {
+            issues.skipOnError(ImportOrigin(ImportOrigin.Kind.ENTRY, index + 1, expense.title)) {
                 val time = DraftTime.Date(parseDate(expense.expenseDate))
                 val payer = MemberRef(expense.paidById)
                 val recipient = expense.paidFor.singleOrNull()
@@ -72,7 +69,7 @@ class SpliitJsonImporter : GroupImporter {
                     return@forEachIndexed
                 }
                 val category = expense.category?.let { category(it) }
-                if (category is DraftCategoryRef.Custom && category.ref !in categories) categories += category.ref
+                if (category is DraftCategoryRef.Custom) categories += category.ref
                 entries +=
                     DraftEntry(
                         title = expense.title,
@@ -84,8 +81,6 @@ class SpliitJsonImporter : GroupImporter {
                         category = category,
                         note = expense.notes,
                     )
-            } catch (e: IllegalArgumentException) {
-                issues += ImportIssue.Skipped(origin, SkipReason.Invalid(e.message.orEmpty()))
             }
         }
 
@@ -103,8 +98,6 @@ class SpliitJsonImporter : GroupImporter {
     private fun parse(text: String): SpliitExport? =
         try {
             json.decodeFromString(SpliitExport.serializer(), text)
-        } catch (_: SerializationException) {
-            null
         } catch (_: IllegalArgumentException) {
             null
         }

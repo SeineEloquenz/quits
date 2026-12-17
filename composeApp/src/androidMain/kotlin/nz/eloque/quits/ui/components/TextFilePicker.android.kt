@@ -28,10 +28,8 @@ actual fun rememberTextFilePicker(
             scope.launch {
                 val picked =
                     withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }?.let {
-                            displayName(context, uri) to
-                                it
-                        }
+                        val text = context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
+                        text?.let { displayName(context, uri) to it }
                     }
                 picked?.let { (name, text) -> currentOnPicked(name, text) }
             }

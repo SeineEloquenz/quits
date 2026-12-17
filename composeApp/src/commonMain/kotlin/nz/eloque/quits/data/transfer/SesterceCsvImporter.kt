@@ -14,7 +14,6 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
-import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import kotlin.math.abs
@@ -34,14 +33,14 @@ class SesterceCsvImporter : GroupImporter {
     }
 
     override fun read(file: ImportFile): ImportDraft {
-        val rows = Csv.read(file.text).filter { row -> row.cells.any { it.isNotBlank() } }
+        val rows = Csv.nonBlank(Csv.read(file.text))
         val header = rows.firstOrNull()?.let { Header(it.cells) } ?: throw GroupImportException("the file is empty")
         val date = header.date ?: throw GroupImportException("no Date column")
         val title = header.title ?: throw GroupImportException("no Title column")
         if (header.paidBy.isEmpty() || header.paidFor.isEmpty()) throw GroupImportException("no Paid by and Paid for columns")
 
         val names = (header.paidBy.keys + header.paidFor.keys).distinct()
-        val categories = mutableListOf<String>()
+        val categories = linkedSetOf<String>()
         val entries = mutableListOf<DraftEntry>()
         val settlements = mutableListOf<DraftSettlement>()
         val issues = mutableListOf<ImportIssue>()
@@ -50,7 +49,7 @@ class SesterceCsvImporter : GroupImporter {
         rows.drop(1).forEach { row ->
             fun cell(column: Int?) = column?.let { row.cells.getOrNull(it) }?.trim().orEmpty()
             val rowTitle = cell(title)
-            try {
+            issues.skipOnError(ImportOrigin(ImportOrigin.Kind.LINE, row.line, rowTitle)) {
                 val paid = header.paidBy.amounts(row.cells)
                 val owed = header.paidFor.amounts(row.cells)
                 val currency =
@@ -76,12 +75,12 @@ class SesterceCsvImporter : GroupImporter {
                         )
                 } else {
                     val ref = categoryRef(category)
-                    if (ref is DraftCategoryRef.Custom && ref.ref !in categories) categories += ref.ref
+                    if (ref is DraftCategoryRef.Custom) categories += ref.ref
                     entries +=
                         DraftEntry(
                             title = rowTitle,
                             payments = paid.toList(),
-                            split = split(paid, owed, (currency ?: baseCurrency)?.decimalDigits ?: 2),
+                            split = split(paid, owed, (currency ?: baseCurrency)?.decimalDigits ?: DEFAULT_DIGITS),
                             time = time,
                             currency = currency,
                             rateToBase = rate,
@@ -90,9 +89,6 @@ class SesterceCsvImporter : GroupImporter {
                             line = row.line,
                         )
                 }
-            } catch (e: IllegalArgumentException) {
-                issues +=
-                    ImportIssue.Skipped(ImportOrigin(ImportOrigin.Kind.LINE, row.line, rowTitle), SkipReason.Invalid(e.message.orEmpty()))
             }
         }
 
@@ -154,7 +150,7 @@ class SesterceCsvImporter : GroupImporter {
     private fun Map<MemberRef, Int>.amounts(cells: List<String>): Map<MemberRef, Decimal> =
         mapValues { (ref, column) ->
             val text = cells.getOrNull(column).orEmpty()
-            parseAmount(text) ?: throw IllegalArgumentException("bad amount \"$text\" for ${ref.value}")
+            requireAmount(text, "amount for ${ref.value}")
         }.filterValues { it.signum != 0 }
 
     private companion object {
@@ -216,7 +212,7 @@ class SesterceCsvImporter : GroupImporter {
 
         /** Sesterce's rate is units of the expense currency per one unit of the group currency. */
         fun rateToBase(text: String): Double {
-            val rate = parseAmount(text)?.toString()?.toDouble()
+            val rate = parseAmount(text)?.toDouble()
             if (rate == null || rate <= 0.0) throw IllegalArgumentException("bad exchange rate \"$text\"")
             return 1.0 / rate
         }

@@ -237,14 +237,7 @@ class DraftResolverTest {
             val split = assertIs<Split.Itemized>(group.entries.single().split)
             assertEquals(
                 listOf(setOf("Ann", "Ben"), setOf("Ben", "Cid")),
-                split.items.map { item ->
-                    item.participants.map { id ->
-                        group.members.single {
-                            it.id ==
-                                id
-                        }.name
-                    }.toSet()
-                },
+                split.items.map { item -> item.participants.map { id -> group.members.single { it.id == id }.name }.toSet() },
             )
             assertTrue(resolved.issues.isEmpty())
         }

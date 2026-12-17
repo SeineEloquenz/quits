@@ -43,6 +43,8 @@ class Decimal private constructor(
 
     override fun hashCode(): Int = 31 * unscaled.hashCode() + scale
 
+    fun toDouble(): Double = toString().toDouble()
+
     override fun toString(): String {
         if (scale == 0) return unscaled.toString()
         val digits = abs(unscaled).toString().padStart(scale + 1, '0')
