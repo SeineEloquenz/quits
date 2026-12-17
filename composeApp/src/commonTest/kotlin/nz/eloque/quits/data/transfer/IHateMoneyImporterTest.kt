@@ -70,6 +70,7 @@ class IHateMoneyImporterTest {
         assertEquals(95, importer.detect(ImportFile("x.json", json)))
         assertEquals(88, importer.detect(ImportFile("x.csv", csv)))
         assertEquals(0, importer.detect(ImportFile("x.csv", "what,amount,date,payer_name,payer_weight,owers")))
+        assertEquals(0, CospendCsvImporter().detect(ImportFile("x.csv", csv)))
         assertEquals(0, importer.detect(ImportFile("x.json", """{"format":"quits-group"}""")))
     }
 

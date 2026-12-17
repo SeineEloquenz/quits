@@ -47,7 +47,19 @@
     <string name="import_unrecognized">Quits can't read this file.</string>
     <string name="import_default_name">Imported group</string>
     <string name="import_review_title">Import from %1$s</string>
-    <string name="import_review_summary">%1$s with %2$d members, %3$d entries and %4$d settlements</string>
+    <string name="import_review_summary">%1$s has %2$s, %3$s and %4$s.</string>
+    <plurals name="import_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="import_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="import_settlements">
+        <item quantity="one">%1$d settlement</item>
+        <item quantity="other">%1$d settlements</item>
+    </plurals>
     <string name="import_format">File format</string>
     <string name="import_currency_hint">The file doesn't say which currency the group uses.</string>
     <string name="import_action">Import</string>

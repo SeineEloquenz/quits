@@ -37,6 +37,7 @@ import nz.eloque.quits.resources.onboarding_tagline
 import nz.eloque.quits.resources.quick_split_onboarding_hint
 import nz.eloque.quits.resources.quick_split_title
 import nz.eloque.quits.ui.groups.GroupStartChoices
+import nz.eloque.quits.ui.groups.ImportGroupLink
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -92,6 +93,7 @@ fun OnboardingScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        ImportGroupLink()
 
         Spacer(Modifier.height(24.dp))
         HorizontalDivider()

@@ -27,6 +27,7 @@ import nz.eloque.quits.resources.add_group_import_failed
 import nz.eloque.quits.resources.groups_base_currency
 import nz.eloque.quits.resources.import_action
 import nz.eloque.quits.resources.import_currency_hint
+import nz.eloque.quits.resources.import_entries
 import nz.eloque.quits.resources.import_format
 import nz.eloque.quits.resources.import_issue_amount_rounded
 import nz.eloque.quits.resources.import_issue_balance_mismatch
@@ -36,12 +37,14 @@ import nz.eloque.quits.resources.import_issue_rate_filled
 import nz.eloque.quits.resources.import_issue_skipped
 import nz.eloque.quits.resources.import_issue_split_converted
 import nz.eloque.quits.resources.import_issues_title
+import nz.eloque.quits.resources.import_members
 import nz.eloque.quits.resources.import_origin_entry
 import nz.eloque.quits.resources.import_origin_line
 import nz.eloque.quits.resources.import_origin_settlement
 import nz.eloque.quits.resources.import_origin_titled
 import nz.eloque.quits.resources.import_review_summary
 import nz.eloque.quits.resources.import_review_title
+import nz.eloque.quits.resources.import_settlements
 import nz.eloque.quits.resources.import_skip_invalid
 import nz.eloque.quits.resources.import_skip_mixed_signs
 import nz.eloque.quits.resources.import_skip_no_effect
@@ -52,6 +55,7 @@ import nz.eloque.quits.resources.import_skip_zero
 import nz.eloque.quits.ui.components.CurrencyPickerRow
 import nz.eloque.quits.ui.components.ListFieldCard
 import nz.eloque.quits.ui.components.display
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -89,6 +93,7 @@ fun ImportReviewDialog(
                             fieldLabel = stringResource(Res.string.groups_base_currency),
                             selected = currency,
                             onSelected = onChooseCurrency,
+                            codeOnly = true,
                         )
                     }
                 }
@@ -118,7 +123,13 @@ fun ImportReviewDialog(
 private fun ReadySummary(preview: ImportPreview.Ready) {
     val group = preview.group
     Text(
-        stringResource(Res.string.import_review_summary, group.name, group.members.size, group.entries.size, group.settlements.size),
+        stringResource(
+            Res.string.import_review_summary,
+            group.name,
+            pluralStringResource(Res.plurals.import_members, group.members.size, group.members.size),
+            pluralStringResource(Res.plurals.import_entries, group.entries.size, group.entries.size),
+            pluralStringResource(Res.plurals.import_settlements, group.settlements.size, group.settlements.size),
+        ),
         style = MaterialTheme.typography.bodyMedium,
     )
     if (preview.issues.isNotEmpty()) {

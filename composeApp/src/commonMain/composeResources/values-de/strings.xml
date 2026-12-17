@@ -45,7 +45,19 @@
     <string name="import_unrecognized">Quits kann diese Datei nicht lesen.</string>
     <string name="import_default_name">Importierte Gruppe</string>
     <string name="import_review_title">Import aus %1$s</string>
-    <string name="import_review_summary">%1$s mit %2$d Mitgliedern, %3$d Einträgen und %4$d Ausgleichszahlungen</string>
+    <string name="import_review_summary">%1$s hat %2$s, %3$s und %4$s.</string>
+    <plurals name="import_members">
+        <item quantity="one">%1$d Mitglied</item>
+        <item quantity="other">%1$d Mitglieder</item>
+    </plurals>
+    <plurals name="import_entries">
+        <item quantity="one">%1$d Eintrag</item>
+        <item quantity="other">%1$d Einträge</item>
+    </plurals>
+    <plurals name="import_settlements">
+        <item quantity="one">%1$d Ausgleich</item>
+        <item quantity="other">%1$d Ausgleiche</item>
+    </plurals>
     <string name="import_format">Dateiformat</string>
     <string name="import_currency_hint">Die Datei gibt nicht an, welche Währung die Gruppe nutzt.</string>
     <string name="import_action">Importieren</string>

@@ -23,9 +23,12 @@ import nz.eloque.quits.domain.Currency
  */
 class CospendCsvImporter : GroupImporter {
     override val id = "cospend-csv"
-    override val displayName = "Cospend"
+    override val displayName = "Cospend / MoneyBuster"
 
-    override fun detect(file: ImportFile): Int = if (sections(Csv.read(file.text)).any { it.kind == Kind.BILLS }) 85 else 0
+    override fun detect(file: ImportFile): Int {
+        val bills = sections(Csv.read(file.text)).firstOrNull { it.kind == Kind.BILLS } ?: return 0
+        return if (bills.has("bill_type") || bills.has("currency")) 0 else 85
+    }
 
     override fun read(file: ImportFile): ImportDraft {
         val sections = sections(Csv.read(file.text))
@@ -147,6 +150,8 @@ class CospendCsvImporter : GroupImporter {
         val rows: List<CsvRow>,
     ) {
         private val columns = header.withIndex().associate { it.value.trim() to it.index }
+
+        fun has(name: String) = name in columns
 
         fun cell(
             row: CsvRow,
