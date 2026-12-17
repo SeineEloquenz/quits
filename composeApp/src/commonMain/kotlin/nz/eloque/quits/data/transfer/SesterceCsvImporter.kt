@@ -100,7 +100,7 @@ class SesterceCsvImporter : GroupImporter {
             groupName = null,
             baseCurrency = baseCurrency,
             members = names.map { DraftMember(it, it.value) },
-            categories = categories.map { DraftCategory(it, it.replaceFirstChar { c -> c.uppercase() }) },
+            categories = categories.map { DraftCategory(it, categoryName(it)) },
             entries = entries,
             settlements = settlements,
             issues = issues,
@@ -161,21 +161,41 @@ class SesterceCsvImporter : GroupImporter {
         /** Sesterce's key for a repayment, and the name tricount-exporter writes for money moved between members. */
         val TRANSFER_CATEGORIES = setOf("refund", "money transfer")
 
-        /** Sesterce exports category keys, not names. Keys that are no category or name a preset differently. */
-        val CATEGORY_KEYS = mapOf("misc" to null, "food" to "groceries", "leisure" to "entertainment")
-        val PRESET_IDS =
-            setOf(
-                "groceries",
-                "dining",
-                "transport",
-                "accommodation",
-                "entertainment",
-                "shopping",
-                "utilities",
-                "health",
-                "travel",
-                "gifts",
-            )
+        /** Sesterce exports its category icon keys. Keys missing here stay custom categories. */
+        val CATEGORY_KEYS: Map<String, String?> =
+            mapOf("misc" to null, "label" to null) +
+                presets("groceries", "food grocery bread-slice fruit-strawberry vegetables-plate") +
+                presets(
+                    "dining",
+                    "beer wine-glass champagne-cheers coffee-mug coffee-to-go fast-food-burger-drink fast-food-pizza " +
+                        "asian-food-noodles-bowl seafood-sushi exotic-food-kebab barbecue-grill breakfast-croissant-1 ice-cream",
+                ) +
+                presets(
+                    "transport",
+                    "transport train bus taxi bicycle scooter-1 scooter-3 scooter-sport gas-load railroad-fast-train",
+                ) +
+                presets("travel", "plane boat travel-luggage baggage-1 passport-ticket beach-parasol-water-1 camping-tent-2") +
+                presets("accommodation", "bed") +
+                presets(
+                    "entertainment",
+                    "leisure party ticket card-game-dice movies-film concert-sing music-note-2 show-theater-mask-happy " +
+                        "night-club-disco-ball amusement-park-rollercoaster bowling-set casino-777-slot-machine",
+                ) +
+                presets(
+                    "shopping",
+                    "e-commerce-cart-laptop shirt-plain bag-carry dress-1 footwear-sneakers footwear-heels-1 sofa-double-modern " +
+                        "appliances-fridge",
+                ) +
+                presets("utilities", "phone renewable-energy-accumulator water-protection-faucet") +
+                presets("health", "health drugs-pills-box dentistry-tooth bandage medical-hospital-1 glasses") +
+                presets("gifts", "gift cake-birthday christmas-tree")
+
+        val PRESET_IDS = CATEGORY_KEYS.values.filterNotNull().toSet()
+
+        private fun presets(
+            preset: String,
+            keys: String,
+        ) = keys.split(" ").associateWith { preset }
 
         fun categoryRef(category: String): DraftCategoryRef? {
             val key = category.lowercase()
@@ -186,6 +206,13 @@ class SesterceCsvImporter : GroupImporter {
                 else -> DraftCategoryRef.Custom(category)
             }
         }
+
+        /** Turns a key like "card-game-dice" into "Card game dice". */
+        fun categoryName(key: String): String =
+            key
+                .replace(Regex("-\\d+$"), "")
+                .replace('-', ' ')
+                .replaceFirstChar { it.uppercase() }
 
         /** Sesterce's rate is units of the expense currency per one unit of the group currency. */
         fun rateToBase(text: String): Double {

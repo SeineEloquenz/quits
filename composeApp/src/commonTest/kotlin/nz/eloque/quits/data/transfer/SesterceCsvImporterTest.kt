@@ -3,6 +3,7 @@ package nz.eloque.quits.data.transfer
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.DraftTime
 import nz.eloque.quits.application.transfer.GroupImportException
@@ -75,6 +76,20 @@ class SesterceCsvImporterTest {
         assertEquals(DraftTime.Date(LocalDate(2023, 7, 22)), draft.entries.first().time)
         assertEquals(listOf("Hosting"), draft.categories.map { it.name })
         assertEquals(listOf(2, 3, 4), draft.entries.map { it.line })
+    }
+
+    @Test
+    fun maps_sesterce_category_keys() {
+        val rows =
+            listOf("grocery", "bed", "seafood-sushi", "plane", "misc", "chess-figures", "spa-lotus-1")
+                .joinToString("\n") { "20261201,$it,1,1,EUR,$it" }
+        val draft = importer.read(ImportFile("x.csv", "Date,Title,Paid by A,Paid for A,Currency,Category\n$rows"))
+
+        assertEquals(
+            listOf("groceries", "accommodation", "dining", "travel", null, "chess-figures", "spa-lotus-1"),
+            draft.entries.map { (it.category as? DraftCategoryRef.Preset)?.id ?: (it.category as? DraftCategoryRef.Custom)?.ref },
+        )
+        assertEquals(listOf("Chess figures", "Spa lotus"), draft.categories.map { it.name })
     }
 
     @Test
