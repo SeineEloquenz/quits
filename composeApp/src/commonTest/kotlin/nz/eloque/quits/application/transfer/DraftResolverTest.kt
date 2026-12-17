@@ -5,13 +5,10 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.ExchangeRate
-import nz.eloque.quits.domain.FxHistory
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
@@ -30,20 +27,6 @@ class DraftResolverTest {
     private val b = MemberRef("b")
     private val c = MemberRef("c")
     private val at = DraftTime.Instant(1_700_000_000_000L, 60)
-
-    private class FakeRates(
-        private val rates: Map<String, Double>,
-    ) : FxRates {
-        val fetched = mutableListOf<String>()
-
-        override suspend fun fetch(
-            from: Currency,
-            to: Currency,
-        ): RateResult {
-            fetched += from.code
-            return RateResult.Live(ExchangeRate(from, to, rates[from.code] ?: error("offline")))
-        }
-    }
 
     private fun descendingIds(): () -> String {
         var next = 999
@@ -78,39 +61,22 @@ class DraftResolverTest {
 
     private suspend fun resolve(
         draft: ImportDraft,
-        rates: FxRates = FakeRates(emptyMap()),
+        rates: FakeRateLookup = FakeRateLookup(),
         baseCurrency: Currency? = null,
         zone: TimeZone = TimeZone.UTC,
-        history: FxHistory? = null,
     ): Resolution.Resolved =
         assertIs<Resolution.Resolved>(
-            DraftResolver(rates, descendingIds(), history) {
+            DraftResolver(rates, descendingIds()) {
                 zone
             }.resolve(draft, baseCurrency, "Fallback"),
         )
 
     private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
 
-    private class FakeHistory(
-        private val series: Map<LocalDate, Double>?,
-    ) : FxHistory {
-        val requested = mutableListOf<Pair<LocalDate, LocalDate>>()
-
-        override suspend fun series(
-            from: Currency,
-            to: Currency,
-            start: LocalDate,
-            end: LocalDate,
-        ): Map<LocalDate, Double> {
-            requested += start to end
-            return series ?: error("offline")
-        }
-    }
-
     @Test
     fun foreign_entries_take_the_rate_of_their_date() =
         runTest {
-            val history = FakeHistory(mapOf(LocalDate(2024, 1, 5) to 0.9, LocalDate(2024, 1, 8) to 0.8))
+            val rates = FakeRateLookup(series = mapOf(LocalDate(2024, 1, 5) to 0.9, LocalDate(2024, 1, 8) to 0.8))
             val lateEvening = LocalDateTime(2024, 1, 7, 23, 30).toInstant(TimeZone.UTC).toEpochMilliseconds()
             val resolved =
                 resolve(
@@ -120,11 +86,11 @@ class DraftResolverTest {
                         entry(title = "Before", currency = usd, time = DraftTime.Date(LocalDate(2024, 1, 1))),
                         entry(title = "Given", currency = usd, rateToBase = 0.5, time = DraftTime.Date(LocalDate(2023, 1, 1))),
                     ),
-                    history = history,
+                    rates = rates,
                 )
 
             assertEquals(listOf(0.9, 0.8, 0.9, 0.5), resolved.group.entries.map { it.rateToBase })
-            assertEquals(listOf(LocalDate(2024, 1, 1) to LocalDate(2024, 1, 8)), history.requested)
+            assertEquals(listOf(LocalDate(2024, 1, 1) to LocalDate(2024, 1, 8)), rates.requested)
             assertEquals(listOf<ImportIssue>(ImportIssue.HistoricalRatesFilled(usd, eur)), resolved.issues)
         }
 
@@ -134,8 +100,7 @@ class DraftResolverTest {
             val resolved =
                 resolve(
                     draft(entry(currency = usd)),
-                    rates = FakeRates(mapOf("USD" to 0.95)),
-                    history = FakeHistory(null),
+                    rates = FakeRateLookup(mapOf("USD" to 0.95)),
                 )
 
             assertEquals(0.95, resolved.group.entries.single().rateToBase)
@@ -147,7 +112,7 @@ class DraftResolverTest {
         runTest {
             val noCurrency = draft(entry(), baseCurrency = null)
 
-            assertEquals(Resolution.NeedsBaseCurrency, DraftResolver(FakeRates(emptyMap())).resolve(noCurrency, null, "x"))
+            assertEquals(Resolution.NeedsBaseCurrency, DraftResolver(FakeRateLookup()).resolve(noCurrency, null, "x"))
             assertEquals(usd, resolve(noCurrency, baseCurrency = usd).group.baseCurrency)
             assertEquals(eur, resolve(draft(entry()), baseCurrency = usd).group.baseCurrency)
         }
@@ -273,7 +238,7 @@ class DraftResolverTest {
     @Test
     fun missing_rates_are_fetched_once_per_currency() =
         runTest {
-            val rates = FakeRates(mapOf("USD" to 0.9))
+            val rates = FakeRateLookup(mapOf("USD" to 0.9))
 
             val resolved =
                 resolve(

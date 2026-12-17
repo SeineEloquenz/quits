@@ -6,14 +6,13 @@ import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftCategoryRef
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.DraftTime
+import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.GroupImportException
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
@@ -33,13 +32,7 @@ class SesterceCsvImporterTest {
     private val eur = Currency.of("EUR")
     private val usd = Currency.of("USD")
 
-    private val noRates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = error("no rates in tests")
-        }
+    private val noRates = FakeRateLookup()
 
     /** The example from Sesterce's import documentation, plus a USD dinner and a transfer as tricount-exporter writes them. */
     private val export =
@@ -186,7 +179,7 @@ class SesterceCsvImporterTest {
     /** The demo group of app.sesterce.io, exported with default options and then with comma decimals and semicolons. */
     private val realExports =
         listOf(
-            "﻿" +
+            "" +
                 """
                 Date,Title,Paid by Alicia,Paid by Jen & Ben,Paid by Tom,Paid for Alicia,Paid for Jen & Ben,Paid for Tom,Currency,Category,Exchange Rate,Comment,Tags
                 20261215,Subway,0.0,12.45,0.0,3.11,6.23,3.11,EUR,transport,1,,

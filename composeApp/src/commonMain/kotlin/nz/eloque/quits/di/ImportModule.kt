@@ -20,6 +20,6 @@ val importModule =
         single { SpliitJsonImporter() } bind GroupImporter::class
         single { CospendCsvImporter() } bind GroupImporter::class
         single { IHateMoneyImporter() } bind GroupImporter::class
-        factory { DraftResolver(get(), history = get()) }
+        factory { DraftResolver(get()) }
         factory { ImportGroup(getAll(), get(), get()) }
     }

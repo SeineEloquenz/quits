@@ -10,14 +10,13 @@ import kotlinx.datetime.offsetAt
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import nz.eloque.quits.application.transfer.ImportOrigin.Kind
-import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.domain.Category
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Entry
 import nz.eloque.quits.domain.EntryId
 import nz.eloque.quits.domain.EntryKind
-import nz.eloque.quits.domain.FxHistory
+import nz.eloque.quits.domain.FxRateLookup
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Member
@@ -42,9 +41,8 @@ sealed interface Resolution {
 
 /** Turns any [ImportDraft] into a valid [Group], leaving out what the domain cannot hold and reporting it as [ImportIssue]s. */
 class DraftResolver(
-    private val rates: FxRates,
+    private val rates: FxRateLookup,
     private val newId: () -> String = ::newId,
-    private val history: FxHistory? = null,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     /** [baseCurrency] applies only to drafts without one, whose rates are relative to it. Throws [GroupImportException] on duplicate members. */
@@ -238,7 +236,7 @@ class DraftResolver(
             if (currency !in filledRates) {
                 filledRates[currency] =
                     try {
-                        rates.fetch(currency, base).rate.also { issues += ImportIssue.RateFilled(it) }.rate
+                        rates.latest(currency, base).also { issues += ImportIssue.RateFilled(it) }.rate
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -256,9 +254,9 @@ class DraftResolver(
             val series =
                 seriesByCurrency.getOrPut(currency) {
                     val dates = unratedDates[currency].orEmpty()
-                    if (history == null || dates.isEmpty()) return@getOrPut emptyList()
+                    if (dates.isEmpty()) return@getOrPut emptyList()
                     try {
-                        history
+                        rates
                             .series(currency, base, dates.min(), dates.max())
                             .toList()
                             .sortedBy { it.first }

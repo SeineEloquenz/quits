@@ -3,15 +3,13 @@ package nz.eloque.quits.data.transfer
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.Currency
-import nz.eloque.quits.domain.ExchangeRate
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
@@ -26,13 +24,7 @@ class IHateMoneyImporterTest {
     private val eur = Currency.of("EUR")
     private val chf = Currency.of("CHF")
 
-    private val rates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = RateResult.Live(ExchangeRate(from, to, 2.0))
-        }
+    private val rates = FakeRateLookup(anyLatest = 2.0)
 
     private val json =
         """

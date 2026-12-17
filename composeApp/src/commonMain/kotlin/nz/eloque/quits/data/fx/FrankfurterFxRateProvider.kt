@@ -12,7 +12,6 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.ExchangeRate
-import nz.eloque.quits.domain.FxHistory
 import nz.eloque.quits.domain.FxRateProvider
 
 /**
@@ -23,8 +22,7 @@ import nz.eloque.quits.domain.FxRateProvider
 class FrankfurterFxRateProvider(
     engine: HttpClientEngine,
     private val baseUrl: String = "https://api.frankfurter.dev/v1",
-) : FxRateProvider,
-    FxHistory {
+) : FxRateProvider {
     private val client =
         HttpClient(engine) {
             install(ContentNegotiation) {
@@ -51,13 +49,12 @@ class FrankfurterFxRateProvider(
         return ExchangeRate(from, to, value)
     }
 
-    override suspend fun series(
+    suspend fun series(
         from: Currency,
         to: Currency,
         start: LocalDate,
         end: LocalDate,
     ): Map<LocalDate, Double> {
-        if (from == to) return mapOf(start to 1.0)
         val response: SeriesResponse =
             client
                 .get("$baseUrl/$start..$end") {

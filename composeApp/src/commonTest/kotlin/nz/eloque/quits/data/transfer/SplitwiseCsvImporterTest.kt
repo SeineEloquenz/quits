@@ -3,13 +3,12 @@ package nz.eloque.quits.data.transfer
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.ExchangeRate
@@ -27,13 +26,7 @@ class SplitwiseCsvImporterTest {
     private val usd = Currency.of("USD")
     private val eur = Currency.of("EUR")
 
-    private val rates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = RateResult.Live(ExchangeRate(from, to, 2.0))
-        }
+    private val rates = FakeRateLookup(anyLatest = 2.0)
 
     private fun export(total: String = "0.00,100.00,-75.00,-25.00") =
         """

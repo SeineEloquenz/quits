@@ -44,8 +44,13 @@ interface FxRateProvider {
     ): ExchangeRate
 }
 
-/** Domain port for past daily rates. */
-interface FxHistory {
+/** Domain port for the rates an import fills in where its file has none. */
+interface FxRateLookup {
+    suspend fun latest(
+        from: Currency,
+        to: Currency,
+    ): ExchangeRate
+
     /** Units of [to] per [from] by business day from [start] to [end], plus the last business day before [start]. */
     suspend fun series(
         from: Currency,

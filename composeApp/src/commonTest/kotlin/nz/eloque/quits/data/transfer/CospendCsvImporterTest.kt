@@ -3,13 +3,12 @@ package nz.eloque.quits.data.transfer
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Group
@@ -25,13 +24,7 @@ class CospendCsvImporterTest {
     private val importer = CospendCsvImporter()
     private val eur = Currency.of("EUR")
 
-    private val rates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = error("no rates in tests")
-        }
+    private val rates = FakeRateLookup()
 
     private val export =
         """

@@ -5,12 +5,11 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nz.eloque.quits.application.transfer.DraftResolver
+import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
@@ -29,13 +28,7 @@ class SpliitJsonImporterTest {
     private val importer = SpliitJsonImporter()
     private val eur = Currency.of("EUR")
 
-    private val rates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = error("no rates in tests")
-        }
+    private val rates = FakeRateLookup()
 
     private fun expense(
         title: String,

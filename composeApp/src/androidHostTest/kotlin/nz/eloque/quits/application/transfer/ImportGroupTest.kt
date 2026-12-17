@@ -3,8 +3,6 @@ package nz.eloque.quits.application.transfer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import nz.eloque.quits.data.db.inMemoryDatabase
-import nz.eloque.quits.data.fx.FxRates
-import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.data.repository.GroupRepository
 import nz.eloque.quits.data.transfer.GroupJson
 import nz.eloque.quits.data.transfer.QuitsJsonImporter
@@ -36,13 +34,7 @@ class ImportGroupTest {
 
     private val eur = Currency.of("EUR")
 
-    private val noRates =
-        object : FxRates {
-            override suspend fun fetch(
-                from: Currency,
-                to: Currency,
-            ): RateResult = error("no rates in tests")
-        }
+    private val noRates = FakeRateLookup()
 
     /** Claims files containing [marker] with [score] and reads them as a group without a currency. */
     private class FakeImporter(
