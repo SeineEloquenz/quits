@@ -19,10 +19,7 @@ import nz.eloque.quits.domain.Decimal
 import kotlin.math.abs
 import kotlin.math.sign
 
-/**
- * Sesterce's "Paid by" and "Paid for" CSV, which Sesterce exports and tricount-exporter writes for Tricount groups.
- * See https://sesterce.io/docs/import.
- */
+/** Sesterce's "Paid by" and "Paid for" CSV, which tricount-exporter also writes. See https://sesterce.io/docs/import. */
 class SesterceCsvImporter : GroupImporter {
     override val id = "sesterce-csv"
     override val displayName = "Sesterce"
@@ -111,7 +108,7 @@ class SesterceCsvImporter : GroupImporter {
         )
     }
 
-    /** Column positions, matched by name and ignoring case. Member columns are keyed by the member's name. */
+    /** Column positions by name, ignoring case, with member columns keyed by member name. */
     private class Header(
         cells: List<String>,
     ) {
@@ -139,10 +136,7 @@ class SesterceCsvImporter : GroupImporter {
                 .filterKeys { it.value.isNotEmpty() }
     }
 
-    /**
-     * Sesterce rounds each share it exports, so shares can miss the total by a minor unit per member. That residue goes
-     * to the members in column order, one unit each.
-     */
+    /** Exact shares, with the residue of Sesterce's rounded shares spread one minor unit per member in column order. */
     private fun split(
         paid: Map<MemberRef, Decimal>,
         owed: Map<MemberRef, Decimal>,
@@ -165,7 +159,7 @@ class SesterceCsvImporter : GroupImporter {
         /** Sesterce's key for a repayment, and the name tricount-exporter writes for money moved between members. */
         val TRANSFER_CATEGORIES = setOf("refund", "money transfer")
 
-        /** Sesterce exports its category icon keys. Keys missing here stay custom categories. */
+        /** Sesterce's category icon keys mapped to presets, or to no category. */
         val CATEGORY_KEYS: Map<String, String?> =
             mapOf("misc" to null, "label" to null) +
                 presets("groceries", "food grocery bread-slice fruit-strawberry vegetables-plate") +

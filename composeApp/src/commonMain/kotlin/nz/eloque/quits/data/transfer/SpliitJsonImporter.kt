@@ -109,7 +109,7 @@ class SpliitJsonImporter : GroupImporter {
             null
         }
 
-    /** Spliit splits every mode by ratio, so a by-amount split whose shares miss the total is weighted. */
+    /** Spliit's split, where by-amount shares that miss the total count as weights. */
     private fun split(
         expense: SpliitExpense,
         amount: (Long) -> Decimal,

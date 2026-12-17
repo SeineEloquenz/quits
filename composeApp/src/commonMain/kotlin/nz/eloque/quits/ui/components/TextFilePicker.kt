@@ -2,7 +2,7 @@ package nz.eloque.quits.ui.components
 
 import androidx.compose.runtime.Composable
 
-/** Returns a launcher that lets the user pick a file of one of [mimeTypes] and hands its name and text to [onPicked]. Cancelling does nothing. */
+/** A launcher for picking a file of one of [mimeTypes], whose name and text go to [onPicked]. */
 @Composable
 expect fun rememberTextFilePicker(
     mimeTypes: List<String>,

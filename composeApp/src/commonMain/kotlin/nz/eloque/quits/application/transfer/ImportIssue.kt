@@ -16,24 +16,24 @@ sealed interface ImportIssue {
         val at: ImportOrigin,
     ) : ImportIssue
 
-    /** Entries in [from] have no rate to [to] yet. Confirming the import fetches one for each date. */
+    /** Entries in [from] have no rate to [to] until the import fetches them. */
     data class RatesToFetch(
         val from: Currency,
         val to: Currency,
     ) : ImportIssue
 
-    /** The source had no exchange rate, so today's [rate] was used. */
+    /** Today's [rate] stands in for one the source lacked. */
     data class RateFilled(
         val rate: ExchangeRate,
     ) : ImportIssue
 
-    /** The source had no exchange rates, so the ECB rate of each date was used to convert [from] to [to]. */
+    /** Entries in [from] were converted to [to] at the rate of their date. */
     data class HistoricalRatesFilled(
         val from: Currency,
         val to: Currency,
     ) : ImportIssue
 
-    /** The source only had each member's net amount, so several payers became payments of what they were owed back. */
+    /** Several payers became payments of what each was owed back. */
     data class PaymentsNetted(
         val at: ImportOrigin,
     ) : ImportIssue

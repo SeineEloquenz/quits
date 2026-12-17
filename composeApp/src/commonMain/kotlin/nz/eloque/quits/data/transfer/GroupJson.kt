@@ -35,7 +35,6 @@ object GroupJson {
 
     private val formatMarker = Regex("\"format\"\\s*:\\s*\"$GROUP_DOCUMENT_FORMAT\"")
 
-    /** Members are listed in the order of their original ids, so rounding ties fall on the same members after import. */
     fun read(text: String): ImportDraft {
         val document = document(text)
         if (document.version > GROUP_DOCUMENT_VERSION) throw GroupImportException("made by a newer version of Quits")

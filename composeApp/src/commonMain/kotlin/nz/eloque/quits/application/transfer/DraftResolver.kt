@@ -42,15 +42,15 @@ sealed interface Resolution {
     ) : Resolution
 }
 
-/** Turns any [ImportDraft] into a valid [Group], leaving out what the domain cannot hold and reporting it as [ImportIssue]s. */
+/** Turns any [ImportDraft] into a valid [Group] and reports what it could not carry over. */
 class DraftResolver(
     private val rates: FxRateLookup,
     private val newId: () -> String = ::newId,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
     /**
-     * [baseCurrency] applies only to drafts without one. Missing rates are looked up only with [fetchRates] and reported as
-     * [ImportIssue.RatesToFetch] otherwise. Throws [GroupImportException] on duplicate members.
+     * [baseCurrency] applies only to drafts without one, and missing rates are looked up only with [fetchRates].
+     * Throws [GroupImportException] on duplicate members.
      */
     suspend fun resolve(
         draft: ImportDraft,
@@ -78,7 +78,6 @@ class DraftResolver(
         private val unfetched = linkedSetOf<Currency>()
         private val seriesByCurrency = mutableMapOf<Currency, List<Pair<LocalDate, Double>>>()
 
-        /** The dates each currency needs a rate for, so its series is fetched once. */
         private val unratedDates: Map<Currency, List<LocalDate>> =
             (
                 draft.entries.map { Triple(it.currency, it.rateToBase, it.time) } +
@@ -320,7 +319,7 @@ class DraftResolver(
     }
 }
 
-/** [weights] as whole numbers in the same proportions. Weights that are already whole stay unchanged. */
+/** [weights] as whole numbers in the same proportions. */
 internal fun wholeWeights(weights: Map<MemberRef, Decimal>): Map<MemberRef, Long> {
     val scale = weights.values.maxOfOrNull { it.scale } ?: 0
     if (scale == 0) return weights.mapValues { it.value.unscaled }

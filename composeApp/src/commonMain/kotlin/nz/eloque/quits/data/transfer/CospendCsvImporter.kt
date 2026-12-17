@@ -18,10 +18,7 @@ import nz.eloque.quits.domain.CurrencyCatalog
 import nz.eloque.quits.domain.Decimal
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * Cospend's and MoneyBuster's project CSV, made of blank-line separated sections for members, bills,
- * categories, payment modes and currencies. Bill amounts are in the main currency and split by member weight.
- */
+/** Cospend's and MoneyBuster's project CSV, made of blank-line separated sections. */
 class CospendCsvImporter : GroupImporter {
     override val id = "cospend-csv"
     override val displayName = "Cospend / MoneyBuster"

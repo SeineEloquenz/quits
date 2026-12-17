@@ -105,10 +105,7 @@ internal object Csv {
     }
 }
 
-/**
- * Parses an amount as spreadsheets write it, accepting either '.' or ',' as the decimal mark and the other
- * as a thousands separator. A lone ',' or '.' is the decimal mark. Blank means zero. Java's exponent form like 1.2E7 is read too.
- */
+/** Parses an amount with '.' or ',' as the decimal mark, including Java's exponent form. Blank means zero. */
 internal fun parseAmount(text: String): Decimal? {
     val t = text.filterNot { it.isWhitespace() || it == '\'' || it == '\u00A0' || it == '\u202F' }
     if (t.isEmpty()) return Decimal.ZERO

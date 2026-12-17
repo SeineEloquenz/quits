@@ -18,10 +18,7 @@ import nz.eloque.quits.application.transfer.SkipReason
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 
-/**
- * Splitwise's group spreadsheet export. Each member column holds what that member paid minus their share, so
- * who paid what is only known exactly when a single member paid.
- */
+/** Splitwise's group CSV export, whose member columns hold what each paid minus their share. */
 class SplitwiseCsvImporter : GroupImporter {
     override val id = "splitwise-csv"
     override val displayName = "Splitwise"
@@ -126,7 +123,7 @@ class SplitwiseCsvImporter : GroupImporter {
         return listOf(payer.key to cost) to DraftSplit.Exact(shares)
     }
 
-    /** Pays back each member who is owed and charges each member who owes, which keeps every balance right. */
+    /** Pays back each member who is owed and charges each member who owes. */
     private fun netted(owed: Map<MemberRef, Decimal>): Pair<List<Pair<MemberRef, Decimal>>, DraftSplit> =
         owed.filterValues { it.signum > 0 }.toList() to DraftSplit.Exact(owed.filterValues { it.signum < 0 }.mapValues { -it.value })
 

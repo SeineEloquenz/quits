@@ -5,7 +5,7 @@ import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.ExchangeRate
 import nz.eloque.quits.domain.FxRateLookup
 
-/** Knows today's [latest] rates by currency code, or [anyLatest] for all, and one past [series]. Fails like an offline device otherwise. */
+/** Rates from [latest] by currency code or [anyLatest], and one past [series], failing like an offline device otherwise. */
 internal class FakeRateLookup(
     private val latest: Map<String, Double> = emptyMap(),
     private val series: Map<LocalDate, Double>? = null,

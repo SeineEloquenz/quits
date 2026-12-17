@@ -5,17 +5,17 @@ data class ImportFile(
     val text: String,
 )
 
-/** Reads one file format into an [ImportDraft]. Register implementations in the import Koin module. */
+/** Reads one file format into an [ImportDraft]. */
 interface GroupImporter {
     val id: String
 
     /** The source app's name, which is not translated. */
     val displayName: String
 
-    /** True when the format carries a Quits group exactly, so its imports need no review. */
+    /** True when the format carries a Quits group exactly. */
     val lossless: Boolean get() = false
 
-    /** Confidence that this importer reads [file], 0 for no or one of the levels below. Higher wins. */
+    /** How surely this importer reads [file], 0 for not at all. */
     fun detect(file: ImportFile): Int
 
     /** Throws [GroupImportException] when [file] is not readable as this format. */

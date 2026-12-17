@@ -20,10 +20,7 @@ import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 
-/**
- * IHateMoney's bill export, as JSON or CSV. Amounts are in each bill's own currency and bills are split by
- * member weight, which the file only records for members who paid.
- */
+/** IHateMoney's bill export, as JSON or CSV. */
 class IHateMoneyImporter : GroupImporter {
     override val id = "ihatemoney"
     override val displayName = "IHateMoney"

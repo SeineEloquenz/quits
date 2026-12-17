@@ -176,7 +176,7 @@ class GroupsViewModel(
         importJob = viewModelScope.launch { block() }
     }
 
-    /** Reads a picked file. Imports a lossless file right away when nothing needs attention, otherwise opens [importReview]. */
+    /** Imports a picked lossless file right away when nothing needs attention, and opens [importReview] otherwise. */
     fun importFile(
         name: String?,
         text: String,
@@ -210,7 +210,7 @@ class GroupsViewModel(
         importWork { _importReview.value = review(review.file, review.preview.format, currency) ?: review }
     }
 
-    /** Saves the reviewed group, first fetching the rates it lacks. Keeps the review open when they cannot be fetched. */
+    /** Saves the reviewed group after fetching the rates it lacks, or keeps the review open when that fails. */
     fun confirmImport() {
         val review = _importReview.value ?: return
         val ready = review.preview as? ImportPreview.Ready ?: return
@@ -258,7 +258,7 @@ class GroupsViewModel(
     }
 }
 
-/** A picked file awaiting the user's go-ahead. A non-null [baseCurrency] was chosen here because the file names none. */
+/** A picked file awaiting the user's go-ahead, with [baseCurrency] set only when the file names none. */
 data class ImportReview(
     val file: ImportFile,
     val preview: ImportPreview.Recognized,

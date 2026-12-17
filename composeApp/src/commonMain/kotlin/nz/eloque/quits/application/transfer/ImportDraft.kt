@@ -5,7 +5,7 @@ import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.EntryKind
 
-/** A group as an [GroupImporter] read it, before any policy is applied. [DraftResolver] turns it into a group. */
+/** A group as a [GroupImporter] read it, for [DraftResolver] to turn into a group. */
 data class ImportDraft(
     val groupName: String?,
     /** Null when the source does not say, so the user has to choose. */
@@ -73,7 +73,7 @@ data class DraftEntry(
     val kind: EntryKind = EntryKind.EXPENSE,
     val category: DraftCategoryRef? = null,
     val note: String? = null,
-    /** The line in the source file, used to point at it in issues. */
+    /** The line in the source file. */
     val line: Int? = null,
 )
 
@@ -114,6 +114,6 @@ data class DraftSettlement(
     val currency: Currency? = null,
     val rateToBase: Double? = null,
     val note: String? = null,
-    /** The line in the source file, used to point at it in issues. */
+    /** The line in the source file. */
     val line: Int? = null,
 )
