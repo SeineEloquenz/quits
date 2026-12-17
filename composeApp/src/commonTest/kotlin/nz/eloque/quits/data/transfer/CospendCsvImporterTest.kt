@@ -48,7 +48,7 @@ class CospendCsvImporterTest {
         Broken,abc,2024-01-05,1704456000,Alice,1,1,Bob,2,n,1,0,,0,n,0,,0
 
         categoryname,categoryid,icon,color
-        Grocery,5,🛒,#ffaa00
+        Garden,5,🌱,#ffaa00
         Unused,6,x,#000000
 
         paymentmodename,paymentmodeid,icon,color
@@ -93,7 +93,7 @@ class CospendCsvImporterTest {
             assertEquals("From the market!", groceries.note)
             assertEquals(1704110400000, groceries.spentAt)
             val grocery = group.categories.single()
-            assertEquals("Grocery" to 0xFFFFAA00, grocery.name to grocery.color)
+            assertEquals("Garden" to 0xFFFFAA00, grocery.name to grocery.color)
             assertEquals(grocery.id, groceries.categoryId)
 
             assertEquals(Split.Equal(listOf(alice, carol)), pizza.split)
@@ -144,5 +144,44 @@ class CospendCsvImporterTest {
             )
             assertEquals(CategoryId("groceries"), fondue.categoryId)
             assertEquals(group.categories.single { it.name == "Rent" }.id, group.entries.last().categoryId)
+        }
+
+    @Test
+    fun reads_a_cospend_server_export() =
+        runTest {
+            val text =
+                """
+                id,name,weight,active,color
+                7,Anna,1,1,#1e90ff
+                8,"Ben, Jr",1.5,1,#ff4500
+
+                what,amount,date,timestamp,payer_name,payer_weight,payer_active,owers,owerids,repeat,repeatfreq,repeatallactive,repeatuntil,categoryid,paymentmode,paymentmodeid,comment,deleted
+                Lebensmittel,36,2026-12-01,1796121600,Anna,1,1,"Anna,Ben, Jr","7,8",n,1,0,,31,n,0,Wochenmarkt,0
+                Miete,900,2026-12-02,1796208000,"Ben, Jr",1.5,1,"Anna,Ben, Jr","7,8",n,1,0,,33,n,42,,0
+                Zurück,20,2026-12-03,1796294400,Anna,1,1,"Ben, Jr",8,n,1,0,,-11,n,0,,0
+
+                categoryname,categoryid,icon,color
+                Einkauf,31,🛒,#ffaa00
+                Miete,33,🏠,#da8733
+
+                paymentmodename,paymentmodeid,icon,color
+                Karte,42,💳,#FF7F50
+
+                currencyname,exchange_rate
+                €,1
+                USD,1.1
+                """.trimIndent()
+
+            val group = resolve(text).group
+            val anna = group.member("Anna")
+            val ben = group.member("Ben, Jr")
+            val (groceries, rent) = group.entries
+
+            assertEquals(eur, group.baseCurrency)
+            assertEquals(Split.Shares(mapOf(anna to 2L, ben to 3L)), groceries.split)
+            assertEquals(CategoryId("groceries"), groceries.categoryId)
+            assertEquals(group.categories.single { it.name == "Miete" }.id, rent.categoryId)
+            assertEquals(Money(90000, eur), rent.paymentsBy(ben))
+            assertEquals(anna to ben, group.settlements.single().let { it.from to it.to })
         }
 }

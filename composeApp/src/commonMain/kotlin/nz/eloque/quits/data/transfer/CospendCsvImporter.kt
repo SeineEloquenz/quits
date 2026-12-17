@@ -15,7 +15,9 @@ import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.CurrencyCatalog
 
 /**
  * Cospend's and MoneyBuster's project CSV, made of blank-line separated sections for members, bills,
@@ -47,17 +49,23 @@ class CospendCsvImporter : GroupImporter {
         }
 
         val categories = mutableMapOf(BUILT_IN_RENT to DraftCategory(BUILT_IN_RENT, "Rent"))
+        val presets = BUILT_IN_PRESETS.toMutableMap()
         sections.filter { it.kind == Kind.CATEGORIES }.forEach { section ->
             section.rows.forEach { row ->
                 val id = section.cell(row, "categoryid")
-                categories[id] = DraftCategory(id, section.cell(row, "categoryname"), color = color(section.cell(row, "color")))
+                val preset = DEFAULT_CATEGORY_ICONS[section.cell(row, "icon")]
+                if (preset != null) {
+                    presets[id] = preset
+                } else {
+                    categories[id] = DraftCategory(id, section.cell(row, "categoryname"), color = color(section.cell(row, "color")))
+                }
             }
         }
 
         val mainCurrency =
             sections.filter { it.kind == Kind.CURRENCIES }.firstNotNullOfOrNull { section ->
                 section.rows.firstOrNull { parseAmount(section.cell(it, "exchange_rate")) == Decimal.of(1) }?.let {
-                    Currency.parse(section.cell(it, "currencyname"))
+                    currencyNamed(section.cell(it, "currencyname"))
                 }
             }
 
@@ -103,7 +111,7 @@ class CospendCsvImporter : GroupImporter {
                             categories[categoryId]?.let {
                                 usedCategories += categoryId
                                 DraftCategoryRef.Custom(it.ref)
-                            } ?: BUILT_IN_PRESETS[categoryId]?.let { DraftCategoryRef.Preset(it) }
+                            } ?: presets[categoryId]?.let { DraftCategoryRef.Preset(it) }
                         entries +=
                             DraftEntry(
                                 title = title,
@@ -211,6 +219,29 @@ class CospendCsvImporter : GroupImporter {
                 "-14" to "transport",
                 "-15" to "entertainment",
             )
+
+        /** The icons of the categories Cospend creates for a new project, whose names are localized. */
+        val DEFAULT_CATEGORY_ICONS =
+            mapOf(
+                "🛒" to "groceries",
+                "🎉" to "entertainment",
+                "🌩" to "utilities",
+                "🚸" to "entertainment",
+                "💚" to "health",
+                "🛍" to "shopping",
+                "🍴" to "dining",
+                "🛌" to "accommodation",
+                "🚌" to "transport",
+                "🎾" to "entertainment",
+            )
+
+        /** Cospend's currency names are free text, such as "EUR", "€" or "Euro". */
+        fun currencyNamed(name: String): Currency? =
+            Currency.parse(name) ?: name.trim().takeIf { it.isNotEmpty() }?.let { text ->
+                Currencies.all
+                    .filter { CurrencyCatalog.symbolOf(it.code) == text || Currencies.displayName(it).equals(text, ignoreCase = true) }
+                    .singleOrNull()
+            }
 
         /** The sample row of Cospend's import template. */
         const val PLACEHOLDER_BILL = "deleteMeIfYouWant"
