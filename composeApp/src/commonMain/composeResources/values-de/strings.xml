@@ -65,7 +65,6 @@
     <string name="import_report_problem">Weicht mehr ab? Melde es ›</string>
     <string name="import_issues_title">Beim Import geändert</string>
     <string name="import_issue_skipped">%1$s wurde ausgelassen. %2$s</string>
-    <string name="import_issue_split_converted">%1$s wird jetzt nach genauen Beträgen aufgeteilt. Positionen werden in Quits immer gleichmäßig geteilt.</string>
     <string name="import_issue_amount_rounded">%1$s wurde passend zur Währung gerundet.</string>
     <string name="import_issue_rate_filled">Die Datei hat keinen Wechselkurs, daher gilt der heutige (%1$s).</string>
     <string name="import_issue_historical_rates_filled">Die Datei hat keine Wechselkurse, daher nutzen Einträge in %1$s den Kurs zu %2$s von ihrem Datum.</string>

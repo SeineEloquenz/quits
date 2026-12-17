@@ -27,7 +27,6 @@ import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Settlement
 import nz.eloque.quits.domain.SettlementId
 import nz.eloque.quits.domain.Split
-import nz.eloque.quits.domain.distribute
 import nz.eloque.quits.util.newId
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -154,7 +153,7 @@ class DraftResolver(
                     id = EntryId(newId()),
                     title = draftEntry.title,
                     payments = payments.map { (ref, amount) -> Payment(memberIds.getValue(ref), money(amount)) },
-                    split = split(at, split, money),
+                    split = split(split, money),
                     rateToBase = rate,
                     spentAt = spentAt,
                     tzOffsetMinutes = tzOffset,
@@ -207,7 +206,6 @@ class DraftResolver(
         }
 
         private fun split(
-            at: ImportOrigin,
             split: DraftSplit,
             money: MoneyReader,
         ): Split {
@@ -225,37 +223,8 @@ class DraftResolver(
                     }
                 is DraftSplit.Exact -> Split.Exact(split.amounts.entries.associate { id(it.key) to money(it.value) })
                 is DraftSplit.Itemized ->
-                    if (split.items.all { it.weights.values.distinct().size <= 1 }) {
-                        Split.Itemized(
-                            split.items.map {
-                                Split.Itemized.Item(it.label, money(it.amount), it.weights.keys.map(::id).toSet())
-                            },
-                        )
-                    } else {
-                        issues += ImportIssue.SplitConverted(at)
-                        Split.Exact(weightedItems(split.items, money).mapKeys { id(it.key) })
-                    }
+                    Split.Itemized(split.items.map { Split.Itemized.Item(it.label, money(it.amount), it.participants.map(::id).toSet()) })
             }
-        }
-
-        private fun weightedItems(
-            items: List<DraftItem>,
-            money: MoneyReader,
-        ): Map<MemberRef, Money> {
-            val total = mutableMapOf<MemberRef, Long>()
-            items.forEach { item ->
-                val weights = wholeWeights(item.weights)
-                val members = weights.keys.toList()
-                distribute(
-                    money(item.amount),
-                    members.map { MemberId(it.value) },
-                    members.map(weights::getValue),
-                ).forEach { (member, share) ->
-                    val ref = MemberRef(member.value)
-                    total[ref] = (total[ref] ?: 0L) + share.minorUnits
-                }
-            }
-            return total.mapValues { Money(it.value, money.currency) }
         }
 
         private suspend fun rate(
@@ -365,7 +334,7 @@ private fun DraftEntry.refs(): Set<MemberRef> =
             is DraftSplit.Weighted -> addAll(split.weights.keys)
             is DraftSplit.Percentage -> addAll(split.percent.keys)
             is DraftSplit.Exact -> addAll(split.amounts.keys)
-            is DraftSplit.Itemized -> split.items.forEach { addAll(it.weights.keys) }
+            is DraftSplit.Itemized -> split.items.forEach { addAll(it.participants) }
         }
     }
 

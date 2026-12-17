@@ -11,11 +11,6 @@ sealed interface ImportIssue {
         val reason: SkipReason,
     ) : ImportIssue
 
-    /** Weighted receipt lines became exact amounts, because receipt lines here are always split equally. */
-    data class SplitConverted(
-        val at: ImportOrigin,
-    ) : ImportIssue
-
     /** An amount had more decimals than its currency and was rounded. */
     data class AmountRounded(
         val at: ImportOrigin,

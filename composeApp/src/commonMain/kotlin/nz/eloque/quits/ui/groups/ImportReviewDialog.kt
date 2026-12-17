@@ -38,7 +38,6 @@ import nz.eloque.quits.resources.import_issue_historical_rates_filled
 import nz.eloque.quits.resources.import_issue_payments_netted
 import nz.eloque.quits.resources.import_issue_rate_filled
 import nz.eloque.quits.resources.import_issue_skipped
-import nz.eloque.quits.resources.import_issue_split_converted
 import nz.eloque.quits.resources.import_issues_title
 import nz.eloque.quits.resources.import_members
 import nz.eloque.quits.resources.import_origin_entry
@@ -160,7 +159,6 @@ private fun ReadySummary(preview: ImportPreview.Ready) {
 private fun issueText(issue: ImportIssue): String =
     when (issue) {
         is ImportIssue.Skipped -> stringResource(Res.string.import_issue_skipped, originText(issue.at), reasonText(issue.reason))
-        is ImportIssue.SplitConverted -> stringResource(Res.string.import_issue_split_converted, originText(issue.at))
         is ImportIssue.AmountRounded -> stringResource(Res.string.import_issue_amount_rounded, originText(issue.at))
         is ImportIssue.RateFilled -> stringResource(Res.string.import_issue_rate_filled, issue.rate.label())
         is ImportIssue.HistoricalRatesFilled ->

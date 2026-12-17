@@ -150,7 +150,7 @@ private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
 }
 
 private fun ItemDto.toDraft(amount: (Long) -> Decimal): DraftItem =
-    DraftItem(label, amount(amountMinor), participants.associate { MemberRef(it) to Decimal.of(1) })
+    DraftItem(label, amount(amountMinor), participants.map { MemberRef(it) }.toSet())
 
 private fun SettlementDto.toDraft(): DraftSettlement {
     val currency = Currency.of(currency)

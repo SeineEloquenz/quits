@@ -98,11 +98,11 @@ sealed interface DraftSplit {
     ) : DraftSplit
 }
 
-/** A receipt line shared by [weights]. */
+/** A receipt line shared equally by [participants]. */
 data class DraftItem(
     val label: String,
     val amount: Decimal,
-    val weights: Map<MemberRef, Decimal>,
+    val participants: Set<MemberRef>,
 )
 
 data class DraftSettlement(

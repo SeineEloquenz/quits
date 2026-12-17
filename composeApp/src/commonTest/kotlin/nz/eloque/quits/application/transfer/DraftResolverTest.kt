@@ -244,13 +244,12 @@ class DraftResolverTest {
         }
 
     @Test
-    fun equal_receipt_lines_stay_itemized() =
+    fun receipt_lines_stay_itemized() =
         runTest {
-            val one = d("1")
             val items =
                 listOf(
-                    DraftItem("Pizza", d("20"), mapOf(a to one, b to one)),
-                    DraftItem("Beer", d("10"), mapOf(b to d("2"), c to d("2"))),
+                    DraftItem("Pizza", d("20"), setOf(a, b)),
+                    DraftItem("Beer", d("10"), setOf(b, c)),
                 )
 
             val resolved = resolve(draft(entry(split = DraftSplit.Itemized(items))))
@@ -269,30 +268,6 @@ class DraftResolverTest {
                 },
             )
             assertTrue(resolved.issues.isEmpty())
-        }
-
-    @Test
-    fun weighted_receipt_lines_become_exact_amounts() =
-        runTest {
-            val items =
-                listOf(
-                    DraftItem("Wine", d("20"), mapOf(a to d("3"), b to d("1"))),
-                    DraftItem("Bread", d("4"), mapOf(b to d("1"), c to d("1"))),
-                    DraftItem("Fries", d("6"), mapOf(a to d("1"), b to d("1"), c to d("1"))),
-                )
-
-            val resolved = resolve(draft(entry(split = DraftSplit.Itemized(items))))
-
-            val group = resolved.group
-            val entry = group.entries.single()
-            assertIs<Split.Exact>(entry.split)
-            assertEquals(Money(1700, eur), entry.shareOf(group.member("Ann")))
-            assertEquals(Money(900, eur), entry.shareOf(group.member("Ben")))
-            assertEquals(Money(400, eur), entry.shareOf(group.member("Cid")))
-            assertEquals(
-                listOf<ImportIssue>(ImportIssue.SplitConverted(ImportOrigin(ImportOrigin.Kind.ENTRY, 1, "Dinner"))),
-                resolved.issues,
-            )
         }
 
     @Test

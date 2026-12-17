@@ -67,7 +67,6 @@
     <string name="import_report_problem">Off by more? Report it ›</string>
     <string name="import_issues_title">Changed on import</string>
     <string name="import_issue_skipped">Left out %1$s. %2$s</string>
-    <string name="import_issue_split_converted">%1$s is now split by exact amounts. Items in Quits are always shared equally.</string>
     <string name="import_issue_amount_rounded">%1$s was rounded to fit its currency.</string>
     <string name="import_issue_rate_filled">The file has no exchange rate, so today's is used (%1$s).</string>
     <string name="import_issue_historical_rates_filled">The file has no exchange rates, so %1$s entries use the rate to %2$s from their own date.</string>
