@@ -132,4 +132,22 @@ class ImportGroupTest {
             assertEquals("broken", failed.format.id)
             assertEquals("bad header", failed.reason)
         }
+
+    @Test
+    fun a_crashing_importer_does_not_break_the_others() =
+        runTest {
+            val crashing =
+                object : GroupImporter {
+                    override val id = "crashing"
+                    override val displayName = id
+
+                    override fun detect(file: ImportFile): Int = error("detect crashed")
+
+                    override fun read(file: ImportFile): ImportDraft = error("read crashed")
+                }
+
+            assertIs<ImportPreview.Ready>(importer(crashing).preview(quitsFile(), "Imported"))
+            val failed = assertIs<ImportPreview.Failed>(importer(crashing).preview(quitsFile(), "Imported", format = crashing))
+            assertEquals("read crashed", failed.reason)
+        }
 }
