@@ -6,15 +6,15 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.FakeRateLookup
+import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.application.transfer.member
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.EntryKind
-import nz.eloque.quits.domain.Group
-import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.pow10
@@ -68,11 +68,9 @@ class SpliitJsonImporterTest {
         return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "Spliit Export"))
     }
 
-    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
-
     @Test
     fun detects_spliit_exports_only() {
-        assertEquals(95, importer.detect(ImportFile("x.json", export(expense("Tea", 100, "pa", paidFor("pa" to 1))))))
+        assertEquals(GroupImporter.STRUCTURE, importer.detect(ImportFile("x.json", export(expense("Tea", 100, "pa", paidFor("pa" to 1))))))
         assertEquals(0, importer.detect(ImportFile("x.json", """{"format":"quits-group","version":1}""")))
         assertEquals(0, importer.detect(ImportFile("x.json", """{"paidById":"broken""")))
     }

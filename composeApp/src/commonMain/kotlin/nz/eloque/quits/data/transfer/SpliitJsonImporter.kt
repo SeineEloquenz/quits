@@ -25,7 +25,14 @@ class SpliitJsonImporter : GroupImporter {
     override val id = "spliit-json"
     override val displayName = "Spliit"
 
-    override fun detect(file: ImportFile): Int = if (marker.containsMatchIn(file.text) && parse(file.text) != null) 95 else 0
+    override fun detect(file: ImportFile): Int =
+        if (marker.containsMatchIn(file.text) &&
+            parse(file.text) != null
+        ) {
+            GroupImporter.STRUCTURE
+        } else {
+            0
+        }
 
     override fun read(file: ImportFile): ImportDraft {
         val export = parse(file.text) ?: throw GroupImportException("not a Spliit export")

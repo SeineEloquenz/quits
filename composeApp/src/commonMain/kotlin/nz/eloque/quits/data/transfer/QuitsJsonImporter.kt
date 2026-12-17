@@ -9,7 +9,7 @@ class QuitsJsonImporter : GroupImporter {
     override val displayName = "Quits"
     override val lossless = true
 
-    override fun detect(file: ImportFile): Int = if (GroupJson.isGroupDocument(file.text)) 100 else 0
+    override fun detect(file: ImportFile): Int = if (GroupJson.isGroupDocument(file.text)) GroupImporter.CERTAIN else 0
 
     override fun read(file: ImportFile): ImportDraft = GroupJson.read(file.text)
 }

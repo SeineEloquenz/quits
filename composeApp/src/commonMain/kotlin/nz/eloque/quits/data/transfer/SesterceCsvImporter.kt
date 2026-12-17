@@ -29,7 +29,15 @@ class SesterceCsvImporter : GroupImporter {
 
     override fun detect(file: ImportFile): Int {
         val header = Csv.read(file.text).firstOrNull { it.cells.isNotEmpty() }?.let { Header(it.cells) } ?: return 0
-        return if (header.date != null && header.title != null && header.paidBy.isNotEmpty() && header.paidFor.isNotEmpty()) 80 else 0
+        return if (header.date != null &&
+            header.title != null &&
+            header.paidBy.isNotEmpty() &&
+            header.paidFor.isNotEmpty()
+        ) {
+            GroupImporter.HEADER
+        } else {
+            0
+        }
     }
 
     override fun read(file: ImportFile): ImportDraft {

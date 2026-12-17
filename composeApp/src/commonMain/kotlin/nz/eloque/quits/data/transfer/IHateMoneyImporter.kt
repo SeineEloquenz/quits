@@ -30,8 +30,8 @@ class IHateMoneyImporter : GroupImporter {
 
     override fun detect(file: ImportFile): Int =
         when {
-            jsonBills(file.text) != null -> 95
-            csvTable(file.text) != null -> 88
+            jsonBills(file.text) != null -> GroupImporter.STRUCTURE
+            csvTable(file.text) != null -> GroupImporter.HEADER
             else -> 0
         }
 

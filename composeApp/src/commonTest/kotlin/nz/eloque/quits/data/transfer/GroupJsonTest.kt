@@ -4,11 +4,14 @@ import kotlinx.coroutines.test.runTest
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.FakeRateLookup
 import nz.eloque.quits.application.transfer.GroupImportException
+import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.application.transfer.descendingIds
+import nz.eloque.quits.application.transfer.member
 import nz.eloque.quits.domain.Category
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
@@ -134,12 +137,6 @@ class GroupJsonTest {
         )
     }
 
-    /** Ids that sort in the reverse order of their creation, so a naive remap would reorder members. */
-    private fun descendingIds(): () -> String {
-        var next = 999
-        return { "new-${next--}" }
-    }
-
     /** Everything a group carries, with member and category ids replaced by stable positions. */
     private fun canonical(group: Group): String {
         val rank = group.members.sortedBy { it.id.value }.withIndex().associate { (i, m) -> m.id to "#$i" }
@@ -187,7 +184,7 @@ class GroupJsonTest {
         runTest {
             val original = richGroup()
 
-            val restored = decode(GroupJson.encode(original), descendingIds())
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
 
             assertEquals(canonical(original), canonical(restored))
         }
@@ -197,7 +194,7 @@ class GroupJsonTest {
         runTest {
             val original = richGroup()
 
-            val restored = decode(GroupJson.encode(original), descendingIds())
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
 
             val position = { g: Group, id: MemberId -> g.members.sortedBy { it.id.value }.indexOfFirst { it.id == id } }
             val dinnerShares = { g: Group -> g.entries.first { it.title == "Dinner" }.shares.mapKeys { position(g, it.key) } }
@@ -210,7 +207,7 @@ class GroupJsonTest {
         runTest {
             val original = richGroup()
 
-            val restored = decode(GroupJson.encode(original), descendingIds())
+            val restored = decode(GroupJson.encode(original), descendingIds("new"))
 
             val originalIds =
                 buildSet {
@@ -233,7 +230,7 @@ class GroupJsonTest {
     @Test
     fun custom_category_reference_follows_the_new_id() =
         runTest {
-            val restored = decode(GroupJson.encode(richGroup()), descendingIds())
+            val restored = decode(GroupJson.encode(richGroup()), descendingIds("new"))
 
             val ramen = restored.entries.first { it.title == "Ramen" }
             assertEquals(restored.categories.single().id, ramen.categoryId)
@@ -319,8 +316,8 @@ class GroupJsonTest {
     fun detects_only_quits_documents() {
         val importer = QuitsJsonImporter()
 
-        assertEquals(100, importer.detect(ImportFile("g.json", document())))
-        assertEquals(100, importer.detect(ImportFile(null, document(version = GROUP_DOCUMENT_VERSION + 1))))
+        assertEquals(GroupImporter.CERTAIN, importer.detect(ImportFile("g.json", document())))
+        assertEquals(GroupImporter.CERTAIN, importer.detect(ImportFile(null, document(version = GROUP_DOCUMENT_VERSION + 1))))
         assertEquals(0, importer.detect(ImportFile("g.json", document(format = "something-else"))))
         assertEquals(0, importer.detect(ImportFile("g.csv", "Date,Description,Cost")))
     }

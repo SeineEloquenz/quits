@@ -28,7 +28,7 @@ class CospendCsvImporter : GroupImporter {
 
     override fun detect(file: ImportFile): Int {
         val bills = sections(Csv.read(file.text))[Kind.BILLS]?.first() ?: return 0
-        return if (bills.has("bill_type") || bills.has("currency")) 0 else 85
+        return if (bills.has("bill_type") || bills.has("currency")) 0 else GroupImporter.HEADER
     }
 
     override fun read(file: ImportFile): ImportDraft {

@@ -26,7 +26,7 @@ class SplitwiseCsvImporter : GroupImporter {
     override val id = "splitwise-csv"
     override val displayName = "Splitwise"
 
-    override fun detect(file: ImportFile): Int = if (header(Csv.read(file.text)) != null) 90 else 0
+    override fun detect(file: ImportFile): Int = if (header(Csv.read(file.text)) != null) GroupImporter.HEADER else 0
 
     override fun read(file: ImportFile): ImportDraft {
         val rows = Csv.read(file.text)

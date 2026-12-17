@@ -10,8 +10,6 @@ import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.ExchangeRate
-import nz.eloque.quits.domain.Group
-import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Split
 import kotlin.test.Test
@@ -28,11 +26,6 @@ class DraftResolverTest {
     private val b = MemberRef("b")
     private val c = MemberRef("c")
     private val at = DraftTime.Instant(1_700_000_000_000L, 60)
-
-    private fun descendingIds(): () -> String {
-        var next = 999
-        return { "id-${next--}" }
-    }
 
     private fun d(text: String) = Decimal.parse(text)!!
 
@@ -68,12 +61,10 @@ class DraftResolverTest {
         fetchRates: Boolean = true,
     ): Resolution.Resolved =
         assertIs<Resolution.Resolved>(
-            DraftResolver(rates, descendingIds()) {
+            DraftResolver(rates, descendingIds("id")) {
                 zone
             }.resolve(draft, baseCurrency, "Fallback", fetchRates),
         )
-
-    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
 
     @Test
     fun foreign_entries_take_the_rate_of_their_date() =

@@ -4,15 +4,15 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.FakeRateLookup
+import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.application.transfer.member
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
-import nz.eloque.quits.domain.Group
-import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Split
 import kotlin.test.Test
@@ -60,11 +60,9 @@ class CospendCsvImporterTest {
         return assertIs<Resolution.Resolved>(DraftResolver(rates) { TimeZone.UTC }.resolve(draft, baseCurrency, "trip"))
     }
 
-    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
-
     @Test
     fun detects_a_bills_section() {
-        assertEquals(85, importer.detect(ImportFile("x.csv", export)))
+        assertEquals(GroupImporter.HEADER, importer.detect(ImportFile("x.csv", export)))
         assertEquals(0, importer.detect(ImportFile("x.csv", "Date,Description,Category,Cost,Currency,A\n2024-01-01,x,General,1,EUR,1")))
     }
 

@@ -4,14 +4,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import nz.eloque.quits.application.transfer.DraftResolver
 import nz.eloque.quits.application.transfer.FakeRateLookup
+import nz.eloque.quits.application.transfer.GroupImporter
 import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.Resolution
 import nz.eloque.quits.application.transfer.SkipReason
+import nz.eloque.quits.application.transfer.member
 import nz.eloque.quits.domain.Currency
-import nz.eloque.quits.domain.Group
-import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Split
 import kotlin.test.Test
@@ -59,12 +59,10 @@ class IHateMoneyImporterTest {
         )
     }
 
-    private fun Group.member(name: String): MemberId = members.single { it.name == name }.id
-
     @Test
     fun detects_json_and_csv_exports() {
-        assertEquals(95, importer.detect(ImportFile("x.json", json)))
-        assertEquals(88, importer.detect(ImportFile("x.csv", csv)))
+        assertEquals(GroupImporter.STRUCTURE, importer.detect(ImportFile("x.json", json)))
+        assertEquals(GroupImporter.HEADER, importer.detect(ImportFile("x.csv", csv)))
         assertEquals(0, importer.detect(ImportFile("x.csv", "what,amount,date,payer_name,payer_weight,owers")))
         assertEquals(0, CospendCsvImporter().detect(ImportFile("x.csv", csv)))
         assertEquals(0, importer.detect(ImportFile("x.json", """{"format":"quits-group"}""")))
