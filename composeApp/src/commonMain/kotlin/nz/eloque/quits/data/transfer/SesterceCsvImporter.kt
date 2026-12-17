@@ -14,8 +14,10 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
+import nz.eloque.quits.domain.PresetCategoryIds
 import kotlin.math.abs
 import kotlin.math.sign
 
@@ -160,38 +162,41 @@ class SesterceCsvImporter : GroupImporter {
         val TRANSFER_CATEGORIES = setOf("refund", "money transfer")
 
         /** Sesterce's category icon keys mapped to presets, or to no category. */
-        val CATEGORY_KEYS: Map<String, String?> =
+        val CATEGORY_KEYS: Map<String, CategoryId?> =
             mapOf("misc" to null, "label" to null) +
-                presets("groceries", "food grocery bread-slice fruit-strawberry vegetables-plate") +
+                presets(PresetCategoryIds.GROCERIES, "food grocery bread-slice fruit-strawberry vegetables-plate") +
                 presets(
-                    "dining",
+                    PresetCategoryIds.DINING,
                     "beer wine-glass champagne-cheers coffee-mug coffee-to-go fast-food-burger-drink fast-food-pizza " +
                         "asian-food-noodles-bowl seafood-sushi exotic-food-kebab barbecue-grill breakfast-croissant-1 ice-cream",
                 ) +
                 presets(
-                    "transport",
+                    PresetCategoryIds.TRANSPORT,
                     "transport train bus taxi bicycle scooter-1 scooter-3 scooter-sport gas-load railroad-fast-train",
                 ) +
-                presets("travel", "plane boat travel-luggage baggage-1 passport-ticket beach-parasol-water-1 camping-tent-2") +
-                presets("accommodation", "bed") +
                 presets(
-                    "entertainment",
+                    PresetCategoryIds.TRAVEL,
+                    "plane boat travel-luggage baggage-1 passport-ticket beach-parasol-water-1 camping-tent-2",
+                ) +
+                presets(PresetCategoryIds.ACCOMMODATION, "bed") +
+                presets(
+                    PresetCategoryIds.ENTERTAINMENT,
                     "leisure party ticket card-game-dice movies-film concert-sing music-note-2 show-theater-mask-happy " +
                         "night-club-disco-ball amusement-park-rollercoaster bowling-set casino-777-slot-machine",
                 ) +
                 presets(
-                    "shopping",
+                    PresetCategoryIds.SHOPPING,
                     "e-commerce-cart-laptop shirt-plain bag-carry dress-1 footwear-sneakers footwear-heels-1 sofa-double-modern " +
                         "appliances-fridge",
                 ) +
-                presets("utilities", "phone renewable-energy-accumulator water-protection-faucet") +
-                presets("health", "health drugs-pills-box dentistry-tooth bandage medical-hospital-1 glasses") +
-                presets("gifts", "gift cake-birthday christmas-tree")
+                presets(PresetCategoryIds.UTILITIES, "phone renewable-energy-accumulator water-protection-faucet") +
+                presets(PresetCategoryIds.HEALTH, "health drugs-pills-box dentistry-tooth bandage medical-hospital-1 glasses") +
+                presets(PresetCategoryIds.GIFTS, "gift cake-birthday christmas-tree")
 
-        val PRESET_IDS = CATEGORY_KEYS.values.filterNotNull().toSet()
+        val PRESET_IDS = CATEGORY_KEYS.values.filterNotNull().associateBy { it.value }
 
         private fun presets(
-            preset: String,
+            preset: CategoryId,
             keys: String,
         ) = keys.split(" ").associateWith { preset }
 
@@ -200,7 +205,7 @@ class SesterceCsvImporter : GroupImporter {
             return when {
                 category.isEmpty() -> null
                 key in CATEGORY_KEYS -> CATEGORY_KEYS[key]?.let { DraftCategoryRef.Preset(it) }
-                key in PRESET_IDS -> DraftCategoryRef.Preset(key)
+                key in PRESET_IDS -> DraftCategoryRef.Preset(PRESET_IDS.getValue(key))
                 else -> DraftCategoryRef.Custom(category)
             }
         }

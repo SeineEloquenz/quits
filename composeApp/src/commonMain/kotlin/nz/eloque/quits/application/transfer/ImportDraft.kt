@@ -1,6 +1,7 @@
 package nz.eloque.quits.application.transfer
 
 import kotlinx.datetime.LocalDate
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.EntryKind
@@ -44,7 +45,7 @@ sealed interface DraftCategoryRef {
 
     /** A built-in category id, kept as is even when this app version does not know it. */
     data class Preset(
-        val id: String,
+        val id: CategoryId,
     ) : DraftCategoryRef
 }
 

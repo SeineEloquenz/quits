@@ -16,8 +16,10 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
+import nz.eloque.quits.domain.PresetCategoryIds
 import kotlin.math.pow
 
 /** Spliit's JSON group export. Amounts are in minor units, and split shares are always in the group currency. */
@@ -198,21 +200,21 @@ class SpliitJsonImporter : GroupImporter {
                 "BHD JOD KWD LYD OMR TND".split(" ").associateWith { 3 }
 
         /** Spliit's fixed categories, by name and then by grouping. */
-        val PRESETS: Map<String, String> =
+        val PRESETS: Map<String, CategoryId> =
             mapOf(
-                "Groceries" to "groceries",
-                "Food and Drink" to "dining",
-                "Hotel" to "accommodation",
-                "Plane" to "travel",
-                "Transportation" to "transport",
-                "Entertainment" to "entertainment",
-                "Utilities" to "utilities",
-                "Medical Expenses" to "health",
-                "Gifts" to "gifts",
-                "Clothing" to "shopping",
-                "Electronics" to "shopping",
-                "Furniture" to "shopping",
-                "Household Supplies" to "shopping",
+                "Groceries" to PresetCategoryIds.GROCERIES,
+                "Food and Drink" to PresetCategoryIds.DINING,
+                "Hotel" to PresetCategoryIds.ACCOMMODATION,
+                "Plane" to PresetCategoryIds.TRAVEL,
+                "Transportation" to PresetCategoryIds.TRANSPORT,
+                "Entertainment" to PresetCategoryIds.ENTERTAINMENT,
+                "Utilities" to PresetCategoryIds.UTILITIES,
+                "Medical Expenses" to PresetCategoryIds.HEALTH,
+                "Gifts" to PresetCategoryIds.GIFTS,
+                "Clothing" to PresetCategoryIds.SHOPPING,
+                "Electronics" to PresetCategoryIds.SHOPPING,
+                "Furniture" to PresetCategoryIds.SHOPPING,
+                "Household Supplies" to PresetCategoryIds.SHOPPING,
             )
     }
 }

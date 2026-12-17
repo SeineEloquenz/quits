@@ -12,6 +12,7 @@ import nz.eloque.quits.application.transfer.DraftTime
 import nz.eloque.quits.application.transfer.GroupImportException
 import nz.eloque.quits.application.transfer.ImportDraft
 import nz.eloque.quits.application.transfer.MemberRef
+import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.Entry
@@ -143,7 +144,7 @@ private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
         currency = currency,
         rateToBase = rateToBase,
         kind = if (kind == EntryKindDto.INCOME) EntryKind.INCOME else EntryKind.EXPENSE,
-        category = categoryId?.let { if (it in customCategories) DraftCategoryRef.Custom(it) else DraftCategoryRef.Preset(it) },
+        category = categoryId?.let { if (it in customCategories) DraftCategoryRef.Custom(it) else DraftCategoryRef.Preset(CategoryId(it)) },
         note = note,
     )
 }

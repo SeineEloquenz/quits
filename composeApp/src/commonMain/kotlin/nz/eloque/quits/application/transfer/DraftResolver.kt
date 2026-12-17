@@ -170,7 +170,7 @@ class DraftResolver(
                     categoryId =
                         when (val category = draftEntry.category) {
                             is DraftCategoryRef.Custom -> categoryIds[category.ref]
-                            is DraftCategoryRef.Preset -> CategoryId(category.id)
+                            is DraftCategoryRef.Preset -> category.id
                             null -> null
                         },
                     note = draftEntry.note,

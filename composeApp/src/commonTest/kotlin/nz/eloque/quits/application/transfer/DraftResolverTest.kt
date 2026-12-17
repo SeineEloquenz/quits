@@ -325,7 +325,7 @@ class DraftResolverTest {
                 resolve(
                     draft(
                         entry(title = "Custom", category = DraftCategoryRef.Custom("snacks")),
-                        entry(title = "Preset", category = DraftCategoryRef.Preset("dining")),
+                        entry(title = "Preset", category = DraftCategoryRef.Preset(CategoryId("dining"))),
                         entry(title = "Missing", category = DraftCategoryRef.Custom("gone")),
                         categories = listOf(DraftCategory("snacks", "Snacks")),
                     ),

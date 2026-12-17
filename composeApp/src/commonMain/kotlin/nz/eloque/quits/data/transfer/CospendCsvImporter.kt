@@ -16,6 +16,7 @@ import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.CurrencyCatalog
 import nz.eloque.quits.domain.Decimal
+import nz.eloque.quits.domain.PresetCategoryIds
 import kotlin.time.Duration.Companion.seconds
 
 /** Cospend's and MoneyBuster's project CSV, made of blank-line separated sections. */
@@ -179,31 +180,31 @@ class CospendCsvImporter : GroupImporter {
         /** MoneyBuster's and older Cospend's built-in categories, which the file references by id only. */
         val BUILT_IN_PRESETS =
             mapOf(
-                "-1" to "groceries",
-                "-2" to "entertainment",
-                "-4" to "utilities",
-                "-5" to "entertainment",
-                "-6" to "health",
-                "-10" to "shopping",
-                "-12" to "dining",
-                "-13" to "accommodation",
-                "-14" to "transport",
-                "-15" to "entertainment",
+                "-1" to PresetCategoryIds.GROCERIES,
+                "-2" to PresetCategoryIds.ENTERTAINMENT,
+                "-4" to PresetCategoryIds.UTILITIES,
+                "-5" to PresetCategoryIds.ENTERTAINMENT,
+                "-6" to PresetCategoryIds.HEALTH,
+                "-10" to PresetCategoryIds.SHOPPING,
+                "-12" to PresetCategoryIds.DINING,
+                "-13" to PresetCategoryIds.ACCOMMODATION,
+                "-14" to PresetCategoryIds.TRANSPORT,
+                "-15" to PresetCategoryIds.ENTERTAINMENT,
             )
 
         /** The icons of the categories Cospend creates for a new project, whose names are localized. */
         val DEFAULT_CATEGORY_ICONS =
             mapOf(
-                "🛒" to "groceries",
-                "🎉" to "entertainment",
-                "🌩" to "utilities",
-                "🚸" to "entertainment",
-                "💚" to "health",
-                "🛍" to "shopping",
-                "🍴" to "dining",
-                "🛌" to "accommodation",
-                "🚌" to "transport",
-                "🎾" to "entertainment",
+                "🛒" to PresetCategoryIds.GROCERIES,
+                "🎉" to PresetCategoryIds.ENTERTAINMENT,
+                "🌩" to PresetCategoryIds.UTILITIES,
+                "🚸" to PresetCategoryIds.ENTERTAINMENT,
+                "💚" to PresetCategoryIds.HEALTH,
+                "🛍" to PresetCategoryIds.SHOPPING,
+                "🍴" to PresetCategoryIds.DINING,
+                "🛌" to PresetCategoryIds.ACCOMMODATION,
+                "🚌" to PresetCategoryIds.TRANSPORT,
+                "🎾" to PresetCategoryIds.ENTERTAINMENT,
             )
 
         /** Cospend's currency names are free text, such as "EUR", "€" or "Euro". */

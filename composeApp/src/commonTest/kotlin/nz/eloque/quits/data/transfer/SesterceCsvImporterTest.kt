@@ -85,7 +85,7 @@ class SesterceCsvImporterTest {
 
         assertEquals(
             listOf("groceries", "accommodation", "dining", "travel", null, "chess-figures", "spa-lotus-1"),
-            draft.entries.map { (it.category as? DraftCategoryRef.Preset)?.id ?: (it.category as? DraftCategoryRef.Custom)?.ref },
+            draft.entries.map { (it.category as? DraftCategoryRef.Preset)?.id?.value ?: (it.category as? DraftCategoryRef.Custom)?.ref },
         )
         assertEquals(listOf("Chess figures", "Spa lotus"), draft.categories.map { it.name })
     }
