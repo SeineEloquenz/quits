@@ -1,7 +1,6 @@
 package nz.eloque.quits.di
 
 import nz.eloque.quits.application.transfer.ExportGroup
-import nz.eloque.quits.application.transfer.ImportGroup
 import nz.eloque.quits.data.invite.InviteResolver
 import nz.eloque.quits.data.invite.PendingInvite
 import nz.eloque.quits.domain.EntryId
@@ -33,7 +32,6 @@ val appModule =
         singleOf(::PendingInvite)
         singleOf(::InviteResolver)
         factoryOf(::ExportGroup)
-        factoryOf(::ImportGroup)
         viewModelOf(::GroupsViewModel)
         viewModel { SettingsViewModel(get(), getOrNull()) }
         viewModelOf(::RelayInfoViewModel)
@@ -60,6 +58,6 @@ val appModule =
 fun initKoin(config: KoinAppDeclaration? = null) {
     startKoin {
         config?.invoke(this)
-        modules(appModule, databaseModule, platformModule, repositoryModule, syncModule, fxModule)
+        modules(appModule, databaseModule, platformModule, repositoryModule, syncModule, fxModule, importModule)
     }
 }

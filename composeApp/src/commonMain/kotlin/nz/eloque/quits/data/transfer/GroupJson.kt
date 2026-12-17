@@ -1,28 +1,25 @@
 package nz.eloque.quits.data.transfer
 
 import kotlinx.serialization.json.Json
-import nz.eloque.quits.domain.Category
+import nz.eloque.quits.application.transfer.DraftCategory
+import nz.eloque.quits.application.transfer.DraftCategoryRef
+import nz.eloque.quits.application.transfer.DraftEntry
+import nz.eloque.quits.application.transfer.DraftItem
+import nz.eloque.quits.application.transfer.DraftMember
+import nz.eloque.quits.application.transfer.DraftSettlement
+import nz.eloque.quits.application.transfer.DraftSplit
+import nz.eloque.quits.application.transfer.DraftTime
+import nz.eloque.quits.application.transfer.GroupImportException
+import nz.eloque.quits.application.transfer.ImportDraft
+import nz.eloque.quits.application.transfer.MemberRef
 import nz.eloque.quits.domain.CategoryId
 import nz.eloque.quits.domain.Currency
+import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.Entry
-import nz.eloque.quits.domain.EntryId
 import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.Group
-import nz.eloque.quits.domain.GroupId
-import nz.eloque.quits.domain.Member
-import nz.eloque.quits.domain.MemberId
-import nz.eloque.quits.domain.Money
-import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Settlement
-import nz.eloque.quits.domain.SettlementId
 import nz.eloque.quits.domain.Split
-import nz.eloque.quits.util.newId
-
-/** A file that cannot be turned into a valid group. */
-class GroupImportException(
-    message: String,
-    cause: Throwable? = null,
-) : Exception(message, cause)
 
 /** Lossless JSON codec for a whole [Group]. */
 object GroupJson {
@@ -34,14 +31,18 @@ object GroupJson {
 
     fun encode(group: Group): String = json.encodeToString(GroupDocument.serializer(), group.toDocument())
 
-    /**
-     * Rebuilds the group under fresh ids from [newId]. Members receive their fresh ids in the same
-     * relative order as their original ids, because rounding ties in the split arithmetic break by member id.
-     */
-    fun decode(
-        text: String,
-        newId: () -> String = ::newId,
-    ): Group {
+    /** Whether [text] looks like a Quits group file, without validating its contents. */
+    fun isGroupDocument(text: String): Boolean = formatMarker.containsMatchIn(text)
+
+    private val formatMarker = Regex("\"format\"\\s*:\\s*\"$GROUP_DOCUMENT_FORMAT\"")
+
+    fun read(text: String): ImportDraft {
+        val document = document(text)
+        if (document.version > GROUP_DOCUMENT_VERSION) throw GroupImportException("made by a newer version of Quits")
+        return document.toDraft()
+    }
+
+    private fun document(text: String): GroupDocument {
         val document =
             try {
                 json.decodeFromString(GroupDocument.serializer(), text)
@@ -49,8 +50,7 @@ object GroupJson {
                 throw GroupImportException("not a Quits group file", e)
             }
         if (document.format != GROUP_DOCUMENT_FORMAT) throw GroupImportException("not a Quits group file")
-        if (document.version > GROUP_DOCUMENT_VERSION) throw GroupImportException("made by a newer version of Quits")
-        return document.toGroup(newId)
+        return document
     }
 }
 
@@ -105,97 +105,67 @@ private fun Settlement.toDto(): SettlementDto =
         note = note,
     )
 
-private fun GroupDocument.toGroup(newId: () -> String): Group {
-    val originalMemberIds = members.map { it.id }
-    if (originalMemberIds.toSet().size != originalMemberIds.size) throw GroupImportException("duplicate member id")
-    val memberIds =
-        originalMemberIds
-            .sorted()
-            .zip(List(originalMemberIds.size) { newId() }.sorted())
-            .associate { (original, fresh) -> original to MemberId(fresh) }
-    val categoryIds = categories.associate { it.id to CategoryId(newId()) }
-
-    fun member(ref: String): MemberId = requireNotNull(memberIds[ref]) { "unknown member $ref" }
-
-    val baseCurrency = importing("group") { Currency.of(group.baseCurrency) }
-    val entries =
-        entries.mapIndexed { index, dto ->
-            importing("entry ${index + 1} (${dto.title})") { dto.toEntry(EntryId(newId()), categoryIds, ::member) }
-        }
-    val settlements =
-        settlements.mapIndexed { index, dto ->
-            importing("settlement ${index + 1}") { dto.toSettlement(SettlementId(newId()), ::member) }
-        }
-    return importing("group") {
-        Group(
-            id = GroupId(newId()),
-            name = group.name,
-            baseCurrency = baseCurrency,
-            members = members.map { Member(member(it.id), it.name) },
-            entries = entries,
-            settlements = settlements,
-            categories = categories.map { Category(categoryIds.getValue(it.id), it.name, it.icon, it.color) },
-        )
-    }
+private fun GroupDocument.toDraft(): ImportDraft {
+    if (members.map { it.id }.toSet().size != members.size) throw GroupImportException("duplicate member id")
+    val customCategories = categories.map { it.id }.toSet()
+    return ImportDraft(
+        groupName = group.name,
+        baseCurrency = importing("group") { Currency.of(group.baseCurrency) },
+        members = members.sortedBy { it.id }.map { DraftMember(MemberRef(it.id), it.name) },
+        categories = categories.map { DraftCategory(it.id, it.name, it.icon, it.color) },
+        entries =
+            entries.mapIndexed { index, dto ->
+                importing("entry ${index + 1} (${dto.title})") { dto.toDraft(customCategories) }
+            },
+        settlements = settlements.mapIndexed { index, dto -> importing("settlement ${index + 1}") { dto.toDraft() } },
+    )
 }
 
-private fun EntryDto.toEntry(
-    id: EntryId,
-    categoryIds: Map<String, CategoryId>,
-    member: (String) -> MemberId,
-): Entry {
+private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
     val currency = Currency.of(currency)
-    return Entry(
-        id = id,
+
+    fun amount(minor: Long) = Decimal.of(minor, currency.decimalDigits)
+    return DraftEntry(
         title = title,
-        payments = payments.map { Payment(member(it.member), Money(it.amountMinor, currency)) },
-        split = split.toSplit(currency, member),
+        payments = payments.map { MemberRef(it.member) to amount(it.amountMinor) },
+        split =
+            when (val split = split) {
+                is SplitDto.Equal -> DraftSplit.Equal(split.participants.map(::MemberRef))
+                is SplitDto.Shares -> DraftSplit.Weighted(split.shares.entries.associate { MemberRef(it.key) to Decimal.of(it.value) })
+                is SplitDto.Percentage ->
+                    DraftSplit.Percentage(
+                        split.percent.entries.associate {
+                            MemberRef(it.key) to
+                                Decimal.of(it.value.toLong())
+                        },
+                    )
+                is SplitDto.Exact -> DraftSplit.Exact(split.amounts.entries.associate { MemberRef(it.key) to amount(it.value) })
+                is SplitDto.Itemized, is SplitDto.ItemizedProportional -> DraftSplit.Itemized(split.items().map { it.toDraft(::amount) })
+            },
+        time = DraftTime.Instant(spentAt, tzOffsetMinutes),
+        currency = currency,
         rateToBase = rateToBase,
-        spentAt = spentAt,
-        tzOffsetMinutes = tzOffsetMinutes,
-        categoryId = categoryId?.let { categoryIds[it] ?: CategoryId(it) },
-        note = note,
         kind = if (kind == EntryKindDto.INCOME) EntryKind.INCOME else EntryKind.EXPENSE,
+        category = categoryId?.let { if (it in customCategories) DraftCategoryRef.Custom(it) else DraftCategoryRef.Preset(CategoryId(it)) },
+        note = note,
     )
 }
 
-private fun SplitDto.toSplit(
-    currency: Currency,
-    member: (String) -> MemberId,
-): Split =
-    when (this) {
-        is SplitDto.Equal -> Split.Equal(participants.map(member))
-        is SplitDto.Shares -> Split.Shares(shares.mapKeys { member(it.key) })
-        is SplitDto.Percentage -> Split.Percentage(percent.mapKeys { member(it.key) })
-        is SplitDto.Exact -> Split.Exact(amounts.entries.associate { member(it.key) to Money(it.value, currency) })
-        is SplitDto.Itemized -> items.toItemized(currency, member)
-        is SplitDto.ItemizedProportional -> items.toItemized(currency, member)
-    }
+private fun ItemDto.toDraft(amount: (Long) -> Decimal): DraftItem =
+    DraftItem(label, amount(amountMinor), participants.map { MemberRef(it) }.toSet(), proportional)
 
-private fun List<ItemDto>.toItemized(
-    currency: Currency,
-    member: (String) -> MemberId,
-): Split.Itemized =
-    Split.Itemized(
-        map { item ->
-            Split.Itemized.Item(item.label, Money(item.amountMinor, currency), item.participants.map(member).toSet(), item.proportional)
-        },
-    )
-
-private fun SettlementDto.toSettlement(
-    id: SettlementId,
-    member: (String) -> MemberId,
-): Settlement =
-    Settlement(
-        id = id,
-        from = member(from),
-        to = member(to),
-        amount = Money(amountMinor, Currency.of(currency)),
+private fun SettlementDto.toDraft(): DraftSettlement {
+    val currency = Currency.of(currency)
+    return DraftSettlement(
+        from = MemberRef(from),
+        to = MemberRef(to),
+        amount = Decimal.of(amountMinor, currency.decimalDigits),
+        time = DraftTime.Instant(paidAt, tzOffsetMinutes),
+        currency = currency,
         rateToBase = rateToBase,
-        paidAt = paidAt,
-        tzOffsetMinutes = tzOffsetMinutes,
         note = note,
     )
+}
 
 private inline fun <T> importing(
     what: String,
@@ -217,3 +187,10 @@ fun exportFileName(groupName: String): String {
             .ifEmpty { "group" }
     return "$cleaned.quits.json"
 }
+
+private fun SplitDto.items(): List<ItemDto> =
+    when (this) {
+        is SplitDto.Itemized -> items
+        is SplitDto.ItemizedProportional -> items
+        else -> emptyList()
+    }

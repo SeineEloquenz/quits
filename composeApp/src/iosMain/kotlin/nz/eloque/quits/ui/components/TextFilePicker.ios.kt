@@ -18,16 +18,16 @@ import platform.darwin.NSObject
 
 @Composable
 actual fun rememberTextFilePicker(
-    mimeType: String,
-    onPicked: (String) -> Unit,
+    mimeTypes: List<String>,
+    onPicked: (name: String?, text: String) -> Unit,
 ): () -> Unit {
     val currentOnPicked by rememberUpdatedState(onPicked)
     // UIDocumentPickerViewController holds its delegate weakly, so it must be retained here.
-    val delegate = remember { TextFilePickerDelegate { currentOnPicked(it) } }
-    return remember(mimeType, delegate) {
+    val delegate = remember { TextFilePickerDelegate { name, text -> currentOnPicked(name, text) } }
+    return remember(mimeTypes, delegate) {
         {
-            val type = UTType.typeWithMIMEType(mimeType) ?: UTTypeData
-            val picker = UIDocumentPickerViewController(forOpeningContentTypes = listOf(type), asCopy = true)
+            val types = mimeTypes.mapNotNull { UTType.typeWithMIMEType(it) }.ifEmpty { listOf(UTTypeData) }
+            val picker = UIDocumentPickerViewController(forOpeningContentTypes = types, asCopy = true)
             picker.delegate = delegate
             topViewController()?.presentViewController(picker, animated = true, completion = null)
         }
@@ -35,7 +35,7 @@ actual fun rememberTextFilePicker(
 }
 
 private class TextFilePickerDelegate(
-    private val onText: (String) -> Unit,
+    private val onText: (String?, String) -> Unit,
 ) : NSObject(),
     UIDocumentPickerDelegateProtocol {
     @OptIn(ExperimentalForeignApi::class)
@@ -45,6 +45,6 @@ private class TextFilePickerDelegate(
     ) {
         val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
         val text = NSString.stringWithContentsOfURL(url, NSUTF8StringEncoding, null) ?: return
-        onText(text)
+        onText(url.lastPathComponent, text)
     }
 }

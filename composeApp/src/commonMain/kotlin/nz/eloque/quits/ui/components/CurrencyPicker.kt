@@ -23,9 +23,10 @@ fun CurrencyPickerRow(
     selected: Currency,
     onSelected: (Currency) -> Unit,
     modifier: Modifier = Modifier,
+    codeOnly: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
-    ListPickerRow(icon, fieldLabel, currencyLabel(selected), { open = true }, modifier)
+    ListPickerRow(icon, fieldLabel, if (codeOnly) selected.code else currencyLabel(selected), { open = true }, modifier)
     if (open) CurrencyPickerSheet({ open = false }, onSelected)
 }
 

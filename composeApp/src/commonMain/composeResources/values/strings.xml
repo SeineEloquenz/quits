@@ -42,8 +42,50 @@
 
     <!-- Add group: start a new group or join one -->
     <string name="add_group_title">Add a group</string>
-    <string name="add_group_import_link">Import a group from a file</string>
-    <string name="add_group_import_failed">Could not import this file: %1$s</string>
+    <string name="add_group_import_link">Import from a file</string>
+    <string name="add_group_import_failed">Couldn't import this file: %1$s</string>
+    <string name="import_unrecognized">Quits can't read this file.</string>
+    <string name="import_default_name">Imported group</string>
+    <string name="import_review_title">Import from %1$s</string>
+    <string name="import_review_summary">%1$s has %2$s, %3$s and %4$s.</string>
+    <plurals name="import_members">
+        <item quantity="one">%1$d member</item>
+        <item quantity="other">%1$d members</item>
+    </plurals>
+    <plurals name="import_entries">
+        <item quantity="one">%1$d entry</item>
+        <item quantity="other">%1$d entries</item>
+    </plurals>
+    <plurals name="import_settlements">
+        <item quantity="one">%1$d settlement</item>
+        <item quantity="other">%1$d settlements</item>
+    </plurals>
+    <string name="import_format">File format</string>
+    <string name="import_currency_hint">The file doesn't say which currency the group uses.</string>
+    <string name="import_action">Import</string>
+    <string name="import_best_effort">Other apps round differently, so balances can end up a few cents off.</string>
+    <string name="import_report_problem">Off by more? Report it ›</string>
+    <string name="import_issues_title">Changed on import</string>
+    <string name="import_issue_skipped">Left out %1$s. %2$s</string>
+    <string name="import_issue_amount_rounded">%1$s was rounded to fit its currency.</string>
+    <string name="import_issue_rates_to_fetch">The file has no exchange rates for %1$s. Import fetches each entry's rate to %2$s online.</string>
+    <string name="import_fetching_rates">Fetching rates…</string>
+    <string name="import_rates_failed">Couldn't fetch exchange rates. Check your connection and try again.</string>
+    <string name="import_issue_rate_filled">The file has no exchange rate, so today's is used (%1$s).</string>
+    <string name="import_issue_historical_rates_filled">The file has no exchange rates, so %1$s entries use the rate to %2$s from their own date.</string>
+    <string name="import_origin_titled">“%1$s”</string>
+    <string name="import_origin_entry">Entry %1$d</string>
+    <string name="import_origin_settlement">Settlement %1$d</string>
+    <string name="import_origin_line">Line %1$d</string>
+    <string name="import_skip_mixed_signs">It mixes money paid and money received.</string>
+    <string name="import_skip_zero">Its amount is zero.</string>
+    <string name="import_skip_no_effect">It doesn't change anyone's balance.</string>
+    <string name="import_issue_payments_netted">%1$s had several payers. The file only shows what each is owed back, so that's what they paid here.</string>
+    <string name="import_issue_balance_mismatch">%1$s is at %3$s here but %2$s in the other app.</string>
+    <string name="import_skip_same_member">Someone would pay themselves.</string>
+    <string name="import_skip_unknown_member">It names someone who isn't in the group.</string>
+    <string name="import_skip_no_rate">Couldn't get an exchange rate for it.</string>
+    <string name="import_skip_invalid">Quits couldn't read it.</string>
     <string name="add_group_no_account">No account or sign-up needed</string>
     <string name="onboarding_tagline">Track shared costs with friends and see who owes whom.</string>
     <string name="onboarding_step_create">Create a group for a trip, flat or event</string>
@@ -275,6 +317,7 @@
     <string name="about_source_code">Source code</string>
     <string name="about_license">License</string>
     <string name="about_privacy">Privacy</string>
+    <string name="about_report_issue">Report an issue</string>
     <string name="about_libraries">Libraries</string>
 
     <!-- Currency picker -->
