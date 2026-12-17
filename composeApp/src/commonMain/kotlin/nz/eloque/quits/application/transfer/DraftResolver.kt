@@ -48,13 +48,13 @@ class DraftResolver(
     private val history: FxHistory? = null,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) {
-    /** [baseCurrency] overrides the draft's. Throws [GroupImportException] when the draft's members are not unique. */
+    /** [baseCurrency] applies only to drafts without one, whose rates are relative to it. Throws [GroupImportException] on duplicate members. */
     suspend fun resolve(
         draft: ImportDraft,
         baseCurrency: Currency?,
         fallbackName: String,
     ): Resolution {
-        val base = baseCurrency ?: draft.baseCurrency ?: return Resolution.NeedsBaseCurrency
+        val base = draft.baseCurrency ?: baseCurrency ?: return Resolution.NeedsBaseCurrency
         val run = Run(draft, base, timeZone())
         val group = run.group(draft.groupName?.trim()?.takeIf { it.isNotEmpty() } ?: fallbackName)
         run.checkBalances(group)

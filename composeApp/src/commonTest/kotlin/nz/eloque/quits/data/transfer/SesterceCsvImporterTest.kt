@@ -79,6 +79,13 @@ class SesterceCsvImporterTest {
     }
 
     @Test
+    fun the_group_currency_is_the_one_at_rate_one() {
+        val text = "Date,Title,Paid by A,Paid for A,Currency,Exchange rate\n20230723,Dinner,30,30,USD,1.25\n20230724,Hotel,10,10,EUR,1"
+
+        assertEquals(eur, importer.read(ImportFile("x.csv", text)).baseCurrency)
+    }
+
+    @Test
     fun maps_sesterce_category_keys() {
         val rows =
             listOf("grocery", "bed", "seafood-sushi", "plane", "misc", "chess-figures", "spa-lotus-1")

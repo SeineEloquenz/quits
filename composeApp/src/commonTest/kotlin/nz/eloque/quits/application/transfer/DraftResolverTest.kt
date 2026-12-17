@@ -143,13 +143,13 @@ class DraftResolverTest {
         }
 
     @Test
-    fun asks_for_a_base_currency_only_when_the_draft_has_none() =
+    fun uses_the_given_base_currency_only_when_the_draft_has_none() =
         runTest {
             val noCurrency = draft(entry(), baseCurrency = null)
 
             assertEquals(Resolution.NeedsBaseCurrency, DraftResolver(FakeRates(emptyMap())).resolve(noCurrency, null, "x"))
             assertEquals(usd, resolve(noCurrency, baseCurrency = usd).group.baseCurrency)
-            assertEquals(usd, resolve(draft(entry()), baseCurrency = usd).group.baseCurrency)
+            assertEquals(eur, resolve(draft(entry()), baseCurrency = usd).group.baseCurrency)
         }
 
     @Test

@@ -58,8 +58,8 @@ class SesterceCsvImporter : GroupImporter {
                         Currency.parse(it)
                             ?: throw IllegalArgumentException("unknown currency $it")
                     }
-                if (baseCurrency == null && currency != null) baseCurrency = currency
                 val rate = cell(header.exchangeRate).takeIf { it.isNotEmpty() }?.let { rateToBase(it) }
+                if (baseCurrency == null && currency != null && (rate == null || rate == 1.0)) baseCurrency = currency
                 val time = DraftTime.Date(parseDate(cell(date)))
                 val category = cell(header.category)
                 if (category.lowercase() in TRANSFER_CATEGORIES && paid.size == 1 && owed.size == 1) {
