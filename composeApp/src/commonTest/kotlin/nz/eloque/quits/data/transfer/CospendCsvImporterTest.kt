@@ -121,6 +121,16 @@ class CospendCsvImporterTest {
         }
 
     @Test
+    fun blank_weights_count_as_one() =
+        runTest {
+            val text = "what,amount,date,payer_name,payer_weight,owers\nTaxi,10,2024-02-01,Dan,,\"Dan,Eve\""
+
+            val group = resolve(text, baseCurrency = eur).group
+
+            assertEquals(Split.Equal(listOf(group.member("Dan"), group.member("Eve"))), group.entries.single().split)
+        }
+
+    @Test
     fun reads_a_moneybuster_export() =
         runTest {
             val text =

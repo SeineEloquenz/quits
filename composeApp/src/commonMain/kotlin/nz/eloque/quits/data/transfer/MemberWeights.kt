@@ -4,6 +4,9 @@ import nz.eloque.quits.application.transfer.Decimal
 import nz.eloque.quits.application.transfer.DraftSplit
 import nz.eloque.quits.application.transfer.MemberRef
 
+/** A member weight cell, where blank or unreadable means the default weight of 1. */
+internal fun parseWeight(text: String): Decimal = text.takeIf { it.isNotBlank() }?.let { parseAmount(it) } ?: Decimal.of(1)
+
 /** Weighs each ower by their member weight, counted once per listing, and evenly when all weights are zero. */
 internal fun memberWeightSplit(
     owers: List<String>,

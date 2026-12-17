@@ -43,7 +43,7 @@ class CospendCsvImporter : GroupImporter {
             section.rows.forEach { row ->
                 val name = section.cell(row, "name")
                 if (name.isEmpty()) return@forEach
-                members.getOrPut(name) { parseAmount(section.cell(row, "weight")) ?: Decimal.of(1) }
+                members.getOrPut(name) { parseWeight(section.cell(row, "weight")) }
                 section.cell(row, "id").takeIf { it.isNotEmpty() }?.let { idToName[it] = name }
             }
         }
@@ -79,18 +79,11 @@ class CospendCsvImporter : GroupImporter {
                 fun cell(name: String) = section.cell(row, name)
                 val title = cell("what")
                 if (cell("deleted") == "1") return@forEach
-                if (title == PLACEHOLDER_BILL) {
-                    cell("payer_name").takeIf { it.isNotEmpty() }?.let {
-                        members.getOrPut(it) {
-                            parseAmount(cell("payer_weight"))
-                                ?: Decimal.of(1)
-                        }
-                    }
-                    return@forEach
-                }
+                val payer = cell("payer_name")
+                if (payer.isNotEmpty()) members.getOrPut(payer) { parseWeight(cell("payer_weight")) }
+                if (title == PLACEHOLDER_BILL) return@forEach
                 try {
-                    val payer = cell("payer_name").ifEmpty { throw IllegalArgumentException("no payer") }
-                    members.getOrPut(payer) { parseAmount(cell("payer_weight")) ?: Decimal.of(1) }
+                    if (payer.isEmpty()) throw IllegalArgumentException("no payer")
                     val owers =
                         cell("owerids").takeIf { it.isNotEmpty() && idToName.isNotEmpty() }?.split(',')?.map {
                             idToName[it.trim()] ?: throw IllegalArgumentException("unknown ower id ${it.trim()}")

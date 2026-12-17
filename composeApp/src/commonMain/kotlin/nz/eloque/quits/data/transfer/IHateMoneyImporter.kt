@@ -59,7 +59,7 @@ class IHateMoneyImporter : GroupImporter {
             } ?: csvBills(file.text, issues)
 
         val weights = linkedMapOf<String, Decimal>()
-        bills.forEach { weights.getOrPut(it.payer) { parseAmount(it.payerWeight) ?: Decimal.of(1) } }
+        bills.forEach { weights.getOrPut(it.payer) { parseWeight(it.payerWeight) } }
         bills.forEach { bill -> bill.owers.forEach { weights.getOrPut(it) { Decimal.of(1) } } }
 
         val currencies = bills.mapNotNull { currency(it.currency) }.toSet()
