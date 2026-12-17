@@ -112,6 +112,24 @@ class CospendCsvImporterTest {
         }
 
     @Test
+    fun main_currency_names_resolve_the_same_everywhere() {
+        fun currency(name: String) =
+            importer
+                .read(
+                    ImportFile(
+                        null,
+                        "what,amount,date,payer_name,payer_weight,owers\nTaxi,1,2024-02-01,Dan,1,Dan\n\ncurrencyname,exchange_rate\n$name,1",
+                    ),
+                )
+                .baseCurrency
+
+        assertEquals(eur, currency("Euro"))
+        assertEquals(eur, currency("€"))
+        assertEquals(Currency.of("CHF"), currency("CHF"))
+        assertNull(currency("$"))
+    }
+
+    @Test
     fun blank_weights_count_as_one() =
         runTest {
             val text = "what,amount,date,payer_name,payer_weight,owers\nTaxi,10,2024-02-01,Dan,,\"Dan,Eve\""

@@ -293,10 +293,7 @@ class DraftResolver(
         private fun time(time: DraftTime): Pair<Long, Int> =
             when (time) {
                 is DraftTime.Instant -> time.millis to (time.tzOffsetMinutes ?: offsetAt(Instant.fromEpochMilliseconds(time.millis)))
-                is DraftTime.Date -> {
-                    val instant = time.date.atTime(12, 0).toInstant(zone)
-                    instant.toEpochMilliseconds() to offsetAt(instant)
-                }
+                is DraftTime.Date -> time.date.atTime(12, 0).toInstant(TimeZone.UTC).toEpochMilliseconds() to 0
             }
 
         private fun offsetAt(instant: Instant): Int = zone.offsetAt(instant).totalSeconds / 60

@@ -264,14 +264,14 @@ class DraftResolverTest {
         }
 
     @Test
-    fun dates_without_time_land_at_noon_in_the_device_zone() =
+    fun dates_without_time_land_at_utc_noon_on_any_device() =
         runTest {
             val auckland = TimeZone.of("Pacific/Auckland")
 
             val entry = resolve(draft(entry(time = DraftTime.Date(LocalDate(2026, 1, 15)))), zone = auckland).group.entries.single()
 
-            assertEquals(780, entry.tzOffsetMinutes)
-            assertEquals(1_768_431_600_000L, entry.spentAt)
+            assertEquals(0, entry.tzOffsetMinutes)
+            assertEquals(1_768_478_400_000L, entry.spentAt)
         }
 
     @Test

@@ -12,9 +12,7 @@ import nz.eloque.quits.application.transfer.ImportFile
 import nz.eloque.quits.application.transfer.ImportIssue
 import nz.eloque.quits.application.transfer.ImportOrigin
 import nz.eloque.quits.application.transfer.MemberRef
-import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
-import nz.eloque.quits.domain.CurrencyCatalog
 import nz.eloque.quits.domain.Decimal
 import nz.eloque.quits.domain.PresetCategoryIds
 import kotlin.time.Duration.Companion.seconds
@@ -208,12 +206,35 @@ class CospendCsvImporter : GroupImporter {
             )
 
         /** Cospend's currency names are free text, such as "EUR", "€" or "Euro". */
-        fun currencyNamed(name: String): Currency? =
-            Currency.parse(name) ?: name.trim().takeIf { it.isNotEmpty() }?.let { text ->
-                Currencies.all
-                    .filter { CurrencyCatalog.symbolOf(it.code) == text || Currencies.displayName(it).equals(text, ignoreCase = true) }
-                    .singleOrNull()
-            }
+        fun currencyNamed(name: String): Currency? = Currency.parse(name) ?: CURRENCY_NAMES[name.trim().lowercase()]?.let(Currency::of)
+
+        /** Unambiguous symbols and English names, so the result does not depend on the device's language. */
+        val CURRENCY_NAMES =
+            mapOf(
+                "€" to "EUR",
+                "euro" to "EUR",
+                "euros" to "EUR",
+                "£" to "GBP",
+                "pound sterling" to "GBP",
+                "us$" to "USD",
+                "us dollar" to "USD",
+                "us dollars" to "USD",
+                "¥" to "JPY",
+                "yen" to "JPY",
+                "₹" to "INR",
+                "₩" to "KRW",
+                "₺" to "TRY",
+                "₽" to "RUB",
+                "₪" to "ILS",
+                "₫" to "VND",
+                "zł" to "PLN",
+                "kč" to "CZK",
+                "r$" to "BRL",
+                "a$" to "AUD",
+                "c$" to "CAD",
+                "chf" to "CHF",
+                "fr." to "CHF",
+            )
 
         /** The sample row of Cospend's import template. */
         const val PLACEHOLDER_BILL = "deleteMeIfYouWant"
