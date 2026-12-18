@@ -9,7 +9,7 @@ let
   # github:SeineEloquenz/ci (it scans this file).
   buildToolsVersion = "37.0.0";
   buildToolsVersions = [ buildToolsVersion ];
-  platformVersions = [ "37" ];
+  platformVersions = [ "37.2" ];
 
   # Cosmetic node version label the Kotlin/Wasm tooling looks for; must match KOTLIN_NODE_VERSION
   nodeVersion = "25.0.0";

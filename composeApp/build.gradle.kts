@@ -89,7 +89,14 @@ kotlin {
 
     android {
         namespace = "nz.eloque.quits.shared"
-        compileSdk = libs.versions.compileSdk.get().toInt()
+        compileSdk {
+            val (api, minor) =
+                libs.versions.compileSdk
+                    .get()
+                    .split(".")
+                    .map(String::toInt)
+            version = release(api) { minorApiLevel = minor }
+        }
         buildToolsVersion = libs.versions.buildTools.get()
         minSdk = libs.versions.minSdk.get().toInt()
 

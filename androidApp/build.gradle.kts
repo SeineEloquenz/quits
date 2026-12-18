@@ -12,7 +12,14 @@ android {
     }
 
     namespace = "nz.eloque.quits"
-    compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdk {
+        val (api, minor) =
+            libs.versions.compileSdk
+                .get()
+                .split(".")
+                .map(String::toInt)
+        version = release(api) { minorApiLevel = minor }
+    }
     buildToolsVersion = libs.versions.buildTools.get()
 
     defaultConfig {
