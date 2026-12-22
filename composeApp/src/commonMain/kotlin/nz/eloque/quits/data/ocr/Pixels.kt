@@ -72,32 +72,22 @@ internal class Pixels(
             },
         )
 
-    /** Samples the quadrilateral [corners], clockwise from top left, into a [outWidth] by [outHeight] image. */
+    /** Samples the rectangle [corners], clockwise from top left, into a [outWidth] by [outHeight] image. */
     fun warped(
         corners: List<Point>,
         outWidth: Int,
         outHeight: Int,
     ): Pixels {
-        val h =
-            homography(
-                listOf(
-                    Point(0f, 0f),
-                    Point(outWidth.toFloat(), 0f),
-                    Point(outWidth.toFloat(), outHeight.toFloat()),
-                    Point(0f, outHeight.toFloat()),
-                ),
-                corners,
-            )
+        val (origin, right, _, down) = corners
         return Pixels(
             outWidth,
             outHeight,
             IntArray(outWidth * outHeight) { i ->
-                val x = i % outWidth + 0.5
-                val y = i / outWidth + 0.5
-                val w = h[6] * x + h[7] * y + h[8]
+                val u = (i % outWidth + 0.5f) / outWidth
+                val v = (i / outWidth + 0.5f) / outHeight
                 sample(
-                    ((h[0] * x + h[1] * y + h[2]) / w - 0.5).toFloat(),
-                    ((h[3] * x + h[4] * y + h[5]) / w - 0.5).toFloat(),
+                    origin.x + (right.x - origin.x) * u + (down.x - origin.x) * v - 0.5f,
+                    origin.y + (right.y - origin.y) * u + (down.y - origin.y) * v - 0.5f,
                     clamp = false,
                 )
             },
@@ -140,38 +130,6 @@ internal class Pixels(
         } else {
             0
         }
-}
-
-/** The 3x3 projective transform, row-major, that maps each of [from] to the matching point of [to]. */
-internal fun homography(
-    from: List<Point>,
-    to: List<Point>,
-): DoubleArray {
-    val m = Array(8) { DoubleArray(9) }
-    for (i in 0 until 4) {
-        val (x, y) = from[i]
-        val (u, v) = to[i]
-        m[2 * i] = doubleArrayOf(x.toDouble(), y.toDouble(), 1.0, 0.0, 0.0, 0.0, -u.toDouble() * x, -u.toDouble() * y, u.toDouble())
-        m[2 * i + 1] = doubleArrayOf(0.0, 0.0, 0.0, x.toDouble(), y.toDouble(), 1.0, -v.toDouble() * x, -v.toDouble() * y, v.toDouble())
-    }
-    for (col in 0 until 8) {
-        val pivot = (col until 8).maxBy { kotlin.math.abs(m[it][col]) }
-        m[col] = m[pivot].also { m[pivot] = m[col] }
-        for (row in 0 until 8) {
-            if (row == col || m[col][col] == 0.0) continue
-            val f = m[row][col] / m[col][col]
-            for (k in col until 9) m[row][k] -= f * m[col][k]
-        }
-    }
-    return DoubleArray(9) { i ->
-        if (i == 8) {
-            1.0
-        } else if (m[i][i] == 0.0) {
-            0.0
-        } else {
-            m[i][8] / m[i][i]
-        }
-    }
 }
 
 /** Decodes [image] and turns it clockwise by [quarterTurns]. */

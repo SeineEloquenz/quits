@@ -60,9 +60,3 @@ jobs:
         with:
           name: apk
           path: androidApp/build/outputs/apk/debug
-
-      - name: Upload ONNX Runtime AAR
-        uses: actions/upload-artifact@v7
-        with:
-          name: onnxruntime-aar
-          path: androidApp/build/onnxruntime/onnxruntime-android.aar

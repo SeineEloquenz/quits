@@ -88,6 +88,7 @@ import nz.eloque.quits.resources.editor_label_title
 import nz.eloque.quits.resources.editor_save_default
 import nz.eloque.quits.resources.editor_using_default
 import nz.eloque.quits.resources.scan_choose_image
+import nz.eloque.quits.resources.scan_failed
 import nz.eloque.quits.resources.scan_reading
 import nz.eloque.quits.resources.scan_receipt
 import nz.eloque.quits.resources.scan_take_photo
@@ -126,6 +127,13 @@ fun EntryEditorScreen(
     val picker = rememberReceiptImagePicker { viewModel.scanReceipt(it) }
 
     if (state.scanning) ScanningDialog()
+    if (state.scanFailed) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissScanFailure,
+            text = { Text(stringResource(Res.string.scan_failed)) },
+            confirmButton = { TextButton(onClick = viewModel::dismissScanFailure) { Text(stringResource(Res.string.action_ok)) } },
+        )
+    }
 
     LaunchedEffect(Unit) {
         viewModel.saved.collect { onDone() }
@@ -244,7 +252,6 @@ fun EntryEditorScreen(
                 review = review,
                 members = state.form.members,
                 formCurrency = state.form.currency,
-                recentCurrencies = state.recentCurrencies,
                 replacesItems =
                     !state.reviewReopened &&
                         state.form.splitKind == SplitKind.ITEMIZED &&

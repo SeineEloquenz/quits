@@ -122,10 +122,6 @@ import nz.eloque.quits.resources.review_all_assigned
 import nz.eloque.quits.resources.review_check_amounts
 import nz.eloque.quits.resources.review_check_lines
 import nz.eloque.quits.resources.review_currency_detected
-import nz.eloque.quits.resources.review_currency_expense
-import nz.eloque.quits.resources.review_currency_from_receipt
-import nz.eloque.quits.resources.review_currency_other
-import nz.eloque.quits.resources.review_currency_recent
 import nz.eloque.quits.resources.review_discard
 import nz.eloque.quits.resources.review_discard_changes_title
 import nz.eloque.quits.resources.review_discard_title
@@ -146,9 +142,9 @@ import nz.eloque.quits.resources.review_nothing
 import nz.eloque.quits.resources.review_replace
 import nz.eloque.quits.resources.review_replace_message
 import nz.eloque.quits.resources.review_replace_title
+import nz.eloque.quits.resources.review_reread_message
 import nz.eloque.quits.resources.review_resize
 import nz.eloque.quits.resources.review_rotate
-import nz.eloque.quits.resources.review_rotate_message
 import nz.eloque.quits.resources.review_skipped
 import nz.eloque.quits.resources.review_tap_to_add
 import nz.eloque.quits.resources.review_title
@@ -158,7 +154,6 @@ import nz.eloque.quits.resources.review_unassigned
 import nz.eloque.quits.resources.review_use_lines
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.MemberAvatar
-import nz.eloque.quits.ui.components.currencyLabel
 import nz.eloque.quits.ui.components.display
 import nz.eloque.quits.util.newId
 import org.jetbrains.compose.resources.StringResource
@@ -174,7 +169,6 @@ fun ReceiptReviewScreen(
     review: ReceiptReview,
     members: List<MemberInput>,
     formCurrency: Currency,
-    recentCurrencies: List<Currency>,
     replacesItems: Boolean,
     reopened: Boolean,
     edited: Boolean,
@@ -186,10 +180,9 @@ fun ReceiptReviewScreen(
 ) {
     var confirmReplace by remember { mutableStateOf(false) }
     var confirmMismatch by remember { mutableStateOf(false) }
-    var confirmRotate by remember { mutableStateOf(false) }
+    var confirmReread by remember { mutableStateOf<(() -> Unit)?>(null) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var pickCurrency by remember { mutableStateOf(false) }
-    var currencyMenu by remember { mutableStateOf(false) }
     var person by remember { mutableStateOf<MemberId?>(null) }
     var currencySeen by rememberSaveable { mutableStateOf(false) }
     var selected by remember { mutableStateOf<String?>(null) }
@@ -213,12 +206,10 @@ fun ReceiptReviewScreen(
     }
     val apply = { if (replacesItems) confirmReplace = true else onDone() }
     val mismatch = review.difference()?.takeIf { !it.isZero && review.itemized }
-    val suggestions =
-        buildList {
-            review.detected?.let { add(it to Res.string.review_currency_from_receipt) }
-            add(formCurrency to Res.string.review_currency_expense)
-            recentCurrencies.forEach { add(it to Res.string.review_currency_recent) }
-        }.distinctBy { it.first }
+    val reread = { action: () -> Unit -> if (edited || reopened) confirmReread = action else action() }
+    val switchCurrency = { currency: Currency ->
+        if (review.keepsAmountsIn(currency)) onCurrency(currency) else reread { onCurrency(currency) }
+    }
     val detectedOther = review.detected?.takeIf { it != formCurrency && it == review.currency && !currencySeen }
     val colors = MaterialTheme.colorScheme
     val chipColor = if (detectedOther != null) colors.tertiaryContainer else Color.Transparent
@@ -235,44 +226,19 @@ fun ReceiptReviewScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { if (edited || reopened) confirmRotate = true else onRotate() }) {
+                    IconButton(onClick = { reread(onRotate) }) {
                         Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(Res.string.review_rotate))
                     }
-                    Box {
-                        AssistChip(
-                            onClick = {
-                                currencySeen = true
-                                currencyMenu = true
-                            },
-                            label = { Text(review.currency.code) },
-                            trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
-                            colors = AssistChipDefaults.assistChipColors(containerColor = chipColor),
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-                        DropdownMenu(expanded = currencyMenu, onDismissRequest = { currencyMenu = false }) {
-                            suggestions.forEach { (currency, reason) ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Column {
-                                            Text(currencyLabel(currency))
-                                            Note(stringResource(reason), colors.onSurfaceVariant)
-                                        }
-                                    },
-                                    onClick = {
-                                        currencyMenu = false
-                                        onCurrency(currency)
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(Res.string.review_currency_other)) },
-                                onClick = {
-                                    currencyMenu = false
-                                    pickCurrency = true
-                                },
-                            )
-                        }
-                    }
+                    AssistChip(
+                        onClick = {
+                            currencySeen = true
+                            pickCurrency = true
+                        },
+                        label = { Text(review.currency.code) },
+                        trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
+                        colors = AssistChipDefaults.assistChipColors(containerColor = chipColor),
+                        modifier = Modifier.padding(end = 8.dp),
+                    )
                 },
             )
             detectedOther?.let { detected ->
@@ -290,7 +256,7 @@ fun ReceiptReviewScreen(
                     Row(Modifier.align(Alignment.End)) {
                         TextButton(onClick = {
                             currencySeen = true
-                            onCurrency(formCurrency)
+                            switchCurrency(formCurrency)
                         }) { Text(stringResource(Res.string.review_keep_currency, formCurrency.code)) }
                         TextButton(onClick = { currencySeen = true }) { Text(stringResource(Res.string.action_ok)) }
                     }
@@ -381,7 +347,7 @@ fun ReceiptReviewScreen(
             }
         }
     }
-    if (pickCurrency) CurrencyPickerSheet(onDismiss = { pickCurrency = false }, onSelected = onCurrency)
+    if (pickCurrency) CurrencyPickerSheet(onDismiss = { pickCurrency = false }, onSelected = switchCurrency)
     if (confirmDiscard) {
         Confirm(
             title = stringResource(if (reopened) Res.string.review_discard_changes_title else Res.string.review_discard_title),
@@ -391,17 +357,17 @@ fun ReceiptReviewScreen(
             dismiss = stringResource(Res.string.action_cancel),
         ) { confirmDiscard = false }
     }
-    if (confirmRotate) {
+    confirmReread?.let { action ->
         Confirm(
             title = stringResource(Res.string.review_discard_changes_title),
-            text = stringResource(Res.string.review_rotate_message),
-            confirm = stringResource(Res.string.review_rotate),
+            text = stringResource(Res.string.review_reread_message),
+            confirm = stringResource(Res.string.review_discard),
             onConfirm = {
-                confirmRotate = false
-                onRotate()
+                confirmReread = null
+                action()
             },
             dismiss = stringResource(Res.string.action_cancel),
-        ) { confirmRotate = false }
+        ) { confirmReread = null }
     }
     if (confirmMismatch && mismatch != null) {
         val total = Money.parse(review.total, review.currency) ?: mismatch

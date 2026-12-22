@@ -92,19 +92,12 @@ class ReceiptReviewTest {
     }
 
     @Test
-    fun a_currency_with_other_decimals_reads_again_and_keeps_lines_names_and_people() {
-        val back = changed().inCurrency(jpy).inCurrency(eur)
-        assertEquals(listOf("Cappuccino", "Sahne", "Tip"), back.lines.map { it.label })
-        assertEquals(listOf(setOf(b), setOf(a), setOf(a)), back.lines.map { it.people })
-        assertEquals("4.10", back.skipped.first { it.label == "Kuchen" }.amount)
-    }
-
-    @Test
-    fun a_removed_line_takes_the_amount_read_in_the_new_currency() {
-        val review = receiptReview(ByteArray(0), yen, eur, null)
-        val gyoza = review.lines.first { it.label == "Gyoza" }.id
-        val read = review.withoutLine(gyoza).inCurrency(jpy)
-        assertEquals("400", read.skipped.first { it.label == "Gyoza" }.amount)
+    fun a_currency_with_other_decimals_reads_the_receipt_again() {
+        val review = receiptReview(ByteArray(0), yen, eur, null).copy(quarterTurns = 1)
+        val read = review.withoutLine(review.lines.first().id).inCurrency(jpy)
+        assertFalse(review.keepsAmountsIn(jpy))
+        assertEquals(listOf("1200", "400"), read.lines.map { it.amount })
+        assertEquals(1, read.quarterTurns)
     }
 
     @Test
@@ -132,23 +125,6 @@ class ReceiptReviewTest {
         assertTrue(reopened.skipped.any { it.id == cream })
         assertEquals("7.50", reopened.total)
         assertFalse(reopened.difference()!!.isZero)
-    }
-
-    @Test
-    fun reopening_after_the_expense_changed_currency_reads_the_amounts_again() {
-        val applied = receiptReview(ByteArray(0), yen, jpy, jpy).withEveryone(listOf(a), onlyUnassigned = false)
-        val form = form().withReview(applied).withCurrency(eur)
-        val reopened = applied.reopened(form.items).inCurrency(form.currency)
-        assertTrue(reopened.ready)
-        assertEquals(listOf(setOf(a), setOf(a)), reopened.lines.map { it.people })
-    }
-
-    @Test
-    fun a_switch_to_other_decimals_keeps_the_fee_toggle() {
-        val review = receiptReview(ByteArray(0), yen, jpy, jpy)
-        val gyoza = review.lines.first { it.label == "Gyoza" }.id
-        val euros = review.withLine(gyoza) { it.copy(fee = true) }.inCurrency(eur)
-        assertTrue(euros.lines.first { it.label == "Gyoza" }.fee)
     }
 
     @Test

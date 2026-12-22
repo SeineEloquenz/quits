@@ -415,13 +415,9 @@
     <string name="review_currency_detected">Amounts read as %1$s. Done switches the expense from %2$s to %1$s.</string>
     <string name="review_resize">Resize the list</string>
     <string name="review_rotate">Rotate photo</string>
-    <string name="review_rotate_message">The photo is read again after turning it, so your changes to this receipt are lost.</string>
+    <string name="review_reread_message">The photo is read again, so your changes to this receipt are lost.</string>
     <string name="editor_edit_receipt">Edit on receipt</string>
     <string name="review_hint_person">Tap everything %1$s had, in the list or on the photo.</string>
-    <string name="review_currency_from_receipt">Read from the receipt</string>
-    <string name="review_currency_expense">This expense's currency</string>
-    <string name="review_currency_recent">Used recently in this group</string>
-    <string name="review_currency_other">Other currency…</string>
     <string name="editor_receipt_shares">Per person, from the receipt</string>
     <string name="review_everyone_rest">Everyone shares the rest</string>
     <string name="review_everyone_all">Everyone shares everything</string>

@@ -42,6 +42,6 @@ class AndroidOcrRuntime(
     companion object {
         /** Whether the bundled ONNX Runtime is built for this install's ABI. */
         val supported: Boolean
-            get() = Build.SUPPORTED_ABIS.first() in setOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            get() = Build.SUPPORTED_ABIS.first() in setOf("arm64-v8a", "armeabi-v7a")
     }
 }

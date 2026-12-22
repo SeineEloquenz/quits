@@ -57,9 +57,9 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun splits_fused_quantity_lines_where_quantity_times_price_matches() {
+    fun strips_quantities_from_labels() {
         val lines =
-            receiptRow("Pierogi", "1x26,0026,00", 0) + receiptRow("2[REG]Lemoniada", "2x4,909,80B", 1) +
+            receiptRow("1x Pierogi", "26,00", 0) + receiptRow("2[REG]Lemoniada", "9,80B", 1) +
                 receiptRow("1[REG]BLACK SAKURA", "4,00", 2) +
                 receiptRow("1x 1 Pfund Fritten", "6,50", 3) +
                 receiptRow("Suma", "46,30", 4) + receiptRow("Karta", "46,30", 5)

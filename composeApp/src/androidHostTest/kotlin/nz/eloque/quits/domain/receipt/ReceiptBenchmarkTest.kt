@@ -12,9 +12,8 @@ class ReceiptBenchmarkTest {
         val report = StringBuilder()
         for (fixture in loadFixtures(File(javaClass.classLoader!!.getResource("receipts")!!.toURI()))) {
             val parsed = parseReceipt(fixture.ocr, fixture.currency)
-            val group = if (fixture.set.startsWith("held-out")) "held-out" else "all"
             val (matched, totalRight) = scores.getOrPut(fixture.set) { ReceiptScore() }.add(fixture, parsed)
-            scores.getOrPut(group) { ReceiptScore() }.add(fixture, parsed)
+            scores.getOrPut("all") { ReceiptScore() }.add(fixture, parsed)
             report.appendLine(
                 "${fixture.name}: total ${if (totalRight) "ok" else "${parsed.total?.minorUnits} != ${fixture.total}"}, " +
                     "lines $matched/${fixture.lines.size} (found ${parsed.items.size + parsed.fees.size}) " +
@@ -32,6 +31,6 @@ class ReceiptBenchmarkTest {
 
     private companion object {
         const val BASELINE_TOTAL_PERCENT = 88
-        const val BASELINE_FULLY_RIGHT_PERCENT = 73
+        const val BASELINE_FULLY_RIGHT_PERCENT = 78
     }
 }

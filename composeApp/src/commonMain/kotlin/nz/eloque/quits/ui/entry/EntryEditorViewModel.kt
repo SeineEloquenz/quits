@@ -51,7 +51,6 @@ import nz.eloque.quits.resources.error_paid_sum
 import nz.eloque.quits.resources.error_percent_sum
 import nz.eloque.quits.resources.rate_cached
 import nz.eloque.quits.resources.rate_fetch_failed
-import nz.eloque.quits.resources.scan_failed
 import nz.eloque.quits.util.currentOffsetMinutes
 import nz.eloque.quits.util.formatLocalDate
 import nz.eloque.quits.util.newId
@@ -75,6 +74,7 @@ data class EntryEditorUiState(
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
     val scanning: Boolean = false,
+    val scanFailed: Boolean = false,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
     /** Whether [review] was opened again from lines already applied. */
@@ -83,8 +83,6 @@ data class EntryEditorUiState(
     val reviewEdited: Boolean = false,
     /** The receipt the itemized lines came from, for checking them against it again. */
     val appliedReview: ReceiptReview? = null,
-    /** The currencies of the group's latest entries, newest first. */
-    val recentCurrencies: List<Currency> = emptyList(),
 ) {
     val kind: EntryKind get() = form.kind
 }
@@ -109,8 +107,7 @@ class EntryEditorViewModel(
         viewModelScope.launch {
             val group = repo.load(groupId) ?: return@launch
             val existing = entryId?.let { id -> group.entries.firstOrNull { it.id.value == id } }
-            val recent = group.entries.sortedByDescending { it.spentAt }.map { it.currency }.distinct().take(RECENT_CURRENCIES)
-            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first()).copy(recentCurrencies = recent)
+            _state.value = initialState(group, existing, repo.defaultSplitFlow(groupId).first())
         }
     }
 
@@ -319,7 +316,7 @@ class EntryEditorViewModel(
     val canScan: Boolean get() = ocr != null
 
     fun scanReceipt(
-        image: ByteArray,
+        image: ByteArray?,
         quarterTurns: Int = 0,
     ) {
         val ocr = ocr ?: return
@@ -327,14 +324,14 @@ class EntryEditorViewModel(
         viewModelScope.launch {
             val lines =
                 try {
-                    ocr.read(image, quarterTurns)
+                    image?.let { ocr.read(it, quarterTurns) }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     null
                 }
-            if (lines == null) {
-                _state.update { it.copy(scanning = false, error = getString(Res.string.scan_failed)) }
+            if (image == null || lines == null) {
+                _state.update { it.copy(scanning = false, scanFailed = true) }
             } else {
                 val currency = _state.value.form.currency
                 val review =
@@ -346,6 +343,8 @@ class EntryEditorViewModel(
             }
         }
     }
+
+    fun dismissScanFailure() = _state.update { it.copy(scanFailed = false) }
 
     /** Turns the photo under review clockwise and reads it again, dropping what was entered so far. */
     fun rotateReceipt() {
@@ -404,5 +403,3 @@ suspend fun EntryValidationError.message(): String =
         is EntryValidationError.ItemsSum -> getString(Res.string.error_items_sum)
         is EntryValidationError.DiscountTooLarge -> getString(Res.string.error_discount_too_large)
     }
-
-private const val RECENT_CURRENCIES = 3

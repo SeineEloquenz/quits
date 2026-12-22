@@ -56,9 +56,6 @@ private const val UNREAD_FEE_SHARE = 0.2
 /** Fewest aligned amounts that make a price column. */
 private const val COLUMN_SIZE = 3
 
-/** Digits OCR misreads, each with what it may really have been. */
-private val CONFUSIONS = mapOf('0' to "68", '3' to "8", '5' to "6", '6' to "058", '8' to "036", '1' to "7", '7' to "1")
-
 /** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
 fun parseReceipt(
     lines: List<OcrLine>,
@@ -73,7 +70,6 @@ fun parseReceipt(
     val fallback = fallbackReading(layout)
     val reading =
         columns.mapNotNull { bestReading(it) }.maxByOrNull { it.score() }
-            ?: columns.filter { it.paidAgain }.flatMap { repairedReadings(it) }.maxByOrNull { it.score() }
             ?: fallback
     val chosen = if (reading.trivial && (fallback.totalValue ?: 0) > (reading.totalValue ?: 0)) fallback else reading
     return chosen.unlessTrivial().withUnreadTotal(layout).toReceipt(rows)
@@ -188,7 +184,7 @@ private fun Token.amount(
     val trimmed = text.trim()
     val core = trimmed.trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
     if (trimmed.count { it.isLetter() } - core.count { it.isLetter() } > MAX_AFFIX_LETTERS) return null
-    val minor = minorUnits(core, currency, style) ?: quantityTotal(core, currency, style) ?: return null
+    val minor = minorUnits(core, currency, style) ?: return null
     return PricedToken(this, Money(minor, currency))
 }
 
@@ -212,25 +208,8 @@ private fun minorUnits(
     return if (lead == "-" || trail == "-") -minor else minor
 }
 
-/** The line total of a quantity line OCR fused into one token, such as "2x4,909,80". */
-private fun quantityTotal(
-    core: String,
-    currency: Currency,
-    style: Style,
-): Long? {
-    val match = FUSED_QUANTITY.matchEntire(core) ?: return null
-    val quantity = match.groupValues[1].toLong()
-    val rest = match.groupValues[2]
-    return (1 until rest.length).firstNotNullOfOrNull { i ->
-        val unit = minorUnits(rest.substring(0, i), currency, style) ?: return@firstNotNullOfOrNull null
-        minorUnits(rest.substring(i), currency, style)?.takeIf { it == quantity * unit && it > 0 }
-    }
-}
-
 // Currency codes and tax letters. A longer word glued to a number, as in "1[REG]BLACK", makes it part of a label.
 private const val MAX_AFFIX_LETTERS = 3
-
-private val FUSED_QUANTITY = Regex("^(\\d{1,2})[xX×*](\\d.*)$")
 
 /** Groups lines whose vertical extents mostly overlap, ordered top to bottom and left to right. */
 private fun groupRows(lines: List<OcrLine>): List<Row> {
@@ -245,21 +224,18 @@ private fun groupRows(lines: List<OcrLine>): List<Row> {
     return rows.map { cells -> Row(cells.sortedBy { it.box.left }) }
 }
 
-private fun Row.center() = (box.top + box.bottom) / 2
-
 private val Row.rightmostValue: Long get() = amounts.maxBy { it.token.right }.money.minorUnits
 
-/** The amount rows of a receipt with the slant of its right-aligned amounts. */
+/** The amount rows of a receipt. */
 private class Layout(
     val rows: List<Row>,
 ) {
-    private val slope = medianSlope(rows.map { row -> row.center() to row.amounts.maxOf { it.token.right } })
     private val tolerance = ALIGNMENT * (rows.map { it.box.bottom - it.box.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
 
-    /** Slope-corrected right edges that enough amounts align to, as price columns. */
+    /** Right edges that enough amounts align to, as price columns. */
     val priceColumns: List<Float> =
         rows
-            .map { row -> row.amounts.maxOf { it.token.right } - slope * row.center() }
+            .map { row -> row.amounts.maxOf { it.token.right } }
             .sorted()
             .fold(mutableListOf<MutableList<Float>>()) { clusters, edge ->
                 if (clusters.lastOrNull()?.let { edge - it.last() <= tolerance } ==
@@ -280,9 +256,9 @@ private class Layout(
     ): Column {
         val anchor = rows[t]
         val total = anchor.amounts.maxBy { it.token.right }
+        val x = column ?: total.token.right
         val aligned =
             rows.subList(0, t).mapNotNull { row ->
-                val x = column?.let { it + slope * row.center() } ?: (total.token.right + slope * (row.center() - anchor.center()))
                 row.amounts
                     .filter { abs(it.token.right - x) <= tolerance }
                     .minByOrNull { abs(it.token.right - x) }
@@ -290,20 +266,7 @@ private class Layout(
             }
         val paidAgain = rows.drop(t + 1).any { row -> row.amounts.any { it.money == total.money } }
         val printedBefore = rows.subList(0, t).filter { row -> row.amounts.any { it.money == total.money } }
-        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore, isTenderOrChange(t))
-    }
-
-    /** Whether row [t] is cash handed over or change, which leaves the real total printed further up. */
-    private fun isTenderOrChange(t: Int): Boolean {
-        val value = rows[t].rightmostValue
-
-        fun printedAbove(
-            row: Int,
-            amount: Long,
-        ) = amount > 0 && rows.subList(0, row).any { r -> r.amounts.any { it.money.minorUnits == amount } }
-        val asCash = (t + 1..minOf(t + 2, rows.lastIndex)).any { printedAbove(t, value - rows[it].rightmostValue) }
-        val asChange = (maxOf(t - 2, 0) until t).any { printedAbove(it, rows[it].rightmostValue - value) }
-        return asCash || asChange
+        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore)
     }
 
     /** Rightmost amounts of all rows, for when no column adds up. */
@@ -316,22 +279,7 @@ private class Column(
     val paidAgain: Boolean,
     /** Rows above the total that print the same amount, which a reading must explain as items. */
     val printedBefore: List<Row>,
-    val payment: Boolean,
 )
-
-/** Theil–Sen slope of x over y. */
-private fun medianSlope(points: List<Pair<Float, Float>>): Float {
-    val slopes = mutableListOf<Float>()
-    for (i in points.indices) {
-        for (j in i + 1 until points.size) {
-            val dy = points[j].first - points[i].first
-            if (abs(dy) > 1e-3f) slopes += (points[j].second - points[i].second) / dy
-        }
-    }
-    if (slopes.isEmpty()) return 0f
-    slopes.sort()
-    return slopes[slopes.size / 2].coerceIn(-0.2f, 0.2f)
-}
 
 /** Indices into the price rows of the items, an optional subtotal, the fees and the total. */
 private class Reading(
@@ -341,11 +289,10 @@ private class Reading(
     val fees: List<Int>,
     val total: Int?,
     val paidAgain: Boolean,
-    val repaired: Map<Int, Long> = emptyMap(),
     /** A total computed from the subtotal and fees when the printed one is unreadable. */
     val computedTotal: Long? = null,
 ) {
-    fun value(i: Int) = repaired[i] ?: priced[i].value
+    fun value(i: Int) = priced[i].value
 
     val totalValue: Long? get() = computedTotal ?: total?.let { value(it) }
 
@@ -360,14 +307,12 @@ private class Reading(
 }
 
 /** The highest-scoring reading of [column] whose items, subtotal and fees add up exactly to its total. */
-private fun bestReading(
-    column: Column,
-    value: (Int) -> Long = { column.priced[it].value },
-): Reading? {
+private fun bestReading(column: Column): Reading? {
     val priced = column.priced
+    val value = { i: Int -> priced[i].value }
     val t = priced.lastIndex
     val total = value(t)
-    if (total <= 0 || column.payment) return null
+    if (total <= 0) return null
     var best: Reading? = null
 
     fun consider(reading: Reading) {
@@ -405,28 +350,6 @@ private fun itemsSummingTo(
         if (sum == target) start = i
     }
     return start
-}
-
-/** Readings of [column] that add up once one misread digit is repaired. */
-private fun repairedReadings(column: Column): List<Reading> {
-    val priced = column.priced
-    return priced.indices.flatMap { i ->
-        confusions(priced[i].value).mapNotNull { alternative ->
-            bestReading(column) { if (it == i) alternative else priced[it].value }
-                ?.takeIf { it.items.count() >= 2 || it.subtotal != null }
-                ?.let { Reading(priced, it.items, it.subtotal, it.fees, it.total, it.paidAgain, mapOf(i to alternative)) }
-        }
-    }
-}
-
-private fun confusions(value: Long): List<Long> {
-    val digits = abs(value).toString()
-    return digits.indices.flatMap { i ->
-        CONFUSIONS[digits[i]].orEmpty().map { replacement ->
-            val changed = (digits.substring(0, i) + replacement + digits.substring(i + 1)).toLong()
-            if (value < 0) -changed else changed
-        }
-    }
 }
 
 /** A best guess when no reading adds up, taking the most often printed amount as the total. */
@@ -502,7 +425,7 @@ internal fun parseAmount(
 private fun Reading.unlessTrivial(): Reading {
     val above = items.first
     if (!trivial || (0 until above).count { priced[it].value > 0 } < 2) return this
-    return Reading(priced, 0 until above, null, emptyList(), total, paidAgain, repaired)
+    return Reading(priced, 0 until above, null, emptyList(), total, paidAgain)
 }
 
 /** Treats items summing to an amount printed only once as a subtotal, with the small amounts below as fees. */
@@ -524,7 +447,6 @@ private fun Reading.withUnreadTotal(layout: Layout): Reading {
         fees = (priced.size until priced.size + below.size).toList(),
         total = null,
         paidAgain = false,
-        repaired = repaired,
         computedTotal = value + below.sumOf { it.value },
     )
 }

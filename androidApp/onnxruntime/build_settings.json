@@ -1,5 +1,5 @@
 {
-    "build_abis": ["arm64-v8a", "armeabi-v7a", "x86_64"],
+    "build_abis": ["arm64-v8a", "armeabi-v7a"],
     "android_min_sdk_version": 28,
     "android_target_sdk_version": 34,
     "build_params": [

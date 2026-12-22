@@ -73,29 +73,11 @@ fun receiptReview(
     )
 }
 
-/**
- * Switches to [currency]. Amounts keep their meaning when the number of decimals stays the same. Otherwise they are
- * read again, keeping each line's name and people and the lines the user removed or the new reading misses.
- */
-fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
-    if (currency.decimalDigits == this.currency.decimalDigits) return copy(currency = currency)
-    val read = receiptReview(image, ocr, currency, detected, quarterTurns)
-    val mine = lines.filter { it.box != null }.associateBy { it.box }
-    val removed = skipped.mapNotNull { it.box }.toSet()
-    val found =
-        read.lines
-            .filter { it.box !in removed }
-            .map { line -> mine[line.box]?.let { line.copy(id = it.id, label = it.label, people = it.people, fee = it.fee) } ?: line }
-    val kept = lines.filter { line -> line.box == null || found.none { it.box == line.box } }
-    val (fees, items) = (found + kept).partition { it.fee }
-    val shown = (found + kept).mapNotNull { it.box }.toSet()
-    val unused = read.lines.filter { it.box in removed }.map { it.copy(fee = false) }
-    return read.copy(
-        lines = items.sortedBy { it.box?.top ?: Float.MAX_VALUE } + fees,
-        total = read.total.ifBlank { total },
-        skipped = (unused + read.skipped + skipped).filter { it.box !in shown }.distinctBy { it.box },
-    )
-}
+/** Whether switching to [currency] keeps the amounts, rather than reading them again and dropping every change. */
+fun ReceiptReview.keepsAmountsIn(currency: Currency): Boolean = currency.decimalDigits == this.currency.decimalDigits
+
+fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview =
+    if (keepsAmountsIn(currency)) copy(currency = currency) else receiptReview(image, ocr, currency, detected, quarterTurns)
 
 /** The receipt as applied, reopened with the itemized lines as the form has them now. */
 fun ReceiptReview.reopened(items: List<ItemInput>): ReceiptReview {

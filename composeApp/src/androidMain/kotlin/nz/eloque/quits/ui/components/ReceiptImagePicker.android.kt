@@ -23,7 +23,7 @@ import java.io.File
 import kotlin.math.sqrt
 
 @Composable
-actual fun rememberReceiptImagePicker(onImage: (ByteArray) -> Unit): ReceiptImagePicker? {
+actual fun rememberReceiptImagePicker(onImage: (ByteArray?) -> Unit): ReceiptImagePicker? {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val currentOnImage by rememberUpdatedState(onImage)
@@ -35,7 +35,7 @@ actual fun rememberReceiptImagePicker(onImage: (ByteArray) -> Unit): ReceiptImag
         scope.launch {
             val image = withContext(Dispatchers.IO) { runCatching { uprightJpeg(context, uri) }.getOrNull() }
             photo.delete()
-            image?.let(currentOnImage)
+            currentOnImage(image)
         }
     }
 

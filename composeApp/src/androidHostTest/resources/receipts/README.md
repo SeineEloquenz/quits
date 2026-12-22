@@ -14,8 +14,7 @@ photo, and `labels.jsonl` has the item amounts, fees and total it should come ou
 | `held-out-wildreceipt` | Test split of WildReceipt, distributed by OpenMMLab with MMOCR | Not stated by the authors |
 
 Where the labels come from a dataset's own annotations, only receipts whose items and fees add up to the total are
-included. The parser is never tuned on the `held-out-*` sets, so they show how well it does on receipts it hasn't
-seen.
+included. The `held-out-*` sets weren't used when the parser's numbers were fitted.
 
 - Park et al., "CORD: A Consolidated Receipt Dataset for Post-OCR Parsing", Document Intelligence Workshop at
   NeurIPS 2019.

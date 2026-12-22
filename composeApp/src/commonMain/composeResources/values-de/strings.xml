@@ -413,13 +413,9 @@
     <string name="review_currency_detected">Beträge als %1$s gelesen. Mit Fertig wechselt die Ausgabe von %2$s zu %1$s.</string>
     <string name="review_resize">Liste vergrößern oder verkleinern</string>
     <string name="review_rotate">Foto drehen</string>
-    <string name="review_rotate_message">Nach dem Drehen wird das Foto neu gelesen. Deine Änderungen an diesem Beleg gehen dabei verloren.</string>
+    <string name="review_reread_message">Das Foto wird neu gelesen. Deine Änderungen an diesem Beleg gehen dabei verloren.</string>
     <string name="editor_edit_receipt">Am Beleg bearbeiten</string>
     <string name="review_hint_person">Tippe auf alles, was %1$s hatte, in der Liste oder auf dem Foto.</string>
-    <string name="review_currency_from_receipt">Vom Beleg gelesen</string>
-    <string name="review_currency_expense">Währung dieser Ausgabe</string>
-    <string name="review_currency_recent">Zuletzt in dieser Gruppe verwendet</string>
-    <string name="review_currency_other">Andere Währung…</string>
     <string name="editor_receipt_shares">Pro Person laut Beleg</string>
     <string name="review_everyone_rest">Alle teilen den Rest</string>
     <string name="review_everyone_all">Alle teilen alles</string>

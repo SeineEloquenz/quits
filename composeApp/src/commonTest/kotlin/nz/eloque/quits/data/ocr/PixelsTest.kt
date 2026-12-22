@@ -1,23 +1,10 @@
 package nz.eloque.quits.data.ocr
 
-import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
-import kotlin.test.assertTrue
 
 class PixelsTest {
     private fun gray(vararg values: Int) = values.map { (0xFF shl 24) or (it shl 16) or (it shl 8) or it }.toIntArray()
-
-    @Test
-    fun homography_maps_each_corner() {
-        val from = listOf(Point(0f, 0f), Point(10f, 0f), Point(10f, 5f), Point(0f, 5f))
-        val to = listOf(Point(3f, 1f), Point(20f, 4f), Point(18f, 15f), Point(2f, 9f))
-        val h = homography(from, to)
-        from.zip(to).forEach { (p, q) ->
-            val w = h[6] * p.x + h[7] * p.y + h[8]
-            assertTrue(abs((h[0] * p.x + h[1] * p.y + h[2]) / w - q.x) < 1e-6 && abs((h[3] * p.x + h[4] * p.y + h[5]) / w - q.y) < 1e-6)
-        }
-    }
 
     @Test
     fun warping_an_axis_aligned_box_crops_it() {
