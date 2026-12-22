@@ -35,25 +35,48 @@ data class ParsedReceipt(
     val skipped: List<ReceiptItem> = emptyList(),
 )
 
+/** Score for a subtotal that the items add up to, against 2 per explained item or fee. */
+private const val SUBTOTAL_BONUS = 6.0
+
+/** Score for a total printed again further down. */
+private const val CONFIRMATION_BONUS = 3.0
+
+/** Penalty per unexplained row between the last item or subtotal and the total. */
+private const val GAP_PENALTY = 0.1
+
+/** How far an amount may sit from a price column, in median line heights. */
+private const val ALIGNMENT = 2.0f
+
+/** Most fee rows between a subtotal and the total. */
+private const val MAX_FEES = 4
+
+/** Largest share of the subtotal one fee may be when the total has to be computed. */
+private const val UNREAD_FEE_SHARE = 0.2
+
+/** Fewest aligned amounts that make a price column. */
+private const val COLUMN_SIZE = 3
+
+/** Digits OCR misreads, each with what it may really have been. */
+private val CONFUSIONS = mapOf('0' to "68", '3' to "8", '5' to "6", '6' to "058", '8' to "036", '1' to "7", '7' to "1")
+
 /** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
 fun parseReceipt(
     lines: List<OcrLine>,
     currency: Currency,
-    tuning: ReceiptTuning = ReceiptTuning(),
 ): ParsedReceipt {
     val rows = groupRows(lines)
     val style = Style.of(rows.flatMap { row -> row.tokens.map { it.text } }, currency)
     rows.forEach { row -> row.amounts = row.tokens.mapNotNull { token -> token.amount(currency, style) } }
-    val layout = Layout(rows.filter { it.amounts.isNotEmpty() }, tuning)
+    val layout = Layout(rows.filter { it.amounts.isNotEmpty() })
     if (layout.rows.isEmpty()) return ParsedReceipt(emptyList(), emptyList(), null)
     val columns = layout.rows.indices.flatMap { t -> listOf(layout.column(t)) + layout.priceColumns.map { layout.column(t, it) } }
     val fallback = fallbackReading(layout)
     val reading =
-        columns.mapNotNull { bestReading(it, tuning) }.maxByOrNull { it.score(tuning) }
-            ?: columns.filter { it.paidAgain }.flatMap { repairedReadings(it, tuning) }.maxByOrNull { it.score(tuning) }
+        columns.mapNotNull { bestReading(it) }.maxByOrNull { it.score() }
+            ?: columns.filter { it.paidAgain }.flatMap { repairedReadings(it) }.maxByOrNull { it.score() }
             ?: fallback
     val chosen = if (reading.trivial && (fallback.totalValue ?: 0) > (reading.totalValue ?: 0)) fallback else reading
-    return chosen.unlessTrivial().withUnreadTotal(layout, tuning).toReceipt(rows)
+    return chosen.unlessTrivial().withUnreadTotal(layout).toReceipt(rows)
 }
 
 private class Token(
@@ -229,10 +252,9 @@ private val Row.rightmostValue: Long get() = amounts.maxBy { it.token.right }.mo
 /** The amount rows of a receipt with the slant of its right-aligned amounts. */
 private class Layout(
     val rows: List<Row>,
-    tuning: ReceiptTuning,
 ) {
     private val slope = medianSlope(rows.map { row -> row.center() to row.amounts.maxOf { it.token.right } })
-    private val tolerance = tuning.alignment * (rows.map { it.box.bottom - it.box.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
+    private val tolerance = ALIGNMENT * (rows.map { it.box.bottom - it.box.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
 
     /** Slope-corrected right edges that enough amounts align to, as price columns. */
     val priceColumns: List<Float> =
@@ -248,7 +270,7 @@ private class Layout(
                     clusters += mutableListOf(edge)
                 }
                 clusters
-            }.filter { it.size >= tuning.columnSize }
+            }.filter { it.size >= COLUMN_SIZE }
             .map { it.average().toFloat() }
 
     /** The amounts above row [t] aligned with its rightmost amount or with [column], ending with that amount. */
@@ -327,11 +349,11 @@ private class Reading(
 
     val totalValue: Long? get() = computedTotal ?: total?.let { value(it) }
 
-    fun score(tuning: ReceiptTuning): Double {
+    fun score(): Double {
         val t = total ?: return 0.0
         val gap = t - (subtotal ?: items.last)
-        return (items.count() + fees.size) * 2.0 + (if (subtotal != null) tuning.subtotalBonus else 0.0) +
-            (if (paidAgain) tuning.confirmationBonus else 0.0) - gap * tuning.gapPenalty
+        return (items.count() + fees.size) * 2.0 + (if (subtotal != null) SUBTOTAL_BONUS else 0.0) +
+            (if (paidAgain) CONFIRMATION_BONUS else 0.0) - gap * GAP_PENALTY
     }
 
     val trivial: Boolean get() = items.count() == 1 && subtotal == null && fees.isEmpty()
@@ -340,7 +362,6 @@ private class Reading(
 /** The highest-scoring reading of [column] whose items, subtotal and fees add up exactly to its total. */
 private fun bestReading(
     column: Column,
-    tuning: ReceiptTuning,
     value: (Int) -> Long = { column.priced[it].value },
 ): Reading? {
     val priced = column.priced
@@ -352,7 +373,7 @@ private fun bestReading(
     fun consider(reading: Reading) {
         val itemRows = reading.items.map { priced[it].row }.toSet()
         if (column.printedBefore.any { it !in itemRows }) return
-        if (best.let { it == null || reading.score(tuning) > it.score(tuning) }) best = reading
+        if (best.let { it == null || reading.score() > it.score() }) best = reading
     }
     for (end in 0 until t) {
         itemsSummingTo(end, total, value)?.let { start ->
@@ -361,7 +382,7 @@ private fun bestReading(
     }
     for (s in 1 until t) {
         val fees = (s + 1 until t).toList()
-        if (fees.size > tuning.maxFees || value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
+        if (fees.size > MAX_FEES || value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
         // Tax, service and discounts are a fraction of the subtotal. Larger "fees" are other totals or cash.
         if (fees.any { abs(value(it)) > value(s) }) continue
         itemsSummingTo(s - 1, value(s), value)?.let { start ->
@@ -387,27 +408,21 @@ private fun itemsSummingTo(
 }
 
 /** Readings of [column] that add up once one misread digit is repaired. */
-private fun repairedReadings(
-    column: Column,
-    tuning: ReceiptTuning,
-): List<Reading> {
+private fun repairedReadings(column: Column): List<Reading> {
     val priced = column.priced
     return priced.indices.flatMap { i ->
-        confusions(priced[i].value, tuning.confusions).mapNotNull { alternative ->
-            bestReading(column, tuning) { if (it == i) alternative else priced[it].value }
+        confusions(priced[i].value).mapNotNull { alternative ->
+            bestReading(column) { if (it == i) alternative else priced[it].value }
                 ?.takeIf { it.items.count() >= 2 || it.subtotal != null }
                 ?.let { Reading(priced, it.items, it.subtotal, it.fees, it.total, it.paidAgain, mapOf(i to alternative)) }
         }
     }
 }
 
-private fun confusions(
-    value: Long,
-    confusable: Map<Char, String>,
-): List<Long> {
+private fun confusions(value: Long): List<Long> {
     val digits = abs(value).toString()
     return digits.indices.flatMap { i ->
-        confusable[digits[i]].orEmpty().map { replacement ->
+        CONFUSIONS[digits[i]].orEmpty().map { replacement ->
             val changed = (digits.substring(0, i) + replacement + digits.substring(i + 1)).toLong()
             if (value < 0) -changed else changed
         }
@@ -491,18 +506,15 @@ private fun Reading.unlessTrivial(): Reading {
 }
 
 /** Treats items summing to an amount printed only once as a subtotal, with the small amounts below as fees. */
-private fun Reading.withUnreadTotal(
-    layout: Layout,
-    tuning: ReceiptTuning,
-): Reading {
+private fun Reading.withUnreadTotal(layout: Layout): Reading {
     val t = total ?: return this
     if (items.count() < 2 || subtotal != null || fees.isNotEmpty() || paidAgain || computedTotal != null) return this
     val value = value(t)
     val below =
         layout.rows
             .drop(layout.rows.indexOf(priced[t].row) + 1)
-            .take(tuning.maxFees)
-            .takeWhile { row -> row.rightmostValue.let { it != 0L && abs(it) < value * tuning.unreadFeeShare } }
+            .take(MAX_FEES)
+            .takeWhile { row -> row.rightmostValue.let { it != 0L && abs(it) < value * UNREAD_FEE_SHARE } }
             .map { row -> PriceRow(row, row.amounts.maxBy { it.token.right }) }
     if (below.isEmpty()) return this
     return Reading(
@@ -516,23 +528,3 @@ private fun Reading.withUnreadTotal(
         computedTotal = value + below.sumOf { it.value },
     )
 }
-
-/** The parser's adjustable numbers, fitted on the benchmark's tuning set. */
-data class ReceiptTuning(
-    /** Score for a subtotal that the items add up to, against 2 per explained item or fee. */
-    val subtotalBonus: Double = 6.0,
-    /** Score for a total printed again further down. */
-    val confirmationBonus: Double = 3.0,
-    /** Penalty per unexplained row between the last item or subtotal and the total. */
-    val gapPenalty: Double = 0.1,
-    /** How far an amount may sit from a price column, in median line heights. */
-    val alignment: Float = 2.0f,
-    /** Most fee rows between a subtotal and the total. */
-    val maxFees: Int = 4,
-    /** Largest share of the subtotal one fee may be when the total has to be computed. */
-    val unreadFeeShare: Double = 0.2,
-    /** Fewest aligned amounts that make a price column. */
-    val columnSize: Int = 3,
-    /** Digits OCR misreads, each with what it may really have been. */
-    val confusions: Map<Char, String> = mapOf('0' to "68", '3' to "8", '5' to "6", '6' to "058", '8' to "036", '1' to "7", '7' to "1"),
-)

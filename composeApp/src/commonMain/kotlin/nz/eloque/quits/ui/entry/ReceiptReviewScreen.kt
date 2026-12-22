@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
@@ -99,6 +100,7 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import nz.eloque.quits.data.ocr.decodeTurned
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
@@ -145,6 +147,8 @@ import nz.eloque.quits.resources.review_replace
 import nz.eloque.quits.resources.review_replace_message
 import nz.eloque.quits.resources.review_replace_title
 import nz.eloque.quits.resources.review_resize
+import nz.eloque.quits.resources.review_rotate
+import nz.eloque.quits.resources.review_rotate_message
 import nz.eloque.quits.resources.review_skipped
 import nz.eloque.quits.resources.review_tap_to_add
 import nz.eloque.quits.resources.review_title
@@ -158,7 +162,6 @@ import nz.eloque.quits.ui.components.currencyLabel
 import nz.eloque.quits.ui.components.display
 import nz.eloque.quits.util.newId
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.decodeToImageBitmap
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 
@@ -177,11 +180,13 @@ fun ReceiptReviewScreen(
     edited: Boolean,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
     onCurrency: (Currency) -> Unit,
+    onRotate: () -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     var confirmReplace by remember { mutableStateOf(false) }
     var confirmMismatch by remember { mutableStateOf(false) }
+    var confirmRotate by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
     var pickCurrency by remember { mutableStateOf(false) }
     var currencyMenu by remember { mutableStateOf(false) }
@@ -190,8 +195,8 @@ fun ReceiptReviewScreen(
     var selected by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
     var scrollRequest by remember { mutableStateOf(0) }
-    val bitmap by produceState<ImageBitmap?>(null, review.image) {
-        value = withContext(Dispatchers.Default) { runCatching { review.image.decodeToImageBitmap() }.getOrNull() }
+    val bitmap by produceState<ImageBitmap?>(null, review.image, review.quarterTurns) {
+        value = withContext(Dispatchers.Default) { runCatching { decodeTurned(review.image, review.quarterTurns) }.getOrNull() }
     }
     val close = { if (edited) confirmDiscard = true else onDismiss() }
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = close)
@@ -230,6 +235,9 @@ fun ReceiptReviewScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { if (edited || reopened) confirmRotate = true else onRotate() }) {
+                        Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(Res.string.review_rotate))
+                    }
                     Box {
                         AssistChip(
                             onClick = {
@@ -382,6 +390,18 @@ fun ReceiptReviewScreen(
             onConfirm = onDismiss,
             dismiss = stringResource(Res.string.action_cancel),
         ) { confirmDiscard = false }
+    }
+    if (confirmRotate) {
+        Confirm(
+            title = stringResource(Res.string.review_discard_changes_title),
+            text = stringResource(Res.string.review_rotate_message),
+            confirm = stringResource(Res.string.review_rotate),
+            onConfirm = {
+                confirmRotate = false
+                onRotate()
+            },
+            dismiss = stringResource(Res.string.action_cancel),
+        ) { confirmRotate = false }
     }
     if (confirmMismatch && mismatch != null) {
         val total = Money.parse(review.total, review.currency) ?: mismatch

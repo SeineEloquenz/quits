@@ -1,6 +1,5 @@
 package nz.eloque.quits.data.ocr
 
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -9,14 +8,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
-/** PaddleOCR's DB text detector, returning quadrilaterals clockwise from top left in reading order. */
+/** PaddleOCR's DB text detector, returning rectangles as corners clockwise from top left. */
 internal class TextDetector(
     private val model: OcrModel,
 ) {
     suspend fun detect(image: Pixels): List<List<Point>> {
         val (resizedWidth, resizedHeight) = resizeDimensions(image.width, image.height)
         val output = model.run(input(image.scaled(resizedWidth, resizedHeight)))
-        return sortBoxes(boxes(output.data, image.width, image.height, resizedWidth, resizedHeight))
+        return boxes(output.data, image.width, image.height, resizedWidth, resizedHeight)
     }
 
     private fun input(image: Pixels): OcrTensor {
@@ -66,13 +65,10 @@ internal class TextDetector(
             if (component.size < 4) continue
             val hull = convexHull(component)
             if (hull.size < 3) continue
-            val rect = minimumAreaRectangle(hull, pointsAreConvex = true)
-            if (rect.isEmpty()) continue
+            val rect = minimumAreaRectangle(hull)
             if (boxScore(probabilities, width, height, rect) < BOX_THRESH) continue
-            val unclipped = unclip(rect)
-            if (unclipped.isEmpty()) continue
-            val expanded = minimumAreaRectangle(unclipped, pointsAreConvex = false)
-            if (expanded.isEmpty() || minSide(expanded) < MIN_SIZE) continue
+            val expanded = unclip(rect)
+            if (min(distance(expanded[0], expanded[1]), distance(expanded[1], expanded[2])) < MIN_SIZE) continue
             val clipped = expanded.map { Point(it.x.coerceIn(0f, width - 1f), it.y.coerceIn(0f, height - 1f)) }
             boxes += orderClockwise(clipped.map { Point(it.x * scaleX, it.y * scaleY) })
         }
@@ -141,50 +137,35 @@ internal class TextDetector(
         return if (count > 0) sum / count else 0f
     }
 
-    private fun minimumAreaRectangle(
-        points: List<Point>,
-        pointsAreConvex: Boolean,
-    ): List<Point> {
-        val hull = if (pointsAreConvex) points else convexHull(points)
-        if (hull.size < 3) return emptyList()
+    /** The smallest rectangle around a convex [hull] of at least three points. */
+    private fun minimumAreaRectangle(hull: List<Point>): List<Point> {
         var best: List<Point> = emptyList()
         var minArea = Float.MAX_VALUE
         for (i in hull.indices) {
             val p1 = hull[i]
-            val edge = normalize(Point(hull[(i + 1) % hull.size].x - p1.x, hull[(i + 1) % hull.size].y - p1.y)) ?: continue
-            val normal = Point(-edge.y, edge.x)
-            var minProj = Float.MAX_VALUE
-            var maxProj = -Float.MAX_VALUE
-            var minOrth = Float.MAX_VALUE
-            var maxOrth = -Float.MAX_VALUE
-            for (pt in hull) {
-                val relX = pt.x - p1.x
-                val relY = pt.y - p1.y
-                val projection = relX * edge.x + relY * edge.y
-                val orthogonal = relX * normal.x + relY * normal.y
-                minProj = min(minProj, projection)
-                maxProj = max(maxProj, projection)
-                minOrth = min(minOrth, orthogonal)
-                maxOrth = max(maxOrth, orthogonal)
-            }
-            val width = maxProj - minProj
-            val height = maxOrth - minOrth
-            if (width * height < minArea && width > 1e-3f && height > 1e-3f) {
-                minArea = width * height
+            val p2 = hull[(i + 1) % hull.size]
+            val length = distance(p1, p2)
+            val edge = Point((p2.x - p1.x) / length, (p2.y - p1.y) / length)
+            val along = hull.map { (it.x - p1.x) * edge.x + (it.y - p1.y) * edge.y }
+            val across = hull.map { (it.y - p1.y) * edge.x - (it.x - p1.x) * edge.y }
+            val area = (along.max() - along.min()) * (across.max() - across.min())
+            if (area < minArea) {
+                minArea = area
 
                 fun corner(
-                    proj: Float,
-                    orth: Float,
-                ) = Point(p1.x + edge.x * proj + normal.x * orth, p1.y + edge.y * proj + normal.y * orth)
-                best = listOf(corner(minProj, minOrth), corner(maxProj, minOrth), corner(maxProj, maxOrth), corner(minProj, maxOrth))
+                    a: Float,
+                    b: Float,
+                ) = Point(p1.x + edge.x * a - edge.y * b, p1.y + edge.y * a + edge.x * b)
+                best =
+                    listOf(
+                        corner(along.min(), across.min()),
+                        corner(along.max(), across.min()),
+                        corner(along.max(), across.max()),
+                        corner(along.min(), across.max()),
+                    )
             }
         }
-        if (best.isNotEmpty()) return best
-        val minX = hull.minOf { it.x }
-        val maxX = hull.maxOf { it.x }
-        val minY = hull.minOf { it.y }
-        val maxY = hull.maxOf { it.y }
-        return listOf(Point(minX, minY), Point(maxX, minY), Point(maxX, maxY), Point(minX, maxY))
+        return best
     }
 
     private fun insideQuad(
@@ -230,89 +211,30 @@ internal class TextDetector(
         b: Point,
     ) = (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
 
-    private fun sortBoxes(boxes: List<List<Point>>): List<List<Point>> {
-        val byTop = boxes.sortedBy { box -> box.minOf { it.y } }
-        val ordered = mutableListOf<List<Point>>()
-        var index = 0
-        while (index < byTop.size) {
-            val referenceY = byTop[index].minOf { it.y }
-            var end = index
-            while (end < byTop.size && abs(byTop[end].minOf { it.y } - referenceY) <= 10f) end++
-            ordered += byTop.subList(index, end).sortedBy { box -> box.minOf { it.x } }
-            index = end
-        }
-        return ordered
-    }
-
+    /** Moves each side of the rectangle [box] outward, since the detector marks a shrunken core of the text. */
     private fun unclip(box: List<Point>): List<Point> {
-        val area = signedArea(box)
-        val perimeter = box.indices.sumOf { distance(box[it], box[(it + 1) % box.size]).toDouble() }.toFloat()
-        if (perimeter <= EPSILON) return emptyList()
-        val offset = abs(area) * UNCLIP_RATIO / perimeter
-        if (offset <= EPSILON) return box
-        val expanded = offsetPolygon(box, offset)
-        return if (expanded.size >= 3) expanded else emptyList()
-    }
-
-    private fun minSide(box: List<Point>): Float = box.indices.minOf { distance(box[it], box[(it + 1) % box.size]) }
-
-    private fun signedArea(points: List<Point>): Float {
-        var area = 0f
-        for (i in points.indices) {
-            val j = (i + 1) % points.size
-            area += points[i].x * points[j].y - points[j].x * points[i].y
-        }
-        return area / 2f
-    }
-
-    private fun offsetPolygon(
-        points: List<Point>,
-        offset: Float,
-    ): List<Point> {
-        val count = points.size
-        val counterClockwise = signedArea(points) > 0f
-        val result = ArrayList<Point>(count)
-        for (i in 0 until count) {
-            val prev = points[(i - 1 + count) % count]
-            val curr = points[i]
-            val next = points[(i + 1) % count]
-            val dir1 = normalize(Point(curr.x - prev.x, curr.y - prev.y)) ?: continue
-            val dir2 = normalize(Point(next.x - curr.x, next.y - curr.y)) ?: continue
-            val normal1 = if (counterClockwise) Point(dir1.y, -dir1.x) else Point(-dir1.y, dir1.x)
-            val normal2 = if (counterClockwise) Point(dir2.y, -dir2.x) else Point(-dir2.y, dir2.x)
-            val from1 = Point(curr.x + normal1.x * offset, curr.y + normal1.y * offset)
-            val from2 = Point(curr.x + normal2.x * offset, curr.y + normal2.y * offset)
-            result.add(intersect(from1, dir1, from2, dir2) ?: curr)
-        }
-        return result
-    }
-
-    private fun normalize(vector: Point): Point? {
-        val length = sqrt(vector.x * vector.x + vector.y * vector.y)
-        return if (length < EPSILON) null else Point(vector.x / length, vector.y / length)
-    }
-
-    private fun intersect(
-        point: Point,
-        direction: Point,
-        otherPoint: Point,
-        otherDirection: Point,
-    ): Point? {
-        val cross = direction.x * otherDirection.y - direction.y * otherDirection.x
-        if (abs(cross) < EPSILON) return null
-        val t = ((otherPoint.x - point.x) * otherDirection.y - (otherPoint.y - point.y) * otherDirection.x) / cross
-        return Point(point.x + direction.x * t, point.y + direction.y * t)
+        val (a, b, c, d) = box
+        val width = distance(a, b)
+        val height = distance(b, c)
+        val offset = width * height * UNCLIP_RATIO / (2 * (width + height))
+        val x = Point((b.x - a.x) / width * offset, (b.y - a.y) / width * offset)
+        val y = Point((c.x - b.x) / height * offset, (c.y - b.y) / height * offset)
+        return listOf(
+            Point(a.x - x.x - y.x, a.y - x.y - y.y),
+            Point(b.x + x.x - y.x, b.y + x.y - y.y),
+            Point(c.x + x.x + y.x, c.y + x.y + y.y),
+            Point(d.x - x.x + y.x, d.y - x.y + y.y),
+        )
     }
 
     private companion object {
         const val MIN_SIDE_LEN = 736
         const val MAX_SIDE_LEN = 2500
-        const val THRESH = 0.3f
-        const val BOX_THRESH = 0.6f
-        const val UNCLIP_RATIO = 1.5f
+        const val THRESH = 0.2f
+        const val BOX_THRESH = 0.4f
+        const val UNCLIP_RATIO = 1.4f
         const val MIN_SIZE = 3
         const val MAX_CANDIDATES = 1000
-        const val EPSILON = 1e-6f
         val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
         val STD = floatArrayOf(0.229f, 0.224f, 0.225f)
     }

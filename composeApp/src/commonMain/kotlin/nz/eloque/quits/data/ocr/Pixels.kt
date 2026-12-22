@@ -1,5 +1,10 @@
 package nz.eloque.quits.data.ocr
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.math.floor
 import kotlin.math.min
 
@@ -57,8 +62,6 @@ internal class Pixels(
             },
         )
     }
-
-    fun rotated180(): Pixels = Pixels(width, height, argb.reversedArray())
 
     fun rotatedClockwise(): Pixels =
         Pixels(
@@ -169,4 +172,22 @@ internal fun homography(
             m[i][8] / m[i][i]
         }
     }
+}
+
+/** Decodes [image] and turns it clockwise by [quarterTurns]. */
+internal fun decodeTurned(
+    image: ByteArray,
+    quarterTurns: Int,
+): ImageBitmap {
+    var bitmap = image.decodeToImageBitmap()
+    repeat(quarterTurns) {
+        val turned = ImageBitmap(bitmap.height, bitmap.width)
+        Canvas(turned).apply {
+            translate(turned.width.toFloat(), 0f)
+            rotate(90f)
+            drawImage(bitmap, Offset.Zero, Paint())
+        }
+        bitmap = turned
+    }
+    return bitmap
 }

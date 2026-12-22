@@ -30,7 +30,6 @@ class PixelsTest {
     fun rotates_and_shrinks() {
         val square = Pixels(2, 2, gray(1, 2, 3, 4))
         assertContentEquals(gray(3, 1, 4, 2), square.rotatedClockwise().argb)
-        assertContentEquals(gray(4, 3, 2, 1), square.rotated180().argb)
         val blocks = Pixels(4, 2, gray(0, 10, 100, 100, 20, 30, 200, 200))
         assertContentEquals(gray(15, 150), blocks.scaled(2, 1).argb)
     }

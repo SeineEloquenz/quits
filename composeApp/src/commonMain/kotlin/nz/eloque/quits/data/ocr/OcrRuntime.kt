@@ -1,6 +1,7 @@
 package nz.eloque.quits.data.ocr
 
-import nz.eloque.quits.domain.receipt.OcrDownload
+/** Folder of the model files. Changed models need a new folder, or a browser could mix cached files of two versions. */
+const val OCR_MODELS = "ocr/v6-tiny"
 
 /** A float tensor in row-major order. */
 class OcrTensor(
@@ -13,11 +14,11 @@ interface OcrModel : AutoCloseable {
     suspend fun run(input: OcrTensor): OcrTensor
 }
 
-/** How a platform fetches, stores and runs the PaddleOCR files. */
-interface OcrRuntime : OcrDownload {
-    /** Loads `det.ort`, `rec.ort` or `cls.ort`. */
+/** How a platform loads and runs the files in [OCR_MODELS]. */
+interface OcrRuntime {
+    /** Loads `det.ort` or `rec.ort`. */
     suspend fun model(name: String): OcrModel
 
-    /** The lines of `ppocrv5_dict.txt`. */
+    /** The lines of `dict.txt`. */
     suspend fun dictionary(): List<String>
 }

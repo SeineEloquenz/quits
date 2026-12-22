@@ -75,10 +75,6 @@ data class EntryEditorUiState(
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
     val scanning: Boolean = false,
-    /** Whether the menu to take or choose a receipt photo is open. */
-    val scanMenu: Boolean = false,
-    /** The one-time download of the text recognition files, while it is offered, running or failed. */
-    val scanDownload: ScanDownload? = null,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
     /** Whether [review] was opened again from lines already applied. */
@@ -91,19 +87,6 @@ data class EntryEditorUiState(
     val recentCurrencies: List<Currency> = emptyList(),
 ) {
     val kind: EntryKind get() = form.kind
-}
-
-sealed interface ScanDownload {
-    data class Offered(
-        val bytes: Long,
-        val source: String,
-    ) : ScanDownload
-
-    data class Running(
-        val progress: Float,
-    ) : ScanDownload
-
-    data object Failed : ScanDownload
 }
 
 class EntryEditorViewModel(
@@ -335,56 +318,16 @@ class EntryEditorViewModel(
 
     val canScan: Boolean get() = ocr != null
 
-    private var downloadJob: Job? = null
-
-    /** Opens the scan menu, or first offers to download what text recognition needs. */
-    fun openScan() {
-        val ocr = ocr ?: return
-        viewModelScope.launch {
-            val missing = ocr.missingBytes()
-            _state.update {
-                if (missing ==
-                    0L
-                ) {
-                    it.copy(scanMenu = true)
-                } else {
-                    it.copy(scanDownload = ScanDownload.Offered(missing, ocr.source))
-                }
-            }
-        }
-    }
-
-    fun closeScanMenu() = _state.update { it.copy(scanMenu = false) }
-
-    fun downloadOcr() {
-        val ocr = ocr ?: return
-        downloadJob?.cancel()
-        downloadJob =
-            viewModelScope.launch {
-                _state.update { it.copy(scanDownload = ScanDownload.Running(0f)) }
-                try {
-                    ocr.download { progress -> _state.update { it.copy(scanDownload = ScanDownload.Running(progress)) } }
-                    _state.update { it.copy(scanDownload = null, scanMenu = true) }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    _state.update { it.copy(scanDownload = ScanDownload.Failed) }
-                }
-            }
-    }
-
-    fun dismissOcrDownload() {
-        downloadJob?.cancel()
-        _state.update { it.copy(scanDownload = null) }
-    }
-
-    fun scanReceipt(image: ByteArray) {
+    fun scanReceipt(
+        image: ByteArray,
+        quarterTurns: Int = 0,
+    ) {
         val ocr = ocr ?: return
         _state.update { it.copy(scanning = true) }
         viewModelScope.launch {
             val lines =
                 try {
-                    ocr.read(image)
+                    ocr.read(image, quarterTurns)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
@@ -397,11 +340,17 @@ class EntryEditorViewModel(
                 val review =
                     withContext(Dispatchers.Default) {
                         val detected = detectCurrency(lines)
-                        receiptReview(image, lines, detected ?: currency, detected)
+                        receiptReview(image, lines, detected ?: currency, detected, quarterTurns)
                     }
                 _state.update { it.copy(scanning = false, review = review, reviewReopened = false, reviewEdited = false) }
             }
         }
+    }
+
+    /** Turns the photo under review clockwise and reads it again, dropping what was entered so far. */
+    fun rotateReceipt() {
+        val review = _state.value.review ?: return
+        scanReceipt(review.image, (review.quarterTurns + 1) % 4)
     }
 
     fun updateReview(transform: (ReceiptReview) -> ReceiptReview) =

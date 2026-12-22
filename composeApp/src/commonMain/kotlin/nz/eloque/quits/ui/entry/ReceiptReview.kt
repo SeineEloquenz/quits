@@ -32,6 +32,8 @@ data class ReceiptReview(
     val totalBox: ImageBox?,
     /** Lines read on the photo but left out, which the user can add as items. */
     val skipped: List<ReviewLine>,
+    /** How often the photo was turned clockwise from [image] before reading it. */
+    val quarterTurns: Int = 0,
 ) {
     val items: List<ReviewLine> get() = lines.filterNot { it.fee }
 
@@ -55,6 +57,7 @@ fun receiptReview(
     ocr: List<OcrLine>,
     currency: Currency,
     detected: Currency?,
+    quarterTurns: Int = 0,
 ): ReceiptReview {
     val parsed = parseReceipt(ocr, currency)
     return ReceiptReview(
@@ -66,6 +69,7 @@ fun receiptReview(
         parsed.total?.toDecimalString().orEmpty(),
         parsed.totalBox,
         parsed.skipped.map { it.toLine(fee = false) },
+        quarterTurns,
     )
 }
 
@@ -75,7 +79,7 @@ fun receiptReview(
  */
 fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview {
     if (currency.decimalDigits == this.currency.decimalDigits) return copy(currency = currency)
-    val read = receiptReview(image, ocr, currency, detected)
+    val read = receiptReview(image, ocr, currency, detected, quarterTurns)
     val mine = lines.filter { it.box != null }.associateBy { it.box }
     val removed = skipped.mapNotNull { it.box }.toSet()
     val found =

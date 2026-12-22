@@ -33,7 +33,7 @@ val appModule =
         singleOf(::InviteResolver)
         factoryOf(::ExportGroup)
         viewModelOf(::GroupsViewModel)
-        viewModel { SettingsViewModel(get(), getOrNull()) }
+        viewModelOf(::SettingsViewModel)
         viewModelOf(::RelayInfoViewModel)
         viewModel { params -> QuickSplitViewModel(params.getOrNull<String>()) }
         viewModel { params -> GroupDetailViewModel(get(), get(), get(), params.get<GroupId>()) }
