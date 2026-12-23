@@ -6,6 +6,7 @@ import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import nz.eloque.quits.domain.receipt.ReceiptOcr
+import nz.eloque.quits.util.decodeTurned
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min

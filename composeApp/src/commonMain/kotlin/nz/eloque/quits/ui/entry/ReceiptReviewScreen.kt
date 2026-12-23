@@ -101,12 +101,12 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import nz.eloque.quits.data.ocr.decodeTurned
 import nz.eloque.quits.domain.Currencies
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.receipt.ImageBox
+import nz.eloque.quits.domain.receipt.quantityOf
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.action_ok
@@ -157,6 +157,7 @@ import nz.eloque.quits.resources.review_use_lines
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.MemberAvatar
 import nz.eloque.quits.ui.components.display
+import nz.eloque.quits.util.decodeTurned
 import nz.eloque.quits.util.newId
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -704,9 +705,10 @@ private fun LineDetails(
             else -> had.forEach { MemberAvatar(it.name, it.id, size = 22.dp) }
         }
     }
-    if (line.quantity > 1 && !line.proportional && Money.parse(line.amount, currency) != null) {
+    val quantity = quantityOf(line.label)
+    if (quantity > 1 && !line.proportional && Money.parse(line.amount, currency) != null) {
         TextButton(onClick = { onChange { it.withLineSplit(line.id) } }) {
-            Text(stringResource(Res.string.review_split, line.quantity))
+            Text(stringResource(Res.string.review_split, quantity))
         }
     }
     if (!editing) return

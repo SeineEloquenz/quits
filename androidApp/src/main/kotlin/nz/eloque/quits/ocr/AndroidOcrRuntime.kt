@@ -19,8 +19,11 @@ class AndroidOcrRuntime(
     private val env by lazy { OrtEnvironment.getEnvironment() }
 
     override suspend fun model(name: String): OcrModel {
-        val options = OrtSession.SessionOptions().apply { setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT) }
-        val session = env.createSession(asset(name).use { it.readBytes() }, options)
+        val session =
+            OrtSession.SessionOptions().use { options ->
+                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
+                env.createSession(asset(name).use { it.readBytes() }, options)
+            }
         return object : OcrModel {
             override suspend fun run(input: OcrTensor): OcrTensor =
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(input.data), input.shape.map { it.toLong() }.toLongArray()).use { tensor ->

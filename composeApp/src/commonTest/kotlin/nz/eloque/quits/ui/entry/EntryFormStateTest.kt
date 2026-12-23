@@ -148,7 +148,7 @@ class EntryFormStateTest {
     }
 
     @Test
-    fun receipt_lines_keep_who_had_them_and_fees_go_to_everyone_who_had_an_item() {
+    fun receipt_lines_keep_who_had_them_and_proportional_lines_go_to_everyone() {
         val state =
             form()
                 .withPayerToggled(a)
@@ -161,10 +161,10 @@ class EntryFormStateTest {
                 )
         assertEquals(SplitKind.ITEMIZED, state.splitKind)
         assertEquals(listOf("Ramen", "Beer", "Tax"), state.items.map { it.label })
-        assertEquals(listOf(setOf(a), setOf(a, b), setOf(a, b)), state.items.map { it.participants })
+        assertEquals(listOf(setOf(a), setOf(a, b), setOf(a, b, c)), state.items.map { it.participants })
         assertEquals(listOf(false, false, true), state.items.map { it.proportional })
         assertEquals("1320", state.amount)
-        assertTrue(state.validate() is EntryValidation.Valid)
+        assertEquals(setOf(a, b), assertIs<EntryValidation.Valid>(state.validate()).bill.shares.keys)
     }
 
     @Test

@@ -7,6 +7,8 @@ import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.ReceiptItem
 import nz.eloque.quits.domain.receipt.parseReceipt
+import nz.eloque.quits.domain.receipt.quantityOf
+import nz.eloque.quits.domain.receipt.withoutQuantity
 import nz.eloque.quits.util.newId
 import kotlin.math.abs
 import kotlin.math.sign
@@ -146,22 +148,17 @@ fun ReceiptReview.withEveryone(
     )
 }
 
-/** How many pieces the line stands for, from a label like "3× Beer". */
-val ItemInput.quantity: Int get() = QUANTITY_LABEL.find(label)?.groupValues?.get(1)?.toInt() ?: 1
-
-private val QUANTITY_LABEL = Regex("^(\\d{1,2})× ")
-
 /** Replaces line [id] with one line per piece, which nobody has yet. */
 fun ReceiptReview.withLineSplit(id: String): ReceiptReview {
     val line = lines.first { it.id == id }
     val total = Money.parse(line.amount, currency)?.minorUnits ?: return this
-    val count = line.quantity
+    val count = quantityOf(line.label)
     val pieces =
         List(count) { i ->
             val extra = if (i < abs(total % count)) total.sign else 0
             line.copy(
                 id = if (i == 0) id else newId(),
-                label = line.label.replace(QUANTITY_LABEL, ""),
+                label = withoutQuantity(line.label),
                 amount = Money(total / count + extra, currency).toDecimalString(),
                 participants = emptySet(),
             )

@@ -428,6 +428,13 @@ private class Label(
     }
 }
 
+/** How many pieces a line [label] like "3× Beer" stands for. */
+fun quantityOf(label: String): Int = QUANTITY_LABEL.find(label)?.groupValues?.get(1)?.toInt() ?: 1
+
+fun withoutQuantity(label: String): String = label.replace(QUANTITY_LABEL, "")
+
+private val QUANTITY_LABEL = Regex("^(\\d{1,2})× ")
+
 private const val MAX_QUANTITY = 20
 
 // As in "500 g". Longer numbers in front of a name are article numbers.

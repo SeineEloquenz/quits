@@ -20,4 +20,5 @@ python -m onnxruntime.tools.convert_onnx_models_to_ort --target_platform arm <di
 
 The conversion also produces the list of required operators, so if you ever swap a model, commit the new
 `required_operators.config` along with it, or the runtime won't be able to load the model. Put the new files in a new
-folder and point `OCR_MODELS` at it, so browsers don't mix them with cached old ones.
+folder and point `OCR_MODELS` at it, so browsers don't mix them with cached old ones. Then run `OcrDumpActivity` on a
+phone, since the tests replay recorded text and don't notice a missing operator.

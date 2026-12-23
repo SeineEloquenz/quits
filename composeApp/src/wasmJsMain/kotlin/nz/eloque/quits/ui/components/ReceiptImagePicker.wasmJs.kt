@@ -13,14 +13,14 @@ import org.khronos.webgl.get
 import kotlin.js.Promise
 
 @Composable
-actual fun rememberReceiptImagePicker(onImage: (ByteArray?) -> Unit): ReceiptImagePicker? {
+actual fun rememberReceiptImagePicker(onImage: (load: suspend () -> ByteArray?) -> Unit): ReceiptImagePicker? {
     val current by rememberUpdatedState(onImage)
     val scope = rememberCoroutineScope()
     return remember {
         fun pick(camera: Boolean) {
             scope.launch {
                 val bytes = uprightJpeg(camera, RECEIPT_MAX_PIXELS).await<Int8Array?>() ?: return@launch
-                current(if (bytes.length == 0) null else ByteArray(bytes.length) { bytes[it] })
+                current { if (bytes.length == 0) null else ByteArray(bytes.length) { bytes[it] } }
             }
         }
         ReceiptImagePicker(takePhoto = { pick(true) }, pickImage = { pick(false) })
@@ -49,6 +49,7 @@ private fun uprightJpeg(
                 canvas.height = Math.round(bitmap.height * scale);
                 canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
                 canvas.toBlob(function (blob) {
+                    if (!blob) { resolve(new Int8Array(0)); return; }
                     blob.arrayBuffer().then(function (buffer) { resolve(new Int8Array(buffer)); });
                 }, 'image/jpeg', 0.9);
             }).catch(function () { resolve(new Int8Array(0)); });

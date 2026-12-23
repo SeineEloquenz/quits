@@ -12,6 +12,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import nz.eloque.quits.data.repository.toDomain
+import nz.eloque.quits.domain.MemberId
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -73,6 +75,48 @@ class MigrationTest {
                     .build()
             try {
                 assertEquals(false, db.entryDao().byId("e1")?.items?.single()?.item?.proportional)
+            } finally {
+                db.close()
+                context.deleteDatabase("migration-test.db")
+            }
+        }
+
+    @Test
+    fun migrating_10_to_11_keeps_the_shares_of_proportional_entries_until_they_are_pulled_again() =
+        runTest {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val path = context.getDatabasePath("migration-test.db").apply { parentFile?.mkdirs() }.path
+            AndroidSQLiteDriver().open(path).use { connection ->
+                createSchema(connection::execSQL, 10)
+                connection.execSQL("INSERT INTO groups VALUES ('g1', 'Trip', 'EUR', 0, 'd', 0, 0)")
+                connection.execSQL("INSERT INTO group_sync VALUES ('g1', 'r1', 'code', 'tok', 7, 0)")
+                connection.execSQL(
+                    "INSERT INTO entry VALUES ('e1', 'g1', 'Dinner', 3300, 'EUR', 1.0, NULL, 0, 0, NULL, " +
+                        "'ITEMIZED_PROPORTIONAL', 'EXPENSE', 50, 'd', 0, 0)",
+                )
+                connection.execSQL("INSERT INTO entry_payer VALUES ('p1', 'e1', 'a', 3300)")
+                connection.execSQL("INSERT INTO entry_split VALUES ('s1', 'e1', 'a', 2200, NULL), ('s2', 'e1', 'b', 1100, NULL)")
+                connection.execSQL(
+                    "INSERT INTO entry_item VALUES ('i0', 'e1', 'Pasta', 2000, 0), ('i1', 'e1', 'Steak', 1000, 1), ('i2', 'e1', 'Tax', 300, 2)",
+                )
+                connection.execSQL("INSERT INTO entry_item_participant VALUES ('i0', 'a'), ('i1', 'b'), ('i2', 'a'), ('i2', 'b')")
+                connection.execSQL("PRAGMA user_version = 10")
+            }
+
+            val db =
+                Room
+                    .databaseBuilder<QuitsDatabase>(context, path)
+                    .setDriver(AndroidSQLiteDriver())
+                    .setQueryCoroutineContext(Dispatchers.IO)
+                    .addMigrations(MIGRATION_10_11)
+                    .build()
+            try {
+                val stored = db.entryDao().byId("e1")!!
+                val entry = stored.toDomain()
+                assertEquals(listOf(2200L, 1100L), listOf("a", "b").map { entry.shares.getValue(MemberId(it)).minorUnits })
+                assertEquals(false, entry.splitSupported)
+                assertEquals(49, stored.entry.sync.updatedAt)
+                assertEquals(0, db.groupSyncDao().byGroup("g1")?.lastSeq)
             } finally {
                 db.close()
                 context.deleteDatabase("migration-test.db")

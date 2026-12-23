@@ -4,6 +4,7 @@ import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
 import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
+import nz.eloque.quits.domain.receipt.quantityOf
 import nz.eloque.quits.domain.receipt.receiptRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -125,7 +126,7 @@ class ReceiptReviewTest {
         val rows = receiptRow("3 Bier", "10,00", 0) + receiptRow("Summe", "10,00", 1) + receiptRow("Karte", "10,00", 2)
         val review = receiptReview(ByteArray(0), rows, eur, eur).withEveryone(listOf(a, b), onlyUnassigned = false)
         val beer = review.lines.single()
-        assertEquals("3× Bier" to 3, beer.label to beer.quantity)
+        assertEquals("3× Bier" to 3, beer.label to quantityOf(beer.label))
         val split = review.withLineSplit(beer.id)
         assertEquals(listOf("3.34", "3.33", "3.33"), split.lines.map { it.amount })
         assertEquals(setOf("Bier"), split.lines.map { it.label }.toSet())

@@ -1,6 +1,7 @@
 package nz.eloque.quits.ui.entry
 
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -311,31 +312,36 @@ class EntryEditorViewModel(
 
     val canScan: Boolean get() = ocr != null
 
+    /** Reads the photo that [load] gives, turned clockwise by [quarterTurns], and opens it for review. */
     fun scanReceipt(
-        image: ByteArray?,
         quarterTurns: Int = 0,
+        load: suspend () -> ByteArray?,
     ) {
         val ocr = ocr ?: return
         _state.update { it.copy(scanning = true) }
         viewModelScope.launch {
-            val lines =
+            val review =
                 try {
-                    image?.let { ocr.read(it, quarterTurns) }
+                    load()?.let { image ->
+                        val lines = ocr.read(image, quarterTurns)
+                        withContext(Dispatchers.Default) {
+                            val detected = detectCurrency(lines)
+                            receiptReview(image, lines, detected ?: _state.value.form.currency, detected, quarterTurns)
+                        }
+                    }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (_: Exception) {
+                } catch (e: Throwable) {
+                    // A photo can exhaust the memory, which is an Error and not an Exception.
+                    Logger.w(e) { "could not read the receipt" }
                     null
                 }
-            if (image == null || lines == null) {
-                _state.update { it.copy(scanning = false, scanFailed = true) }
-            } else {
-                val currency = _state.value.form.currency
-                val review =
-                    withContext(Dispatchers.Default) {
-                        val detected = detectCurrency(lines)
-                        receiptReview(image, lines, detected ?: currency, detected, quarterTurns)
-                    }
-                _state.update { it.copy(scanning = false, review = review, reviewEdited = false) }
+            _state.update {
+                if (review == null) {
+                    it.copy(scanning = false, scanFailed = true)
+                } else {
+                    it.copy(scanning = false, review = review, reviewEdited = false)
+                }
             }
         }
     }
@@ -345,7 +351,7 @@ class EntryEditorViewModel(
     /** Turns the photo under review clockwise and reads it again, dropping what was entered so far. */
     fun rotateReceipt() {
         val review = _state.value.review ?: return
-        scanReceipt(review.image, (review.quarterTurns + 1) % 4)
+        scanReceipt((review.quarterTurns + 1) % 4) { review.image }
     }
 
     fun updateReview(transform: (ReceiptReview) -> ReceiptReview) =

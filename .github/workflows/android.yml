@@ -40,7 +40,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: androidApp/onnxruntime/build
-          key: onnxruntime-${{ steps.onnxruntime.outputs.commit }}-${{ hashFiles('androidApp/onnxruntime/patches/**', 'androidApp/onnxruntime/*.config', 'androidApp/onnxruntime/*.json', 'androidApp/build.gradle.kts') }}
+          key: onnxruntime-${{ steps.onnxruntime.outputs.commit }}-${{ hashFiles('androidApp/onnxruntime/patches/**', 'androidApp/onnxruntime/*.config', 'androidApp/onnxruntime/*.json', 'androidApp/build.gradle.kts', 'gradle/libs.versions.toml') }}
 
       - name: Lint
         run: ./gradlew ktlintCheck

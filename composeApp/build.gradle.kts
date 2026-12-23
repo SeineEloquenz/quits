@@ -85,7 +85,6 @@ val composeKitWebResources =
         null
     }
 
-// onnxruntime-web is loaded on the first receipt scan, so it is served next to the app instead of bundled
 val onnxRuntimeWeb =
     tasks.register<Sync>("onnxRuntimeWeb") {
         dependsOn(":kotlinWasmNpmInstall")

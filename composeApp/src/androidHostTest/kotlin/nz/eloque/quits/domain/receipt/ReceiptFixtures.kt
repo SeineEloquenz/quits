@@ -11,7 +11,7 @@ import kotlinx.serialization.json.longOrNull
 import nz.eloque.quits.domain.Currency
 import java.io.File
 
-/** A labelled receipt: its OCR output and the item and fee amounts and total it should parse to, in minor units. */
+/** A labelled receipt with its OCR output and the item and fee amounts and total it should parse to, in minor units. */
 internal class ReceiptFixture(
     val name: String,
     val set: String,

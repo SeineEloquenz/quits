@@ -134,8 +134,21 @@ class SplitTest {
         val shares = split.divide(usd(4601))
         assertEquals(usd(3451), shares[a])
         assertEquals(usd(1150), shares[b])
-        assertEquals(usd(0), shares[c])
+        assertEquals(null, shares[c])
         assertEquals(usd(4601), shares.values.reduce { x, y -> x + y })
+    }
+
+    @Test
+    fun itemized_proportional_lines_stay_exact_for_very_large_amounts() {
+        val split =
+            Split.Itemized(
+                listOf(
+                    Split.Itemized.Item("Hall", usd(9_000_000_000), setOf(a)),
+                    Split.Itemized.Item("Band", usd(3_000_000_000), setOf(b)),
+                    Split.Itemized.Item("Tax", usd(1_200_000_000), setOf(a, b), proportional = true),
+                ),
+            )
+        assertEquals(mapOf(a to usd(9_900_000_000), b to usd(3_300_000_000)), split.divide(usd(13_200_000_000)))
     }
 
     @Test

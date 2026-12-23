@@ -124,7 +124,7 @@ fun EntryEditorScreen(
     val viewModel = koinViewModel<EntryEditorViewModel> { parametersOf(groupId, entryId, kind) }
     val state by viewModel.state.collectAsState()
     val titleFocus = remember { FocusRequester() }
-    val picker = rememberReceiptImagePicker { viewModel.scanReceipt(it) }
+    val picker = rememberReceiptImagePicker { viewModel.scanReceipt(load = it) }
 
     if (state.scanning) ScanningDialog()
     if (state.scanFailed) {

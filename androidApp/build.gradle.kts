@@ -1,4 +1,3 @@
-import java.io.OutputStream
 import javax.inject.Inject
 
 plugins {
@@ -99,6 +98,9 @@ abstract class BuildOnnxRuntime
         @get:PathSensitive(PathSensitivity.NONE)
         abstract val settings: RegularFileProperty
 
+        @get:Input
+        abstract val ndkVersion: Property<String>
+
         @get:Internal
         abstract val source: DirectoryProperty
 
@@ -122,15 +124,13 @@ abstract class BuildOnnxRuntime
         fun build() {
             val src = source.get().asFile.canonicalFile
             val out = buildDir.get().asFile.canonicalFile
+            // Without its own .git, git would work on the surrounding repository instead.
+            if (src.resolve(".git").exists()) {
+                val restore = "cd \"$1\" && git diff --name-only --diff-filter=M --ignore-submodules=all | xargs -r git checkout --"
+                exec.exec { commandLine("sh", "-c", restore, "sh", src.path) }
+            }
             exec.exec { commandLine("git", "submodule", "update", "--init", "--recursive", "--depth", "1", src.path) }
-            val apply = listOf("git", "-C", src.path, "apply") + patches.files.sorted().map { it.path }
-            val applied =
-                exec.exec {
-                    commandLine(apply + "--reverse" + "--check")
-                    isIgnoreExitValue = true
-                    errorOutput = OutputStream.nullOutputStream()
-                }
-            if (applied.exitValue != 0) exec.exec { commandLine(apply) }
+            exec.exec { commandLine(listOf("git", "-C", src.path, "apply") + patches.files.sorted().map { it.path }) }
             // Reproducible builds need the checkout and build paths, and the LTO symbol names that hash them, kept out.
             val prefixMap = "-ffile-prefix-map=$src=onnxruntime -ffile-prefix-map=$out=build"
             exec.exec {
@@ -170,6 +170,7 @@ val buildOnnxRuntime by tasks.registering(BuildOnnxRuntime::class) {
     patches.from(root.dir("patches").asFileTree)
     operators = root.file("required_operators.config")
     settings = root.file("build_settings.json")
+    ndkVersion = libs.versions.ndk
     source = root.dir("src")
     buildDir = root.dir("build")
     sdk = androidComponents.sdkComponents.sdkDirectory

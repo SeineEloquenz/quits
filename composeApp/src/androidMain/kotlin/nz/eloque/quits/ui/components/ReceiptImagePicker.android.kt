@@ -1,5 +1,6 @@
 package nz.eloque.quits.ui.components
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -10,32 +11,36 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import kotlin.math.sqrt
 
 @Composable
-actual fun rememberReceiptImagePicker(onImage: (ByteArray?) -> Unit): ReceiptImagePicker? {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+actual fun rememberReceiptImagePicker(onImage: (load: suspend () -> ByteArray?) -> Unit): ReceiptImagePicker? {
+    val context = LocalContext.current.applicationContext
     val currentOnImage by rememberUpdatedState(onImage)
     val photo = remember { File(context.cacheDir, "receipts/photo.jpg").apply { parentFile?.mkdirs() } }
     // Must match the FileProvider authority in the app manifest.
     val photoUri = remember { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", photo) }
 
     fun load(uri: Uri) {
-        scope.launch {
-            val image = withContext(Dispatchers.IO) { runCatching { uprightJpeg(context, uri) }.getOrNull() }
-            photo.delete()
-            currentOnImage(image)
+        currentOnImage {
+            withContext(Dispatchers.IO) {
+                try {
+                    uprightJpeg(context, uri)
+                } catch (_: IOException) {
+                    null
+                } finally {
+                    photo.delete()
+                }
+            }
         }
     }
 
@@ -43,7 +48,13 @@ actual fun rememberReceiptImagePicker(onImage: (ByteArray?) -> Unit): ReceiptIma
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(::load) }
     return remember {
         ReceiptImagePicker(
-            takePhoto = { camera.launch(photoUri) },
+            takePhoto = {
+                try {
+                    camera.launch(photoUri)
+                } catch (_: ActivityNotFoundException) {
+                    currentOnImage { null }
+                }
+            },
             pickImage = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         )
     }
