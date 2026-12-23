@@ -77,12 +77,8 @@ data class EntryEditorUiState(
     val scanFailed: Boolean = false,
     /** A scanned receipt awaiting review, shown over the editor. */
     val review: ReceiptReview? = null,
-    /** Whether [review] was opened again from lines already applied. */
-    val reviewReopened: Boolean = false,
     /** Whether the user changed [review] since it opened. */
     val reviewEdited: Boolean = false,
-    /** The receipt the itemized lines came from, for checking them against it again. */
-    val appliedReview: ReceiptReview? = null,
 ) {
     val kind: EntryKind get() = form.kind
 }
@@ -339,7 +335,7 @@ class EntryEditorViewModel(
                         val detected = detectCurrency(lines)
                         receiptReview(image, lines, detected ?: currency, detected, quarterTurns)
                     }
-                _state.update { it.copy(scanning = false, review = review, reviewReopened = false, reviewEdited = false) }
+                _state.update { it.copy(scanning = false, review = review, reviewEdited = false) }
             }
         }
     }
@@ -367,18 +363,8 @@ class EntryEditorViewModel(
     fun applyReview() {
         val review = _state.value.review ?: return
         if (review.currency != _state.value.form.currency) setCurrency(review.currency)
-        _state.update {
-            it.copy(form = it.form.withReview(review), review = null, appliedReview = review.takeIf { review.itemized })
-        }
+        _state.update { it.copy(form = it.form.withReview(review), review = null) }
     }
-
-    /** Opens the receipt again with the itemized lines as they are now. */
-    fun reopenReview() =
-        _state.update { s ->
-            val applied = s.appliedReview ?: return@update s
-            val review = applied.reopened(s.form.items).inCurrency(s.form.currency)
-            s.copy(review = review, reviewReopened = true, reviewEdited = false)
-        }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }
 }

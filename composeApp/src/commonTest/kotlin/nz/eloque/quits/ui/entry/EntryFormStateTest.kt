@@ -7,7 +7,6 @@ import nz.eloque.quits.domain.Money
 import nz.eloque.quits.domain.Payment
 import nz.eloque.quits.domain.Split
 import nz.eloque.quits.domain.mid
-import nz.eloque.quits.domain.receipt.ImageBox
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -155,10 +154,9 @@ class EntryFormStateTest {
                 .withPayerToggled(a)
                 .withReceiptLines(
                     listOf(
-                        ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a)),
-                        ReviewLine("2", "Gyoza", "0", fee = false, people = setOf(c)),
-                        ReviewLine("3", "Beer", "300", fee = false, people = setOf(a, b)),
-                        ReviewLine("4", "Tax", "120", fee = true),
+                        ItemInput("1", "Ramen", "900", setOf(a)),
+                        ItemInput("3", "Beer", "300", setOf(a, b)),
+                        ItemInput("4", "Tax", "120", proportional = true),
                     ),
                 )
         assertEquals(SplitKind.ITEMIZED, state.splitKind)
@@ -170,15 +168,13 @@ class EntryFormStateTest {
     }
 
     @Test
-    fun receipt_lines_replace_a_half_typed_line_and_keep_their_place_on_the_photo() {
-        val box = ImageBox(1f, 2f, 3f, 4f)
+    fun receipt_lines_replace_a_half_typed_line() {
         val state =
             form()
                 .withSplitKind(SplitKind.ITEMIZED)
                 .copy(draftLabel = "Wine", draftAmount = "500")
-                .withReceiptLines(listOf(ReviewLine("1", "Ramen", "900", fee = false, people = setOf(a), box = box)))
+                .withReceiptLines(listOf(ItemInput("1", "Ramen", "900", setOf(a))))
         assertEquals("", state.draftLabel)
-        assertEquals(box, state.items.single().box)
         assertEquals("900", state.withDraftSubmitted().amount)
     }
 

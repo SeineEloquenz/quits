@@ -416,12 +416,11 @@
     <string name="review_resize">Resize the list</string>
     <string name="review_rotate">Rotate photo</string>
     <string name="review_reread_message">The photo is read again, so your changes to this receipt are lost.</string>
-    <string name="editor_edit_receipt">Edit on receipt</string>
     <string name="review_hint_person">Tap everything %1$s had, in the list or on the photo.</string>
-    <string name="editor_receipt_shares">Per person, from the receipt</string>
     <string name="review_everyone_rest">Everyone shares the rest</string>
     <string name="review_everyone_all">Everyone shares everything</string>
     <string name="review_skipped">Also on the receipt (%1$d)</string>
+    <string name="review_split">Split into %1$d</string>
     <string name="review_tap_to_add">Tap to add</string>
     <string name="review_mismatch_title">Lines don't match the total</string>
     <string name="review_mismatch_message">The lines add up to %1$s, but the receipt says %2$s. The expense will be %1$s.</string>
@@ -436,7 +435,6 @@
     <string name="review_action_add">Add %1$s</string>
     <string name="review_action_remove">Remove %1$s</string>
     <string name="review_action_edit">Edit line</string>
-    <string name="editor_receipt_invalid">These lines don't make a valid split. Fix them on the receipt.</string>
     <string name="search_no_match">No match</string>
     <string name="review_discard">Discard</string>
 </resources>

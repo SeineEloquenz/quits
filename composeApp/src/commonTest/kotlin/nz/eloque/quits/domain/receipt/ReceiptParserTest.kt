@@ -57,7 +57,7 @@ class ReceiptParserTest {
     }
 
     @Test
-    fun strips_quantities_from_labels() {
+    fun keeps_quantities_above_one_in_labels() {
         val lines =
             receiptRow("1x Pierogi", "26,00", 0) + receiptRow("2[REG]Lemoniada", "9,80B", 1) +
                 receiptRow("1[REG]BLACK SAKURA", "4,00", 2) +
@@ -65,20 +65,29 @@ class ReceiptParserTest {
                 receiptRow("Suma", "46,30", 4) + receiptRow("Karta", "46,30", 5)
         val parsed = parseReceipt(lines, eur)
         assertEquals(
-            listOf("Pierogi" to 2_600L, "[REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L, "1 Pfund Fritten" to 650L),
+            listOf("Pierogi" to 2_600L, "2× [REG]Lemoniada" to 980L, "[REG]BLACK SAKURA" to 400L, "1 Pfund Fritten" to 650L),
             parsed.items.map { it.label to it.price.minorUnits },
         )
         assertEquals(Money(4_630, eur), parsed.total)
     }
 
     @Test
+    fun reads_a_quantity_printed_below_or_after_the_name() {
+        val lines =
+            listOf(OcrLine("Bier", ImageBox(0f, 0f, 100f, 20f))) + receiptRow("2 x 3,50", "7,00", 1) +
+                receiptRow("Cola 3 x 2,00", "6,00", 2) + receiptRow("500 g Mehl", "1,00", 3) +
+                receiptRow("7UP", "2,00", 4) + receiptRow("Summe", "16,00", 5) + receiptRow("Karte", "16,00", 6)
+        assertEquals(listOf("2× Bier", "3× Cola", "500 g Mehl", "7UP"), parseReceipt(lines, eur).items.map { it.label })
+    }
+
+    @Test
     fun reports_the_lines_it_left_out() {
         val lines =
-            receiptRow("Kaffee", "3,40", 0) + receiptRow("Sahne", "0", 1) + receiptRow("Summe", "3,40", 2) + receiptRow("Karte", "3,40", 3)
+            receiptRow("Kaffee", "3,40", 0) + receiptRow("Tasse", "0", 1) + receiptRow("Summe", "3,40", 2) + receiptRow("Karte", "3,40", 3)
         val parsed = parseReceipt(lines, eur)
         assertEquals(listOf("Kaffee"), parsed.items.map { it.label })
-        assertEquals(listOf("Sahne" to 0L, "Karte" to 340L), parsed.skipped.map { it.label to it.price.minorUnits })
-        assertEquals(30f, parsed.skipped.first().box?.top)
+        assertEquals(listOf("Karte" to 340L), parsed.skipped.map { it.label to it.price.minorUnits })
+        assertEquals(90f, parsed.skipped.single().box.top)
     }
 
     @Test

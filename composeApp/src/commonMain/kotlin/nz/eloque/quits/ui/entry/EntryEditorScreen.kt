@@ -184,7 +184,7 @@ fun EntryEditorScreen(
                         fieldModifier = Modifier.focusRequester(titleFocus),
                     )
                     ListRowDivider()
-                    EntryForm(state.form, viewModel, onEditReceipt = state.appliedReview?.let { viewModel::reopenReview }) {
+                    EntryForm(state.form, viewModel) {
                         val current = if (state.kind == EntryKind.EXPENSE) state.form.toDefaultSplit() else null
                         if (current != null && current == state.groupDefault) {
                             if (!state.editing) {
@@ -253,10 +253,8 @@ fun EntryEditorScreen(
                 members = state.form.members,
                 formCurrency = state.form.currency,
                 replacesItems =
-                    !state.reviewReopened &&
-                        state.form.splitKind == SplitKind.ITEMIZED &&
+                    state.form.splitKind == SplitKind.ITEMIZED &&
                         (state.form.items.isNotEmpty() || state.form.draftLabel.isNotBlank() || state.form.draftAmount.isNotBlank()),
-                reopened = state.reviewReopened,
                 edited = state.reviewEdited,
                 onChange = viewModel::updateReview,
                 onCurrency = viewModel::setReviewCurrency,

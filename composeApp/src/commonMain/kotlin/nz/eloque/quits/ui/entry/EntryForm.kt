@@ -66,7 +66,6 @@ import nz.eloque.quits.domain.splitSeed
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.editor_add_item
 import nz.eloque.quits.resources.editor_customize_paid_link
-import nz.eloque.quits.resources.editor_edit_receipt
 import nz.eloque.quits.resources.editor_equal_count
 import nz.eloque.quits.resources.editor_equal_hint
 import nz.eloque.quits.resources.editor_equal_paid_link
@@ -84,8 +83,6 @@ import nz.eloque.quits.resources.editor_label_rate
 import nz.eloque.quits.resources.editor_over_assigned
 import nz.eloque.quits.resources.editor_placeholder_amount
 import nz.eloque.quits.resources.editor_rate_fetching
-import nz.eloque.quits.resources.editor_receipt_invalid
-import nz.eloque.quits.resources.editor_receipt_shares
 import nz.eloque.quits.resources.editor_remaining
 import nz.eloque.quits.resources.editor_remaining_done
 import nz.eloque.quits.resources.editor_remove_item
@@ -118,7 +115,6 @@ fun EntryForm(
     state: EntryFormState,
     actions: EntryFormViewModel,
     splitOnly: Boolean = false,
-    onEditReceipt: (() -> Unit)? = null,
     belowSplit: @Composable () -> Unit = {},
 ) {
     if (!splitOnly) {
@@ -189,14 +185,12 @@ fun EntryForm(
                 )
             }
         }
-        if (state.splitKind != SplitKind.ITEMIZED || onEditReceipt == null) {
-            Text(
-                stringResource(state.splitKind.descriptionRes()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
-            )
-            Spacer(Modifier.height(12.dp))
-        }
+        Text(
+            stringResource(state.splitKind.descriptionRes()),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.outline,
+        )
+        Spacer(Modifier.height(12.dp))
         when (state.splitKind) {
             SplitKind.EQUAL -> {
                 MemberFlow(state.members, state.equalSelected, actions::toggleEqual)
@@ -255,8 +249,6 @@ fun EntryForm(
                     }
                 }
             }
-
-            SplitKind.ITEMIZED if onEditReceipt != null -> ReceiptShares(state, onEditReceipt)
 
             SplitKind.ITEMIZED -> {
                 ItemizedEditor(
@@ -576,7 +568,18 @@ private fun ItemizedEditor(
         )
     }
 
-    if (committed.isNotEmpty()) ItemsTotal(committed, currency)
+    if (committed.isNotEmpty()) {
+        val totalMinor = committed.sumOf { Money.parse(it.amount.trim(), currency)?.minorUnits ?: 0L }
+        HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(Res.string.editor_items_total), style = MaterialTheme.typography.titleLarge)
+            Text(Money(totalMinor, currency).display(), style = MaterialTheme.typography.titleLarge)
+        }
+    }
 
     val labelFocus = remember { FocusRequester() }
     val submit = {
@@ -805,52 +808,5 @@ private fun sharesPreview(
         Split.Shares(entries.toMap()).divide(total, state.seed?.let { splitSeed(it, total) })[memberId]
     } catch (_: IllegalArgumentException) {
         null
-    }
-}
-
-/** What each member owes for lines that came from a scanned receipt. */
-@Composable
-private fun ReceiptShares(
-    state: EntryFormState,
-    onEdit: () -> Unit,
-) {
-    val shares = state.itemizedShares()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(Res.string.editor_receipt_shares),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f),
-        )
-        TextButton(onClick = onEdit) { Text(stringResource(Res.string.editor_edit_receipt)) }
-    }
-    if (shares == null) {
-        Text(
-            stringResource(Res.string.editor_receipt_invalid),
-            color = MaterialTheme.colorScheme.error,
-            style = MaterialTheme.typography.bodySmall,
-        )
-    } else {
-        state.members.forEach { member ->
-            SplitInputRow(member, preview = null) { Text((shares[member.id] ?: Money.zero(state.currency)).display()) }
-        }
-    }
-    ItemsTotal(state.items, state.currency)
-}
-
-@Composable
-private fun ItemsTotal(
-    items: List<ItemInput>,
-    currency: Currency,
-) {
-    val totalMinor = items.sumOf { Money.parse(it.amount.trim(), currency)?.minorUnits ?: 0L }
-    HorizontalDivider(Modifier.padding(top = 4.dp, bottom = 8.dp))
-    Row(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(Res.string.editor_items_total), style = MaterialTheme.typography.titleLarge)
-        Text(Money(totalMinor, currency).display(), style = MaterialTheme.typography.titleLarge)
     }
 }

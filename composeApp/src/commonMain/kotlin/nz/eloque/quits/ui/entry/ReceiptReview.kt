@@ -8,16 +8,8 @@ import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.ReceiptItem
 import nz.eloque.quits.domain.receipt.parseReceipt
 import nz.eloque.quits.util.newId
-
-/** An editable receipt line. [fee] lines (tax, service, discounts) are shared in proportion to the items. */
-data class ReviewLine(
-    val id: String,
-    val label: String,
-    val amount: String,
-    val fee: Boolean,
-    val people: Set<MemberId> = emptySet(),
-    val box: ImageBox? = null,
-)
+import kotlin.math.abs
+import kotlin.math.sign
 
 /** A scanned receipt while the user checks it against the photo and says who had what. */
 @Suppress("ArrayInDataClass")
@@ -27,30 +19,30 @@ data class ReceiptReview(
     val currency: Currency,
     /** The currency printed on the receipt, or null when it shows none. */
     val detected: Currency?,
-    val lines: List<ReviewLine>,
+    /** Items, then proportional lines such as tax, service and discounts. */
+    val lines: List<ItemInput>,
     val total: String,
     val totalBox: ImageBox?,
     /** Lines read on the photo but left out, which the user can add as items. */
-    val skipped: List<ReviewLine>,
+    val skipped: List<ItemInput>,
+    /** Where each line is on the photo, by its id. Lines added by hand have no place. */
+    val boxes: Map<String, ImageBox>,
     /** How often the photo was turned clockwise from [image] before reading it. */
     val quarterTurns: Int = 0,
 ) {
-    val items: List<ReviewLine> get() = lines.filterNot { it.fee }
+    val items: List<ItemInput> get() = lines.filterNot { it.proportional }
 
-    /** Items with an amount that nobody has yet. Free items don't count, since applying drops them. */
-    val unassigned: List<ReviewLine> get() = items.filter { it.people.isEmpty() && Money.parse(it.amount, currency)?.isZero != true }
+    val unassigned: List<ItemInput> get() = items.filter { it.participants.isEmpty() }
 
-    /** Lines whose amount doesn't read in [currency]. */
-    val unreadable: List<ReviewLine> get() = lines.filter { Money.parse(it.amount, currency) == null }
+    /** Lines without a usable amount in [currency]. */
+    val unreadable: List<ItemInput> get() = lines.filter { Money.parse(it.amount, currency)?.isZero != false }
 
-    /** Whether any item costs something. Otherwise applying uses only the total, since free items are dropped. */
-    val itemized: Boolean get() = items.any { Money.parse(it.amount, currency)?.isZero != true }
+    /** Whether there are items to apply. Otherwise applying uses only the total. */
+    val itemized: Boolean get() = items.isNotEmpty()
 
     val ready: Boolean
         get() = unreadable.isEmpty() && if (itemized) unassigned.isEmpty() else Money.parse(total, currency) != null
 }
-
-private fun ReceiptItem.toLine(fee: Boolean) = ReviewLine(newId(), label, price.toDecimalString(), fee, box = box)
 
 fun receiptReview(
     image: ByteArray,
@@ -60,15 +52,22 @@ fun receiptReview(
     quarterTurns: Int = 0,
 ): ReceiptReview {
     val parsed = parseReceipt(ocr, currency)
+    val boxes = mutableMapOf<String, ImageBox>()
+
+    fun line(
+        item: ReceiptItem,
+        proportional: Boolean = false,
+    ) = ItemInput(newId(), item.label, item.price.toDecimalString(), proportional = proportional).also { boxes[it.id] = item.box }
     return ReceiptReview(
         image,
         ocr,
         currency,
         detected,
-        parsed.items.map { it.toLine(fee = false) } + parsed.fees.map { it.toLine(fee = true) },
+        parsed.items.map { line(it) } + parsed.fees.map { line(it, proportional = true) },
         parsed.total?.toDecimalString().orEmpty(),
         parsed.totalBox,
-        parsed.skipped.map { it.toLine(fee = false) },
+        parsed.skipped.map { line(it) },
+        boxes,
         quarterTurns,
     )
 }
@@ -79,14 +78,6 @@ fun ReceiptReview.keepsAmountsIn(currency: Currency): Boolean = currency.decimal
 fun ReceiptReview.inCurrency(currency: Currency): ReceiptReview =
     if (keepsAmountsIn(currency)) copy(currency = currency) else receiptReview(image, ocr, currency, detected, quarterTurns)
 
-/** The receipt as applied, reopened with the itemized lines as the form has them now. */
-fun ReceiptReview.reopened(items: List<ItemInput>): ReceiptReview {
-    val current =
-        items.map { ReviewLine(it.id, it.label, it.amount, it.proportional, if (it.proportional) emptySet() else it.participants, it.box) }
-    val dropped = lines.filter { line -> items.none { it.id == line.id } }.map { it.id }
-    return dropped.fold(this) { review, id -> review.withoutLine(id) }.copy(lines = current)
-}
-
 /** The total minus the lines, or null while an amount doesn't parse. */
 fun ReceiptReview.difference(): Money? {
     val total = Money.parse(total, currency) ?: return null
@@ -95,28 +86,31 @@ fun ReceiptReview.difference(): Money? {
 
 fun ReceiptReview.withLine(
     id: String,
-    transform: (ReviewLine) -> ReviewLine,
+    transform: (ItemInput) -> ItemInput,
 ): ReceiptReview = copy(lines = lines.map { if (it.id == id) transform(it) else it })
 
 /** Removes a line, keeping one read on the photo as a skipped line that can be added again. */
 fun ReceiptReview.withoutLine(id: String): ReceiptReview {
     val line = lines.firstOrNull { it.id == id } ?: return this
-    val back = if (line.box != null) skipped + line.copy(people = emptySet(), fee = false) else skipped
+    val back = if (id in boxes) skipped + line.copy(participants = emptySet(), proportional = false) else skipped
     return copy(lines = lines - line, skipped = back)
 }
 
 /** Adds [line] as an item at its place on the receipt, or last when it has no place, before the fees. */
-fun ReceiptReview.withLineAdded(line: ReviewLine): ReceiptReview {
-    val (fees, items) = lines.partition { it.fee }
-    val top = line.box?.top ?: Float.MAX_VALUE
-    val at = items.indexOfFirst { (it.box?.top ?: Float.MAX_VALUE) > top }.takeIf { it >= 0 } ?: items.size
+fun ReceiptReview.withLineAdded(line: ItemInput): ReceiptReview {
+    val (fees, items) = lines.partition { it.proportional }
+    val top = boxes[line.id]?.top ?: Float.MAX_VALUE
+    val at = items.indexOfFirst { (boxes[it.id]?.top ?: Float.MAX_VALUE) > top }.takeIf { it >= 0 } ?: items.size
     return copy(lines = items.take(at) + line + items.drop(at) + fees, skipped = skipped.filterNot { it.id == line.id })
 }
 
 fun ReceiptReview.withPersonToggled(
     id: String,
     member: MemberId,
-): ReceiptReview = withLine(id) { if (member in it.people) it.copy(people = it.people - member) else it.copy(people = it.people + member) }
+): ReceiptReview =
+    withLine(id) {
+        it.copy(participants = if (member in it.participants) it.participants - member else it.participants + member)
+    }
 
 /**
  * What tapping line [id] does with [person] picked, or null when the tap only opens it for editing. A skipped line is
@@ -138,5 +132,43 @@ fun ReceiptReview.withEveryone(
     onlyUnassigned: Boolean,
 ): ReceiptReview {
     val everyone = members.toSet()
-    return copy(lines = lines.map { if (it.fee || (onlyUnassigned && it.people.isNotEmpty())) it else it.copy(people = everyone) })
+    return copy(
+        lines =
+            lines.map {
+                if (it.proportional ||
+                    (onlyUnassigned && it.participants.isNotEmpty())
+                ) {
+                    it
+                } else {
+                    it.copy(participants = everyone)
+                }
+            },
+    )
+}
+
+/** How many pieces the line stands for, from a label like "3× Beer". */
+val ItemInput.quantity: Int get() = QUANTITY_LABEL.find(label)?.groupValues?.get(1)?.toInt() ?: 1
+
+private val QUANTITY_LABEL = Regex("^(\\d{1,2})× ")
+
+/** Replaces line [id] with one line per piece, which nobody has yet. */
+fun ReceiptReview.withLineSplit(id: String): ReceiptReview {
+    val line = lines.first { it.id == id }
+    val total = Money.parse(line.amount, currency)?.minorUnits ?: return this
+    val count = line.quantity
+    val pieces =
+        List(count) { i ->
+            val extra = if (i < abs(total % count)) total.sign else 0
+            line.copy(
+                id = if (i == 0) id else newId(),
+                label = line.label.replace(QUANTITY_LABEL, ""),
+                amount = Money(total / count + extra, currency).toDecimalString(),
+                participants = emptySet(),
+            )
+        }
+    val box = boxes[id]
+    return copy(
+        lines = lines.flatMap { if (it.id == id) pieces else listOf(it) },
+        boxes = if (box == null) boxes else boxes + pieces.associate { it.id to box },
+    )
 }

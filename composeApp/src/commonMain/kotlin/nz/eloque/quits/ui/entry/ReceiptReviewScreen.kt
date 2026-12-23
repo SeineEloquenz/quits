@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -146,6 +147,7 @@ import nz.eloque.quits.resources.review_reread_message
 import nz.eloque.quits.resources.review_resize
 import nz.eloque.quits.resources.review_rotate
 import nz.eloque.quits.resources.review_skipped
+import nz.eloque.quits.resources.review_split
 import nz.eloque.quits.resources.review_tap_to_add
 import nz.eloque.quits.resources.review_title
 import nz.eloque.quits.resources.review_total
@@ -170,7 +172,6 @@ fun ReceiptReviewScreen(
     members: List<MemberInput>,
     formCurrency: Currency,
     replacesItems: Boolean,
-    reopened: Boolean,
     edited: Boolean,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
     onCurrency: (Currency) -> Unit,
@@ -206,7 +207,7 @@ fun ReceiptReviewScreen(
     }
     val apply = { if (replacesItems) confirmReplace = true else onDone() }
     val mismatch = review.difference()?.takeIf { !it.isZero && review.itemized }
-    val reread = { action: () -> Unit -> if (edited || reopened) confirmReread = action else action() }
+    val reread = { action: () -> Unit -> if (edited) confirmReread = action else action() }
     val switchCurrency = { currency: Currency ->
         if (review.keepsAmountsIn(currency)) onCurrency(currency) else reread { onCurrency(currency) }
     }
@@ -284,7 +285,7 @@ fun ReceiptReviewScreen(
                         onTap = tap,
                         onAdd = {
                             val id = newId()
-                            onChange { it.withLineAdded(ReviewLine(id, "", "", fee = false, people = setOfNotNull(person))) }
+                            onChange { it.withLineAdded(ItemInput(id, participants = setOfNotNull(person))) }
                             jumpTo(id)
                             editing = id
                         },
@@ -350,7 +351,7 @@ fun ReceiptReviewScreen(
     if (pickCurrency) CurrencyPickerSheet(onDismiss = { pickCurrency = false }, onSelected = switchCurrency)
     if (confirmDiscard) {
         Confirm(
-            title = stringResource(if (reopened) Res.string.review_discard_changes_title else Res.string.review_discard_title),
+            title = stringResource(Res.string.review_discard_title),
             text = null,
             confirm = stringResource(Res.string.review_discard),
             onConfirm = onDismiss,
@@ -431,8 +432,8 @@ private fun ReceiptPhoto(
     val other = MaterialTheme.colorScheme.outline
     val skipped = review.skipped.map { it.id }.toSet()
     val boxes =
-        review.skipped.mapNotNull { line -> line.box?.let { Triple(line.id, it, other) } } +
-            review.lines.mapNotNull { line -> line.box?.let { Triple(line.id, it, if (line.fee) fee else item) } } +
+        review.skipped.mapNotNull { line -> review.boxes[line.id]?.let { Triple(line.id, it, other) } } +
+            review.lines.mapNotNull { line -> review.boxes[line.id]?.let { Triple(line.id, it, if (line.proportional) fee else item) } } +
             listOfNotNull(review.totalBox?.let { Triple(TOTAL, it, total) })
     val scroll = rememberScrollState()
     var view by remember { mutableStateOf(IntSize.Zero) }
@@ -490,7 +491,6 @@ private fun ReceiptPhoto(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LinesPanel(
     review: ReceiptReview,
@@ -520,15 +520,16 @@ private fun LinesPanel(
         Column {
             handle?.invoke() ?: Spacer(Modifier.height(8.dp))
             if (review.itemized) {
-                FlowRow(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    members.forEach { member -> PersonChip(member, person == member.id) { onPerson(member.id) } }
-                    Box(Modifier.align(Alignment.CenterVertically)) {
+                Row(Modifier.fillMaxWidth().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        members.forEach { member -> PersonChip(member, person == member.id) { onPerson(member.id) } }
+                    }
+                    Box {
                         TextButton(onClick = {
-                            if (review.items.any { it.people.isNotEmpty() }) everyoneMenu = true else onEveryone(false)
+                            if (review.items.any { it.participants.isNotEmpty() }) everyoneMenu = true else onEveryone(false)
                         }) { Text(stringResource(Res.string.review_everyone)) }
                         DropdownMenu(expanded = everyoneMenu, onDismissRequest = { everyoneMenu = false }) {
                             if (review.unassigned.isNotEmpty()) {
@@ -544,7 +545,7 @@ private fun LinesPanel(
                         }
                     }
                 }
-                if (personName != null || review.items.none { it.people.isNotEmpty() }) {
+                if (personName != null || review.items.none { it.participants.isNotEmpty() }) {
                     Text(
                         personName?.let {
                             stringResource(Res.string.review_hint_person, it)
@@ -567,14 +568,14 @@ private fun LinesPanel(
                 items(review.lines, key = { it.id }) { line ->
                     ReviewCard(
                         bitmap = bitmap,
-                        box = line.box,
+                        box = review.boxes[line.id],
                         label = line.label,
                         amount = amountText(line.amount, review.currency),
-                        highlighted = line.id == selected || (person != null && person in line.people),
+                        highlighted = line.id == selected || (person != null && person in line.participants),
                         tapLabel =
                             when {
-                                person == null || line.fee -> edit
-                                person in line.people -> remove
+                                person == null || line.proportional -> edit
+                                person in line.participants -> remove
                                 else -> add
                             },
                         onTap = { onTap(line.id) },
@@ -626,8 +627,8 @@ private fun LinesPanel(
                     }
                 }
                 if (showSkipped) {
-                    items(review.skipped.sortedBy { it.box?.top }, key = { it.id }) { line ->
-                        ReviewCard(bitmap, line.box, line.label, amountText(line.amount, review.currency), false, null, {
+                    items(review.skipped.sortedBy { review.boxes[it.id]?.top }, key = { it.id }) { line ->
+                        ReviewCard(bitmap, review.boxes[line.id], line.label, amountText(line.amount, review.currency), false, null, {
                             onTap(line.id)
                         }) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -683,24 +684,29 @@ private fun ReviewCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun LineDetails(
-    line: ReviewLine,
+    line: ItemInput,
     members: List<MemberInput>,
     currency: Currency,
     editing: Boolean,
     onChange: ((ReceiptReview) -> ReceiptReview) -> Unit,
 ) {
-    val had = members.filter { it.id in line.people }
+    val had = members.filter { it.id in line.participants }
     FlowRow(
         Modifier.semantics(mergeDescendants = true) { contentDescription = had.joinToString { it.name } },
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         when {
-            line.fee -> Note(stringResource(Res.string.editor_item_proportional), MaterialTheme.colorScheme.onSurfaceVariant)
+            line.proportional -> Note(stringResource(Res.string.editor_item_proportional), MaterialTheme.colorScheme.onSurfaceVariant)
             had.isEmpty() -> Note(stringResource(Res.string.review_nobody), MaterialTheme.colorScheme.tertiary)
             members.size > 1 && had.size == members.size ->
                 Note(stringResource(Res.string.review_everyone), MaterialTheme.colorScheme.onSurfaceVariant)
             else -> had.forEach { MemberAvatar(it.name, it.id, size = 22.dp) }
+        }
+    }
+    if (line.quantity > 1 && !line.proportional && Money.parse(line.amount, currency) != null) {
+        TextButton(onClick = { onChange { it.withLineSplit(line.id) } }) {
+            Text(stringResource(Res.string.review_split, line.quantity))
         }
     }
     if (!editing) return
@@ -713,11 +719,11 @@ private fun LineDetails(
         }, Res.string.editor_label_amount, currency, Modifier.width(128.dp))
     }
     FilterChip(
-        selected = line.fee,
-        onClick = { onChange { it.withLine(line.id) { l -> l.copy(fee = !l.fee) } } },
+        selected = line.proportional,
+        onClick = { onChange { it.withLine(line.id) { l -> l.copy(proportional = !l.proportional) } } },
         label = { Text(stringResource(Res.string.editor_item_proportional)) },
     )
-    if (!line.fee) {
+    if (!line.proportional) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Note(
                 stringResource(Res.string.editor_item_shared_by),
@@ -725,7 +731,7 @@ private fun LineDetails(
                 Modifier.align(Alignment.CenterVertically),
             )
             members.forEach { member ->
-                PersonChip(member, member.id in line.people) { onChange { it.withPersonToggled(line.id, member.id) } }
+                PersonChip(member, member.id in line.participants) { onChange { it.withPersonToggled(line.id, member.id) } }
             }
         }
     }
@@ -793,7 +799,7 @@ private fun Field(
     onValueChange = onValueChange,
     label = { Text(stringResource(label)) },
     singleLine = true,
-    isError = currency != null && value.isNotBlank() && Money.parse(value, currency) == null,
+    isError = currency != null && value.isNotBlank() && Money.parse(value, currency)?.isZero != false,
     keyboardOptions = if (currency != null) KeyboardOptions(keyboardType = KeyboardType.Decimal) else KeyboardOptions.Default,
     modifier = modifier,
 )

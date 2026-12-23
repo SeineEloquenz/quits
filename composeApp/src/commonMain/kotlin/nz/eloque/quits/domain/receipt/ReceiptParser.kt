@@ -22,7 +22,7 @@ data class OcrLine(
 data class ReceiptItem(
     val label: String,
     val price: Money,
-    val box: ImageBox? = null,
+    val box: ImageBox,
 )
 
 /** A receipt's [items], the tax, service, discount and rounding [fees] on top of them, and its [total]. */
@@ -31,7 +31,7 @@ data class ParsedReceipt(
     val fees: List<ReceiptItem>,
     val total: Money?,
     val totalBox: ImageBox? = null,
-    /** Lines ending in an amount, or a price of 0, that the reading left out, such as subtotals, payments and free items. */
+    /** Lines ending in an amount that the reading left out, such as subtotals and payments. */
     val skipped: List<ReceiptItem> = emptyList(),
 )
 
@@ -379,41 +379,61 @@ private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
         rows
             .filter { it !in used }
             .mapNotNull { row ->
-                val last = row.tokens.lastOrNull() ?: return@mapNotNull null
-                val amount = row.amounts.firstOrNull { it.token === last }?.money
-                if (amount == null && !ZERO.matches(last.text)) return@mapNotNull null
-                ReceiptItem(labelText(row).replace(TRAILING_ZERO, ""), amount ?: Money.zero(currency), row.box)
+                val last = row.tokens.last()
+                row.amounts.firstOrNull { it.token === last }?.let { ReceiptItem(Label.of(row).toString(), it.money, row.box) }
             }
     return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) }, totalBox, skipped)
 }
 
-private val ZERO = Regex("^-?0([.,]0+)?$")
-private val TRAILING_ZERO = Regex("\\s+-?0([.,]0+)?$")
-
-/** The row's text without its amounts and quantity, or the nearest unpriced line above when the row is only numbers. */
+/** The label of price row [i], with the name from the nearest unpriced line above when the row is only numbers. */
 private fun Reading.labelOf(
     i: Int,
     rows: List<Row>,
 ): String {
     val row = priced[i].row
-    val own = labelText(row)
-    if (own.any { it.isLetter() }) return own
+    val own = Label.of(row)
+    if (own.named) return own.toString()
     val pricedRows = priced.map { it.row }.toSet()
     val index = rows.indexOf(row)
-    return (index - 1 downTo maxOf(0, index - 2))
-        .map { rows[it] }
-        .firstOrNull { it !in pricedRows && labelText(it).any { c -> c.isLetter() } }
-        ?.let { labelText(it) } ?: own
+    val above =
+        (index - 1 downTo maxOf(0, index - 2))
+            .map { rows[it] }
+            .filter { it !in pricedRows }
+            .map { Label.of(it) }
+            .firstOrNull { it.named } ?: return own.toString()
+    return Label(above.name, maxOf(own.quantity, above.quantity)).toString()
 }
 
-private fun labelText(row: Row): String =
-    row.tokens
-        .filter { token -> row.amounts.none { it.token === token } }
-        .joinToString(" ") { it.text }
-        .replace(LEADING_QUANTITY, "")
-        .trim()
+/** A line's name and how many pieces it stands for, written like "3× Beer". */
+private class Label(
+    val name: String,
+    val quantity: Int,
+) {
+    val named = name.any { it.isLetter() }
 
-private val LEADING_QUANTITY = Regex("^\\d+\\s*[xX×]\\s*|^\\d+\\s*(?=[\\p{L}\\[(])")
+    override fun toString() = if (quantity > 1 && named) "$quantity× $name" else name
+
+    companion object {
+        fun of(row: Row): Label {
+            val text = row.tokens.filter { token -> row.amounts.none { it.token === token } }.joinToString(" ") { it.text }
+            val match = LEADING_QUANTITY.find(text) ?: TRAILING_QUANTITY.find(text) ?: return Label(text.trim(), 1)
+            val quantity = match.groupValues.drop(1).first { it.isNotEmpty() }.toIntOrNull() ?: Int.MAX_VALUE
+            val name = text.removeRange(match.range).trim()
+            return when {
+                quantity <= MAX_QUANTITY -> Label(name, quantity)
+                quantity <= MAX_WEIGHT -> Label(text.trim(), 1)
+                else -> Label(name, 1)
+            }
+        }
+    }
+}
+
+private const val MAX_QUANTITY = 20
+
+// As in "500 g". Longer numbers in front of a name are article numbers.
+private const val MAX_WEIGHT = 999
+private val LEADING_QUANTITY = Regex("^(\\d+)\\s*[xX×](?![\\p{L}])\\s*|^(\\d+)\\s+(?=\\p{L})|^(\\d+)\\s*(?=[\\[(])|^(1)(?=\\p{L})")
+private val TRAILING_QUANTITY = Regex("\\s(\\d+)\\s*[xX×]$")
 
 /** Parses a printed amount in [currency], or null if [text] isn't one. */
 internal fun parseAmount(

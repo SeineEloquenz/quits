@@ -2,6 +2,8 @@ package nz.eloque.quits.ui.entry
 
 import nz.eloque.quits.domain.Currency
 import nz.eloque.quits.domain.MemberId
+import nz.eloque.quits.domain.receipt.ImageBox
+import nz.eloque.quits.domain.receipt.OcrLine
 import nz.eloque.quits.domain.receipt.receiptRow
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,7 +18,7 @@ class ReceiptReviewTest {
     private val jpy = Currency.of("JPY")
 
     private val ocr =
-        receiptRow("Kaffee", "3,40", 0) + receiptRow("Sahne", "0", 1) + receiptRow("Kuchen", "4,10", 2) +
+        receiptRow("Kaffee", "3,40", 0) + OcrLine("Sahne 0,50", ImageBox(0f, 30f, 150f, 50f)) + receiptRow("Kuchen", "4,10", 2) +
             receiptRow("Summe", "7,50", 3) + receiptRow("Karte", "7,50", 4)
 
     private val yen =
@@ -30,29 +32,27 @@ class ReceiptReviewTest {
     fun is_ready_once_every_item_has_someone_and_every_amount_reads() {
         val review = review()
         assertEquals(listOf("Kaffee", "Kuchen"), review.lines.map { it.label })
-        assertEquals(400f, review.lines.first().box?.right)
+        assertEquals(400f, review.boxes[review.lines.first().id]?.right)
         assertFalse(review.ready)
         val first = review.withPersonToggled(review.lines[0].id, a)
         assertEquals(1, first.unassigned.size)
         val both = first.withPersonToggled(review.lines[1].id, b)
         assertTrue(both.ready)
-        val tip = both.withLineAdded(ReviewLine("tip", "Tip", "", fee = false, people = setOf(a)))
+        val tip = both.withLineAdded(ItemInput("tip", "Tip", "", setOf(a)))
         assertEquals(listOf("tip"), tip.unreadable.map { it.id })
         assertFalse(tip.ready)
     }
 
     @Test
-    fun a_free_item_needs_nobody() {
-        val review = review().withEveryone(listOf(a), onlyUnassigned = false)
-        val cream = review.skipped.first { it.label == "Sahne" }.id
-        assertTrue(review.tapped(cream, null)!!.ready)
-    }
-
-    @Test
     fun everyone_fills_the_rest_or_everything() {
         val review = review().let { it.withPersonToggled(it.lines[0].id, a) }
-        assertEquals(listOf(setOf(a, b), setOf(a, b)), review.withEveryone(listOf(a, b), onlyUnassigned = false).lines.map { it.people })
-        assertEquals(listOf(setOf(a), setOf(a, b)), review.withEveryone(listOf(a, b), onlyUnassigned = true).lines.map { it.people })
+        assertEquals(
+            listOf(setOf(a, b), setOf(a, b)),
+            review.withEveryone(listOf(a, b), onlyUnassigned = false).lines.map {
+                it.participants
+            },
+        )
+        assertEquals(listOf(setOf(a), setOf(a, b)), review.withEveryone(listOf(a, b), onlyUnassigned = true).lines.map { it.participants })
     }
 
     @Test
@@ -60,11 +60,11 @@ class ReceiptReviewTest {
         val review = review()
         val coffee = review.lines[0].id
         val cream = review.skipped.first { it.label == "Sahne" }.id
-        assertEquals(setOf(a), review.tapped(coffee, a)?.lines?.get(0)?.people)
+        assertEquals(setOf(a), review.tapped(coffee, a)?.lines?.get(0)?.participants)
         assertNull(review.tapped(coffee, null))
         val added = review.tapped(cream, b)!!
         assertEquals(listOf("Kaffee", "Sahne", "Kuchen"), added.lines.map { it.label })
-        assertEquals(emptySet(), added.lines[1].people)
+        assertEquals(emptySet(), added.lines[1].participants)
         val removed = added.withoutLine(cream)
         assertEquals(review.lines, removed.lines)
         assertTrue(removed.skipped.any { it.id == cream })
@@ -78,8 +78,8 @@ class ReceiptReviewTest {
             .tapped(cream, null)!!
             .withPersonToggled(cream, a)
             .withoutLine(cake)
-            .withLine(review.lines.first().id) { it.copy(label = "Cappuccino", amount = "3.60", people = setOf(b)) }
-            .withLineAdded(ReviewLine("tip", "Tip", "1.00", fee = false, people = setOf(a)))
+            .withLine(review.lines.first().id) { it.copy(label = "Cappuccino", amount = "3.60", participants = setOf(b)) }
+            .withLineAdded(ItemInput("tip", "Tip", "1.00", setOf(a)))
     }
 
     @Test
@@ -113,25 +113,27 @@ class ReceiptReviewTest {
     }
 
     @Test
-    fun reopening_keeps_boxes_the_printed_total_and_returns_dropped_lines_to_the_photo() {
-        val review = review()
-        val cream = review.skipped.first { it.label == "Sahne" }.id
-        val applied =
-            review.tapped(cream, null)!!.withoutLine(review.lines[1].id).withEveryone(listOf(a, b), onlyUnassigned = false)
-        val form = form().withReview(applied)
-        val reopened = applied.reopened(form.items).inCurrency(form.currency)
-        assertEquals(listOf("Kaffee"), reopened.lines.map { it.label })
-        assertTrue(reopened.lines.all { it.box != null && it.people == setOf(a, b) })
-        assertTrue(reopened.skipped.any { it.id == cream })
-        assertEquals("7.50", reopened.total)
-        assertFalse(reopened.difference()!!.isZero)
+    fun a_price_of_zero_has_to_be_checked() {
+        val review = review().withEveryone(listOf(a), onlyUnassigned = false)
+        val free = review.withLine(review.lines[0].id) { it.copy(amount = "0.00") }
+        assertEquals(listOf(free.lines[0].id), free.unreadable.map { it.id })
+        assertFalse(free.ready)
     }
 
     @Test
-    fun a_receipt_with_only_free_items_applies_its_total() {
-        val bag = review().copy(lines = listOf(ReviewLine("bag", "Bag", "0.00", fee = false)), total = "16.00")
-        assertFalse(bag.itemized)
-        assertTrue(bag.ready)
-        assertEquals("16.00", form().withReview(bag).amount)
+    fun splitting_a_line_gives_every_piece_its_own_line_and_keeps_the_sum() {
+        val rows = receiptRow("3 Bier", "10,00", 0) + receiptRow("Summe", "10,00", 1) + receiptRow("Karte", "10,00", 2)
+        val review = receiptReview(ByteArray(0), rows, eur, eur).withEveryone(listOf(a, b), onlyUnassigned = false)
+        val beer = review.lines.single()
+        assertEquals("3× Bier" to 3, beer.label to beer.quantity)
+        val split = review.withLineSplit(beer.id)
+        assertEquals(listOf("3.34", "3.33", "3.33"), split.lines.map { it.amount })
+        assertEquals(setOf("Bier"), split.lines.map { it.label }.toSet())
+        assertEquals(3, split.unassigned.size)
+        assertEquals(3, split.lines.map { it.id }.toSet().size)
+        assertEquals(setOf(review.boxes[beer.id]), split.lines.map { split.boxes[it.id] }.toSet())
+        assertTrue(split.difference()!!.isZero)
+        val refund = review.withLine(beer.id) { it.copy(amount = "-10.00") }.withLineSplit(beer.id)
+        assertEquals(listOf("-3.34", "-3.33", "-3.33"), refund.lines.map { it.amount })
     }
 }

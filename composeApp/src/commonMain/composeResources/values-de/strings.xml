@@ -414,12 +414,11 @@
     <string name="review_resize">Liste vergrößern oder verkleinern</string>
     <string name="review_rotate">Foto drehen</string>
     <string name="review_reread_message">Das Foto wird neu gelesen. Deine Änderungen an diesem Beleg gehen dabei verloren.</string>
-    <string name="editor_edit_receipt">Am Beleg bearbeiten</string>
     <string name="review_hint_person">Tippe auf alles, was %1$s hatte, in der Liste oder auf dem Foto.</string>
-    <string name="editor_receipt_shares">Pro Person laut Beleg</string>
     <string name="review_everyone_rest">Alle teilen den Rest</string>
     <string name="review_everyone_all">Alle teilen alles</string>
     <string name="review_skipped">Auch auf dem Beleg (%1$d)</string>
+    <string name="review_split">In %1$d aufteilen</string>
     <string name="review_tap_to_add">Zum Hinzufügen tippen</string>
     <string name="review_mismatch_title">Positionen ergeben nicht die Summe</string>
     <string name="review_mismatch_message">Die Positionen ergeben %1$s, laut Beleg sind es %2$s. Die Ausgabe wird %1$s.</string>
@@ -434,7 +433,6 @@
     <string name="review_action_add">%1$s hinzufügen</string>
     <string name="review_action_remove">%1$s entfernen</string>
     <string name="review_action_edit">Zeile bearbeiten</string>
-    <string name="editor_receipt_invalid">Diese Positionen ergeben keine gültige Aufteilung. Korrigiere sie am Beleg.</string>
     <string name="search_no_match">Kein Treffer</string>
     <string name="review_discard">Verwerfen</string>
 </resources>
