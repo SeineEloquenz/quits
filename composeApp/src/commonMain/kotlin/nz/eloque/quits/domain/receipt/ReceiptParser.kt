@@ -47,14 +47,8 @@ private const val GAP_PENALTY = 0.1
 /** How far an amount may sit from a price column, in median line heights. */
 private const val ALIGNMENT = 2.0f
 
-/** Most fee rows between a subtotal and the total. */
-private const val MAX_FEES = 4
-
 /** Largest share of the subtotal one fee may be when the total has to be computed. */
 private const val UNREAD_FEE_SHARE = 0.2
-
-/** Fewest aligned amounts that make a price column. */
-private const val COLUMN_SIZE = 3
 
 /** Reads a receipt by finding the column of amounts that adds up to its total, without keywords. */
 fun parseReceipt(
@@ -66,7 +60,7 @@ fun parseReceipt(
     rows.forEach { row -> row.amounts = row.tokens.mapNotNull { token -> token.amount(currency, style) } }
     val layout = Layout(rows.filter { it.amounts.isNotEmpty() })
     if (layout.rows.isEmpty()) return ParsedReceipt(emptyList(), emptyList(), null)
-    val columns = layout.rows.indices.flatMap { t -> listOf(layout.column(t)) + layout.priceColumns.map { layout.column(t, it) } }
+    val columns = layout.rows.indices.flatMap { t -> (0..t).map { layout.column(t, layout.rows[it].rightmost.amount.token.right) } }
     val fallback = fallbackReading(layout)
     val reading =
         columns.mapNotNull { bestReading(it) }.maxByOrNull { it.score() }
@@ -132,14 +126,7 @@ private class Style(
     val decimal: Char?,
     val fraction: Int,
 ) {
-    private val grouping =
-        if (decimal == ',') {
-            "[.']"
-        } else if (decimal == '.') {
-            "[,']"
-        } else {
-            "[.,']"
-        }
+    private val grouping = "[${".,'".filter { it != decimal }}]"
     val number =
         Regex(
             "^(-?)(\\d{1,3}(?:$grouping\\d{3})+|\\d+)" +
@@ -198,12 +185,8 @@ private fun minorUnits(
     val cents = exact.ifEmpty { glued }
     if (style.decimal != null && cents.isEmpty() && whole.all { it.isDigit() }) return null
     val wholeUnits = whole.filter { it.isDigit() }.toLongOrNull() ?: return null
-    val minor =
-        when {
-            cents.isNotEmpty() && cents.length == currency.decimalDigits -> wholeUnits * pow10(currency.decimalDigits) + cents.toLong()
-            cents.isNotEmpty() -> return null
-            else -> wholeUnits * pow10(currency.decimalDigits)
-        }
+    if (cents.isNotEmpty() && cents.length != currency.decimalDigits) return null
+    val minor = wholeUnits * pow10(currency.decimalDigits) + (cents.toLongOrNull() ?: 0)
     if (minor == 0L) return null
     return if (lead == "-" || trail == "-") -minor else minor
 }
@@ -224,7 +207,7 @@ private fun groupRows(lines: List<OcrLine>): List<Row> {
     return rows.map { cells -> Row(cells.sortedBy { it.box.left }) }
 }
 
-private val Row.rightmostValue: Long get() = amounts.maxBy { it.token.right }.money.minorUnits
+private val Row.rightmost: PriceRow get() = PriceRow(this, amounts.maxBy { it.token.right })
 
 /** The amount rows of a receipt. */
 private class Layout(
@@ -232,31 +215,12 @@ private class Layout(
 ) {
     private val tolerance = ALIGNMENT * (rows.map { it.box.bottom - it.box.top }.sorted().getOrNull(rows.size / 2) ?: 0f)
 
-    /** Right edges that enough amounts align to, as price columns. */
-    val priceColumns: List<Float> =
-        rows
-            .map { row -> row.amounts.maxOf { it.token.right } }
-            .sorted()
-            .fold(mutableListOf<MutableList<Float>>()) { clusters, edge ->
-                if (clusters.lastOrNull()?.let { edge - it.last() <= tolerance } ==
-                    true
-                ) {
-                    clusters.last() += edge
-                } else {
-                    clusters += mutableListOf(edge)
-                }
-                clusters
-            }.filter { it.size >= COLUMN_SIZE }
-            .map { it.average().toFloat() }
-
-    /** The amounts above row [t] aligned with its rightmost amount or with [column], ending with that amount. */
+    /** The amounts above row [t] aligned at [x], ending with that amount. */
     fun column(
         t: Int,
-        column: Float? = null,
+        x: Float,
     ): Column {
-        val anchor = rows[t]
-        val total = anchor.amounts.maxBy { it.token.right }
-        val x = column ?: total.token.right
+        val total = rows[t].rightmost
         val aligned =
             rows.subList(0, t).mapNotNull { row ->
                 row.amounts
@@ -264,13 +228,10 @@ private class Layout(
                     .minByOrNull { abs(it.token.right - x) }
                     ?.let { PriceRow(row, it) }
             }
-        val paidAgain = rows.drop(t + 1).any { row -> row.amounts.any { it.money == total.money } }
-        val printedBefore = rows.subList(0, t).filter { row -> row.amounts.any { it.money == total.money } }
-        return Column(aligned + PriceRow(anchor, total), paidAgain, printedBefore)
+        val paidAgain = rows.drop(t + 1).any { row -> row.amounts.any { it.money == total.amount.money } }
+        val printedBefore = rows.subList(0, t).filter { row -> row.amounts.any { it.money == total.amount.money } }
+        return Column(aligned + total, paidAgain, printedBefore)
     }
-
-    /** Rightmost amounts of all rows, for when no column adds up. */
-    fun rightmost(): List<PriceRow> = rows.map { row -> PriceRow(row, row.amounts.maxBy { it.token.right }) }
 }
 
 /** Price rows ending with a candidate total, and whether that total is printed again below. */
@@ -327,7 +288,7 @@ private fun bestReading(column: Column): Reading? {
     }
     for (s in 1 until t) {
         val fees = (s + 1 until t).toList()
-        if (fees.size > MAX_FEES || value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
+        if (value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
         // Tax, service and discounts are a fraction of the subtotal. Larger "fees" are other totals or cash.
         if (fees.any { abs(value(it)) > value(s) }) continue
         itemsSummingTo(s - 1, value(s), value)?.let { start ->
@@ -354,15 +315,15 @@ private fun itemsSummingTo(
 
 /** A best guess when no reading adds up, taking the most often printed amount as the total. */
 private fun fallbackReading(layout: Layout): Reading {
+    val rightmost = layout.rows.map { it.rightmost }
     val total =
-        layout
-            .rightmost()
+        rightmost
             .filter { it.value > 0 }
             .groupBy { it.value }
             .maxWithOrNull(compareBy<Map.Entry<Long, List<PriceRow>>> { it.value.size }.thenBy { it.key })
-            ?.key ?: return Reading(layout.rightmost(), IntRange.EMPTY, null, emptyList(), null, paidAgain = false)
-    val t = layout.rows.indexOfFirst { row -> row.amounts.maxBy { it.token.right }.money.minorUnits == total }
-    val column = layout.column(t)
+            ?.key ?: return Reading(rightmost, IntRange.EMPTY, null, emptyList(), null, paidAgain = false)
+    val t = rightmost.indexOfFirst { it.value == total }
+    val column = layout.column(t, rightmost[t].amount.token.right)
     val last = column.priced.lastIndex
     return Reading(column.priced, if (last > 0) 0 until last else 0..0, null, emptyList(), last, column.paidAgain)
 }
@@ -458,14 +419,13 @@ private fun Reading.unlessTrivial(): Reading {
 /** Treats items summing to an amount printed only once as a subtotal, with the small amounts below as fees. */
 private fun Reading.withUnreadTotal(layout: Layout): Reading {
     val t = total ?: return this
-    if (items.count() < 2 || subtotal != null || fees.isNotEmpty() || paidAgain || computedTotal != null) return this
+    if (items.count() < 2 || subtotal != null || fees.isNotEmpty() || paidAgain) return this
     val value = value(t)
     val below =
         layout.rows
             .drop(layout.rows.indexOf(priced[t].row) + 1)
-            .take(MAX_FEES)
-            .takeWhile { row -> row.rightmostValue.let { it != 0L && abs(it) < value * UNREAD_FEE_SHARE } }
-            .map { row -> PriceRow(row, row.amounts.maxBy { it.token.right }) }
+            .map { it.rightmost }
+            .takeWhile { abs(it.value) < value * UNREAD_FEE_SHARE }
     if (below.isEmpty()) return this
     return Reading(
         priced + below,

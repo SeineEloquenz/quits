@@ -210,27 +210,18 @@ fun EntryFormState.withItemEdited(id: String): EntryFormState {
         ).withItemizedTotal()
 }
 
-/** Sets a scanned receipt's total. An itemized split becomes equal, since its total comes from its lines. */
-fun EntryFormState.withReceiptTotal(total: String): EntryFormState =
-    (if (splitKind == SplitKind.ITEMIZED) withSplitKind(SplitKind.EQUAL) else this).withAmount(total.trim())
-
 /** Applies a checked receipt with its currency and its lines, or only its total when it has no items. */
 fun EntryFormState.withReview(review: ReceiptReview): EntryFormState {
     val form = withCurrency(review.currency)
-    return if (review.itemized) form.withReceiptLines(review.lines) else form.withReceiptTotal(review.total)
+    if (review.itemized) return form.withReceiptLines(review.lines)
+    // An itemized total comes from its lines, so it can't take the receipt's.
+    return (if (splitKind == SplitKind.ITEMIZED) form.withSplitKind(SplitKind.EQUAL) else form).withAmount(review.total)
 }
 
 /** Replaces the itemized lines and any half-typed one with a scanned receipt's. Proportional lines go to all members, who pay by what they had. */
 fun EntryFormState.withReceiptLines(lines: List<ItemInput>): EntryFormState {
     val everyone = members.map { it.id }.toSet()
-    val items =
-        lines.map {
-            it.copy(
-                label = it.label.trim(),
-                amount = it.amount.trim(),
-                participants = if (it.proportional) everyone else it.participants,
-            )
-        }
+    val items = lines.map { if (it.proportional) it.copy(participants = everyone) else it }
     return withSplitKind(SplitKind.ITEMIZED)
         .copy(items = items, draftLabel = "", draftAmount = "", draftProportional = false)
         .withItemizedTotal()

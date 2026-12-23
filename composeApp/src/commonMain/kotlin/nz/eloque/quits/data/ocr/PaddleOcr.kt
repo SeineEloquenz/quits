@@ -50,9 +50,8 @@ class PaddleOcr(
 
     private fun crop(
         image: Pixels,
-        box: List<Point>,
+        points: List<Point>,
     ): Pixels {
-        val points = orderClockwise(box)
         val width = max(distance(points[0], points[1]), distance(points[2], points[3])).toInt().coerceAtLeast(1)
         val height = max(distance(points[0], points[3]), distance(points[1], points[2])).toInt().coerceAtLeast(1)
         val crop = image.warped(points, width, height)

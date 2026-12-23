@@ -143,125 +143,125 @@ fun EntryEditorScreen(
         if (state.loaded && !state.editing && state.review == null) titleFocus.requestFocus()
     }
 
-    Box {
-        AppScaffold(
-            title = {
-                AbbreviatingText(
-                    stringResource(state.kind.titleRes(state.editing)),
-                    style = MaterialTheme.typography.titleLarge,
-                    maxLines = 1,
-                )
-            },
-            navigationIcon = {
-                IconButton(onClick = onCancel) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_cancel))
-                }
-            },
-            actions = {
-                if (picker != null && viewModel.canScan && state.loaded && state.kind == EntryKind.EXPENSE) {
-                    ScanButton(picker)
-                }
-            },
-        ) {
-            if (!state.loaded) {
-                LoadingBox(Modifier.padding(top = 32.dp))
-                return@AppScaffold
+    state.review?.let { review ->
+        ReceiptReviewScreen(
+            review = review,
+            members = state.form.members,
+            formCurrency = state.form.currency,
+            replacesItems =
+                state.form.splitKind == SplitKind.ITEMIZED &&
+                    (state.form.items.isNotEmpty() || state.form.draftLabel.isNotBlank() || state.form.draftAmount.isNotBlank()),
+            edited = state.reviewEdited,
+            onChange = viewModel::updateReview,
+            onCurrency = viewModel::setReviewCurrency,
+            onRotate = viewModel::rotateReceipt,
+            onDone = viewModel::applyReview,
+            onDismiss = viewModel::dismissReview,
+        )
+        return
+    }
+
+    AppScaffold(
+        title = {
+            AbbreviatingText(
+                stringResource(state.kind.titleRes(state.editing)),
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+            )
+        },
+        navigationIcon = {
+            IconButton(onClick = onCancel) {
+                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_cancel))
             }
+        },
+        actions = {
+            if (picker != null && viewModel.canScan && state.loaded && state.kind == EntryKind.EXPENSE) {
+                ScanButton(picker)
+            }
+        },
+    ) {
+        if (!state.loaded) {
+            LoadingBox(Modifier.padding(top = 32.dp))
+            return@AppScaffold
+        }
 
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Spacer(Modifier.height(8.dp))
 
-                ListFieldCard {
-                    ListTextRow(
-                        icon = Icons.Default.Title,
-                        label = stringResource(Res.string.editor_label_title),
-                        value = state.title,
-                        onValueChange = viewModel::setTitle,
-                        fieldModifier = Modifier.focusRequester(titleFocus),
-                    )
-                    ListRowDivider()
-                    EntryForm(state.form, viewModel) {
-                        val current = if (state.kind == EntryKind.EXPENSE) state.form.toDefaultSplit() else null
-                        if (current != null && current == state.groupDefault) {
-                            if (!state.editing) {
-                                Text(
-                                    stringResource(Res.string.editor_using_default),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.outline,
-                                )
-                            }
-                        } else if (current != null &&
-                            (current.kind != DefaultSplit.Kind.EQUAL || (state.groupDefault != null && current.isEveryoneEqual()))
-                        ) {
-                            TextButton(onClick = viewModel::saveAsDefault, contentPadding = PaddingValues(0.dp)) {
-                                Text(stringResource(Res.string.editor_save_default), style = MaterialTheme.typography.bodySmall)
-                            }
+            ListFieldCard {
+                ListTextRow(
+                    icon = Icons.Default.Title,
+                    label = stringResource(Res.string.editor_label_title),
+                    value = state.title,
+                    onValueChange = viewModel::setTitle,
+                    fieldModifier = Modifier.focusRequester(titleFocus),
+                )
+                ListRowDivider()
+                EntryForm(state.form, viewModel) {
+                    val current = if (state.kind == EntryKind.EXPENSE) state.form.toDefaultSplit() else null
+                    if (current != null && current == state.groupDefault) {
+                        if (!state.editing) {
+                            Text(
+                                stringResource(Res.string.editor_using_default),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        }
+                    } else if (current != null &&
+                        (current.kind != DefaultSplit.Kind.EQUAL || (state.groupDefault != null && current.isEveryoneEqual()))
+                    ) {
+                        TextButton(onClick = viewModel::saveAsDefault, contentPadding = PaddingValues(0.dp)) {
+                            Text(stringResource(Res.string.editor_save_default), style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
-
-                SectionCard {
-                    Column(Modifier.padding(16.dp)) {
-                        CategoryField(
-                            selectedId = state.categoryId,
-                            presets = presetsFor(state.kind),
-                            custom = state.categories,
-                            onSelect = viewModel::setCategoryId,
-                            onCreate = viewModel::createCategory,
-                            onUpdate = viewModel::updateCategory,
-                            onDelete = viewModel::deleteCategory,
-                        )
-                    }
-                }
-
-                ListFieldCard {
-                    DateTimeRows(
-                        timestamp = state.spentAt,
-                        tzOffsetMinutes = state.tzOffsetMinutes,
-                        onChange = viewModel::setSpentAt,
-                    )
-                    ListRowDivider()
-                    ListTextRow(
-                        icon = Icons.AutoMirrored.Filled.Notes,
-                        label = stringResource(Res.string.editor_label_note),
-                        value = state.note,
-                        onValueChange = viewModel::setNote,
-                        singleLine = false,
-                    )
-                }
-
-                state.error?.let {
-                    Spacer(Modifier.height(8.dp))
-                    Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp))
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(state.kind.saveActionRes(state.editing)))
-                }
-                Spacer(Modifier.height(24.dp))
             }
-        }
-        state.review?.let { review ->
-            ReceiptReviewScreen(
-                review = review,
-                members = state.form.members,
-                formCurrency = state.form.currency,
-                replacesItems =
-                    state.form.splitKind == SplitKind.ITEMIZED &&
-                        (state.form.items.isNotEmpty() || state.form.draftLabel.isNotBlank() || state.form.draftAmount.isNotBlank()),
-                edited = state.reviewEdited,
-                onChange = viewModel::updateReview,
-                onCurrency = viewModel::setReviewCurrency,
-                onRotate = viewModel::rotateReceipt,
-                onDone = viewModel::applyReview,
-                onDismiss = viewModel::dismissReview,
-            )
+
+            SectionCard {
+                Column(Modifier.padding(16.dp)) {
+                    CategoryField(
+                        selectedId = state.categoryId,
+                        presets = presetsFor(state.kind),
+                        custom = state.categories,
+                        onSelect = viewModel::setCategoryId,
+                        onCreate = viewModel::createCategory,
+                        onUpdate = viewModel::updateCategory,
+                        onDelete = viewModel::deleteCategory,
+                    )
+                }
+            }
+
+            ListFieldCard {
+                DateTimeRows(
+                    timestamp = state.spentAt,
+                    tzOffsetMinutes = state.tzOffsetMinutes,
+                    onChange = viewModel::setSpentAt,
+                )
+                ListRowDivider()
+                ListTextRow(
+                    icon = Icons.AutoMirrored.Filled.Notes,
+                    label = stringResource(Res.string.editor_label_note),
+                    value = state.note,
+                    onValueChange = viewModel::setNote,
+                    singleLine = false,
+                )
+            }
+
+            state.error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp))
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(state.kind.saveActionRes(state.editing)))
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

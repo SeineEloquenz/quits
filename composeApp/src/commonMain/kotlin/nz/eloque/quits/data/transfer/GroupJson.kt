@@ -140,7 +140,8 @@ private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
                         },
                     )
                 is SplitDto.Exact -> DraftSplit.Exact(split.amounts.entries.associate { MemberRef(it.key) to amount(it.value) })
-                is SplitDto.Itemized, is SplitDto.ItemizedProportional -> DraftSplit.Itemized(split.items().map { it.toDraft(::amount) })
+                is SplitDto.Itemized -> DraftSplit.Itemized(split.items.map { it.toDraft(::amount) })
+                is SplitDto.ItemizedProportional -> DraftSplit.Itemized(split.items.map { it.toDraft(::amount) })
             },
         time = DraftTime.Instant(spentAt, tzOffsetMinutes),
         currency = currency,
@@ -187,10 +188,3 @@ fun exportFileName(groupName: String): String {
             .ifEmpty { "group" }
     return "$cleaned.quits.json"
 }
-
-private fun SplitDto.items(): List<ItemDto> =
-    when (this) {
-        is SplitDto.Itemized -> items
-        is SplitDto.ItemizedProportional -> items
-        else -> emptyList()
-    }

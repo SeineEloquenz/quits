@@ -1,6 +1,5 @@
 package nz.eloque.quits.data.ocr
 
-import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -35,19 +34,10 @@ internal class TextDetector(
         width: Int,
         height: Int,
     ): Pair<Int, Int> {
-        val minSide = min(width, height)
-        val maxSide = max(width, height)
-        val ratio =
-            if (minSide < MIN_SIDE_LEN) {
-                minOf(MIN_SIDE_LEN.toFloat() / minSide, MAX_SIDE_LEN.toFloat() / maxSide)
-            } else if (maxSide > MAX_SIDE_LEN) {
-                MAX_SIDE_LEN.toFloat() / maxSide
-            } else {
-                1.0f
-            }
-        val resizedWidth = max(1, (width * ratio).roundToInt())
-        val resizedHeight = max(1, (height * ratio).roundToInt())
-        return max(((resizedWidth + 31) / 32) * 32, 32) to max(((resizedHeight + 31) / 32) * 32, 32)
+        val ratio = min(max(1f, MIN_SIDE_LEN.toFloat() / min(width, height)), MAX_SIDE_LEN.toFloat() / max(width, height))
+
+        fun side(length: Int) = (max(1, (length * ratio).roundToInt()) + 31) / 32 * 32
+        return side(width) to side(height)
     }
 
     private fun boxes(
@@ -96,7 +86,6 @@ internal class TextDetector(
                 points.add(Point(cx.toFloat(), cy.toFloat()))
                 for (dy in -1..1) {
                     for (dx in -1..1) {
-                        if (dx == 0 && dy == 0) continue
                         val nx = cx + dx
                         val ny = cy + dy
                         if (nx !in 0 until width || ny !in 0 until height) continue
@@ -128,7 +117,8 @@ internal class TextDetector(
         var count = 0
         for (y in minY..maxY) {
             for (x in minX..maxX) {
-                if (insideQuad(x + 0.5f, y + 0.5f, polygon)) {
+                val center = Point(x + 0.5f, y + 0.5f)
+                if (polygon.indices.all { cross(polygon[it], polygon[(it + 1) % 4], center) >= 0 }) {
                     sum += probabilities[y * width + x]
                     count++
                 }
@@ -168,29 +158,7 @@ internal class TextDetector(
         return best
     }
 
-    private fun insideQuad(
-        x: Float,
-        y: Float,
-        quad: List<Point>,
-    ): Boolean {
-        var hasPositive = false
-        var hasNegative = false
-        for (i in quad.indices) {
-            val p1 = quad[i]
-            val p2 = quad[(i + 1) % quad.size]
-            val cross = (p2.x - p1.x) * (y - p1.y) - (p2.y - p1.y) * (x - p1.x)
-            if (cross > 0) {
-                hasPositive = true
-            } else if (cross < 0) {
-                hasNegative = true
-            }
-            if (hasPositive && hasNegative) return false
-        }
-        return true
-    }
-
     private fun convexHull(points: List<Point>): List<Point> {
-        if (points.size < 3) return points
         val sorted = points.sortedWith(compareBy({ it.x }, { it.y }))
 
         fun half(ordered: List<Point>): MutableList<Point> {
@@ -249,12 +217,8 @@ internal fun distance(
     return sqrt(dx * dx + dy * dy)
 }
 
-/** Orders four corners clockwise from the one nearest the top left. */
+/** Starts four clockwise corners at the one nearest the top left. */
 internal fun orderClockwise(points: List<Point>): List<Point> {
-    if (points.size != 4) return points
-    val centerX = points.sumOf { it.x.toDouble() }.toFloat() / 4
-    val centerY = points.sumOf { it.y.toDouble() }.toFloat() / 4
-    val sorted = points.sortedBy { atan2((it.y - centerY).toDouble(), (it.x - centerX).toDouble()) }
-    val topLeft = sorted.indices.minBy { sorted[it].x + sorted[it].y }
-    return List(4) { sorted[(topLeft + it) % 4] }
+    val topLeft = points.indices.minBy { points[it].x + points[it].y }
+    return List(4) { points[(topLeft + it) % 4] }
 }

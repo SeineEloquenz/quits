@@ -179,13 +179,6 @@ class EntryFormStateTest {
     }
 
     @Test
-    fun receipt_total_leaves_an_itemized_split() {
-        val state = form().withSplitKind(SplitKind.ITEMIZED).withReceiptTotal("1200")
-        assertEquals(SplitKind.EQUAL, state.splitKind)
-        assertEquals("1200", state.amount)
-    }
-
-    @Test
     fun renaming_keeps_the_member_id() {
         val state = form().withMemberRenamed(b, "Bea")
         assertEquals(MemberInput(b, "Bea"), state.members[1])

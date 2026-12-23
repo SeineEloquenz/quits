@@ -133,19 +133,8 @@ fun ReceiptReview.withEveryone(
     members: Collection<MemberId>,
     onlyUnassigned: Boolean,
 ): ReceiptReview {
-    val everyone = members.toSet()
-    return copy(
-        lines =
-            lines.map {
-                if (it.proportional ||
-                    (onlyUnassigned && it.participants.isNotEmpty())
-                ) {
-                    it
-                } else {
-                    it.copy(participants = everyone)
-                }
-            },
-    )
+    val ids = (if (onlyUnassigned) unassigned else items).map { it.id }.toSet()
+    return copy(lines = lines.map { if (it.id in ids) it.copy(participants = members.toSet()) else it })
 }
 
 /** Replaces line [id] with one line per piece, which nobody has yet. */

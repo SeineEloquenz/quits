@@ -87,7 +87,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -356,7 +355,6 @@ fun ReceiptReviewScreen(
             text = null,
             confirm = stringResource(Res.string.review_discard),
             onConfirm = onDismiss,
-            dismiss = stringResource(Res.string.action_cancel),
         ) { confirmDiscard = false }
     }
     confirmReread?.let { action ->
@@ -368,7 +366,6 @@ fun ReceiptReviewScreen(
                 confirmReread = null
                 action()
             },
-            dismiss = stringResource(Res.string.action_cancel),
         ) { confirmReread = null }
     }
     if (confirmMismatch && mismatch != null) {
@@ -392,11 +389,7 @@ fun ReceiptReviewScreen(
             title = stringResource(Res.string.review_replace_title),
             text = stringResource(Res.string.review_replace_message),
             confirm = stringResource(Res.string.review_replace),
-            onConfirm = {
-                confirmReplace = false
-                onDone()
-            },
-            dismiss = stringResource(Res.string.action_cancel),
+            onConfirm = onDone,
         ) { confirmReplace = false }
     }
 }
@@ -407,7 +400,7 @@ private fun Confirm(
     text: String?,
     confirm: String,
     onConfirm: () -> Unit,
-    dismiss: String,
+    dismiss: String = stringResource(Res.string.action_cancel),
     onDismiss: () -> Unit,
 ) = AlertDialog(
     onDismissRequest = onDismiss,
@@ -658,18 +651,14 @@ private fun ReviewCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
-        onClick = onTap,
         shape = MaterialTheme.shapes.medium,
         color = if (highlighted) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
         modifier =
-            Modifier.fillMaxWidth().padding(vertical = 2.dp).semantics {
-                if (tapLabel != null) {
-                    onClick(label = tapLabel) {
-                        onTap()
-                        true
-                    }
-                }
-            },
+            Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp)
+                .clip(MaterialTheme.shapes.medium)
+                .clickable(onClickLabel = tapLabel, onClick = onTap),
     ) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (bitmap != null && box != null) LineCrop(bitmap, box)
