@@ -6,7 +6,7 @@ import org.khronos.webgl.get
 import org.khronos.webgl.set
 import kotlin.js.Promise
 
-/** Runs the models served next to the app on onnxruntime-web, served under `ort/`. */
+/** Runs the models served next to the app on onnxruntime-web, served under `ort/`, in a worker so the page stays responsive. */
 class WebOcrRuntime : OcrRuntime {
     private var ort: JsAny? = null
 
@@ -39,7 +39,8 @@ class WebOcrRuntime : OcrRuntime {
 private fun importOrt(): Promise<JsAny> =
     js(
         """import(/* webpackIgnore: true */ new URL('ort/ort.wasm.min.mjs', document.baseURI).href).then(function (ort) {
-        ort.env.wasm.numThreads = 1;
+        ort.env.wasm.proxy = true;
+        ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
         ort.env.wasm.wasmPaths = new URL('ort/', document.baseURI).href;
         return ort;
     })""",

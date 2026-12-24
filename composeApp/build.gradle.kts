@@ -17,6 +17,9 @@ room3 {
 }
 
 aboutLibraries {
+    collect {
+        configPath = file("licenses")
+    }
     export {
         outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
     }

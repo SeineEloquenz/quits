@@ -150,6 +150,7 @@ import nz.eloque.quits.resources.review_split
 import nz.eloque.quits.resources.review_tap_to_add
 import nz.eloque.quits.resources.review_title
 import nz.eloque.quits.resources.review_total
+import nz.eloque.quits.resources.review_total_computed
 import nz.eloque.quits.resources.review_total_only
 import nz.eloque.quits.resources.review_unassigned
 import nz.eloque.quits.resources.review_use_lines
@@ -598,11 +599,16 @@ private fun LinesPanel(
                             val over = Money(abs(difference.minorUnits), difference.currency).display()
                             Note(
                                 when {
-                                    difference.isZero -> stringResource(Res.string.review_matches)
                                     difference.isNegative -> stringResource(Res.string.review_lines_over, over)
-                                    else -> stringResource(Res.string.review_lines_under, over)
+                                    !difference.isZero -> stringResource(Res.string.review_lines_under, over)
+                                    review.totalBox == null -> stringResource(Res.string.review_total_computed)
+                                    else -> stringResource(Res.string.review_matches)
                                 },
-                                if (difference.isZero) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                                when {
+                                    !difference.isZero -> MaterialTheme.colorScheme.error
+                                    review.totalBox == null -> MaterialTheme.colorScheme.tertiary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
                             )
                         }
                         if (editing == TOTAL) {

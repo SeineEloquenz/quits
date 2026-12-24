@@ -30,6 +30,7 @@ data class ParsedReceipt(
     val items: List<ReceiptItem>,
     val fees: List<ReceiptItem>,
     val total: Money?,
+    /** Where the total is printed, or null when it was only computed from the lines. */
     val totalBox: ImageBox? = null,
     /** Lines ending in an amount that the reading left out, such as subtotals and payments. */
     val skipped: List<ReceiptItem> = emptyList(),

@@ -398,7 +398,8 @@
     <string name="scan_failed">Der Beleg konnte nicht gelesen werden.</string>
     <string name="review_title">Beleg</string>
     <string name="review_total">Gesamt</string>
-    <string name="review_matches">Die Positionen ergeben die Summe.</string>
+    <string name="review_matches">Die Positionen gehen auf. Vergleiche sie trotzdem mit dem Foto.</string>
+    <string name="review_total_computed">Es wurde keine Summe gefunden, das ist die Summe der Positionen. Vergleiche sie mit dem Foto.</string>
     <string name="review_nothing">Keine Beträge gefunden. Schließe und scanne ein schärferes Foto, oder tippe auf Gesamt, um die Summe einzugeben.</string>
     <string name="review_replace_title">Positionen ersetzen?</string>
     <string name="review_replace_message">Die gescannten Positionen ersetzen die bereits eingegebenen.</string>

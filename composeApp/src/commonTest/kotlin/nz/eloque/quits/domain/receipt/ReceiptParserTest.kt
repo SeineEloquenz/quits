@@ -91,6 +91,16 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun a_total_that_is_not_printed_has_no_place_on_the_receipt() {
+        val lines =
+            receiptRow("Kaffee", "3,40", 0) + receiptRow("Kuchen", "4,10", 1) + receiptRow("Zwischensumme", "7,50", 2) +
+                receiptRow("Service", "0,75", 3)
+        val parsed = parseReceipt(lines, eur)
+        assertEquals(Money(825, eur), parsed.total)
+        assertEquals(null, parsed.totalBox)
+    }
+
+    @Test
     fun reads_nothing_without_a_positive_amount() {
         assertEquals(ParsedReceipt(emptyList(), emptyList(), null), parseReceipt(emptyList(), eur))
         val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", ImageBox(0f, 0f, 200f, 20f))), eur)

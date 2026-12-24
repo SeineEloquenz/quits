@@ -400,7 +400,8 @@
     <string name="scan_failed">Could not read the receipt.</string>
     <string name="review_title">Receipt</string>
     <string name="review_total">Total</string>
-    <string name="review_matches">The lines add up to the total.</string>
+    <string name="review_matches">The lines add up. Still compare them with the photo.</string>
+    <string name="review_total_computed">No total was found, so this is the sum of the lines. Compare it with the photo.</string>
     <string name="review_nothing">No amounts found. Close and scan a sharper photo, or tap Total to enter it.</string>
     <string name="review_replace_title">Replace lines?</string>
     <string name="review_replace_message">The scanned lines replace the lines already entered.</string>
