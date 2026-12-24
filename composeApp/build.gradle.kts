@@ -95,6 +95,7 @@ val onnxRuntimeWeb =
             include("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm")
         }
         into(layout.buildDirectory.dir("onnxRuntimeWeb/ort"))
+        doLast { check(outputs.files.asFileTree.files.size == 3) { "onnxruntime-web no longer ships the expected files" } }
     }
 
 kotlin {

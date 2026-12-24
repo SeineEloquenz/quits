@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "composeApp/**"
+      - "models/**"
       - "sqliteWebWorker/**"
       - "gradle/**"
       - "*.gradle.kts"
