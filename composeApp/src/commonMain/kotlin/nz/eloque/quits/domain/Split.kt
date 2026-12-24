@@ -94,8 +94,6 @@ sealed interface Split {
             require(items.any { !it.proportional }) { "an itemized split needs at least one item with participants" }
         }
 
-        val hasProportional: Boolean get() = items.any { it.proportional }
-
         override fun divide(
             total: Money,
             seed: String?,

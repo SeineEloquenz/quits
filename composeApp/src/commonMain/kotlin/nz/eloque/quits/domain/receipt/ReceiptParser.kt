@@ -379,13 +379,10 @@ private class Label(
         fun of(row: Row): Label {
             val text = row.tokens.filter { token -> row.amounts.none { it.token === token } }.joinToString(" ") { it.text }
             val match = LEADING_QUANTITY.find(text) ?: TRAILING_QUANTITY.find(text) ?: return Label(text.trim(), 1)
-            val quantity = match.groupValues.drop(1).first { it.isNotEmpty() }.toIntOrNull() ?: Int.MAX_VALUE
-            val name = text.removeRange(match.range).trim()
-            return when {
-                quantity <= MAX_QUANTITY -> Label(name, quantity)
-                quantity <= MAX_WEIGHT -> Label(text.trim(), 1)
-                else -> Label(name, 1)
-            }
+            val quantity = match.groupValues.drop(1).first { it.isNotEmpty() }.toIntOrNull()
+            // A larger number is a weight or an article number.
+            if (quantity == null || quantity > MAX_QUANTITY) return Label(text.trim(), 1)
+            return Label(text.removeRange(match.range).trim(), quantity)
         }
     }
 }
@@ -398,9 +395,6 @@ fun withoutQuantity(label: String): String = label.replace(QUANTITY_LABEL, "")
 private val QUANTITY_LABEL = Regex("^(\\d{1,2})× ")
 
 private const val MAX_QUANTITY = 20
-
-// As in "500 g". Longer numbers in front of a name are article numbers.
-private const val MAX_WEIGHT = 999
 private val LEADING_QUANTITY = Regex("^(\\d+)\\s*[xX×](?![\\p{L}])\\s*|^(\\d+)\\s+(?=\\p{L})|^(\\d+)\\s*(?=[\\[(])|^(1)(?=\\p{L})")
 private val TRAILING_QUANTITY = Regex("\\s(\\d+)\\s*[xX×]$")
 

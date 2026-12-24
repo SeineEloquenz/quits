@@ -4,13 +4,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import nz.eloque.quits.domain.receipt.ImageBox
 import nz.eloque.quits.domain.receipt.OcrLine
-import nz.eloque.quits.domain.receipt.RECEIPT_MAX_PIXELS
 import nz.eloque.quits.domain.receipt.ReceiptOcr
 import nz.eloque.quits.util.decodeTurned
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sqrt
 
 /** PaddleOCR PP-OCRv6 on [runtime], ported from mobile_ocr (see `LICENSE-mobile_ocr`). */
 class PaddleOcr(
@@ -23,16 +21,11 @@ class PaddleOcr(
         withContext(Dispatchers.Default) {
             val bitmap = decodeTurned(image, quarterTurns)
             val argb = IntArray(bitmap.width * bitmap.height).also { bitmap.readPixels(it) }
-            var pixels = Pixels(bitmap.width, bitmap.height, argb)
-            val scale = sqrt(RECEIPT_MAX_PIXELS.toDouble() / argb.size).toFloat()
-            if (scale < 1) pixels = pixels.scaled((pixels.width * scale).toInt(), (pixels.height * scale).toInt())
+            val pixels = Pixels(bitmap.width, bitmap.height, argb)
             val dictionary = listOf("blank") + runtime.dictionary() + " "
-            val lines =
-                runtime.model("det.ort").use { det ->
-                    runtime.model("rec.ort").use { rec -> read(pixels, TextDetector(det), Recognizer(rec, dictionary)) }
-                }
-            val back = 1 / scale.coerceAtMost(1f)
-            lines.map { it.copy(box = with(it.box) { ImageBox(left * back, top * back, right * back, bottom * back) }) }
+            runtime.model("det.ort").use { det ->
+                runtime.model("rec.ort").use { rec -> read(pixels, TextDetector(det), Recognizer(rec, dictionary)) }
+            }
         }
 
     private suspend fun read(

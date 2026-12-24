@@ -43,19 +43,19 @@ class PaddleOcrTest {
     }
 
     @Test
-    fun reads_a_line_and_places_it_in_the_coordinates_of_a_photo_above_the_size_limit() =
+    fun reads_a_line_and_places_it_in_the_coordinates_of_the_photo() =
         runTest {
             val photo =
                 ByteArrayOutputStream().use {
-                    Bitmap.createBitmap(4000, 2000, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+                    Bitmap.createBitmap(3000, 1200, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
                     it.toByteArray()
                 }
 
             val line = PaddleOcr(runtime).read(photo).single()
 
             assertEquals("AAB", line.text)
-            assertEquals(1000f, line.box.left, 40f)
-            assertEquals(2000f, line.box.right, 40f)
-            assertEquals(500f, line.box.top, 40f)
+            assertEquals(750f, line.box.left, 40f)
+            assertEquals(1500f, line.box.right, 40f)
+            assertEquals(300f, line.box.top, 40f)
         }
 }

@@ -76,8 +76,9 @@ class ReceiptParserTest {
         val lines =
             listOf(OcrLine("Bier", ImageBox(0f, 0f, 100f, 20f))) + receiptRow("2 x 3,50", "7,00", 1) +
                 receiptRow("Cola 3 x 2,00", "6,00", 2) + receiptRow("500 g Mehl", "1,00", 3) +
-                receiptRow("7UP", "2,00", 4) + receiptRow("Summe", "16,00", 5) + receiptRow("Karte", "16,00", 6)
-        assertEquals(listOf("2× Bier", "3× Cola", "500 g Mehl", "7UP"), parseReceipt(lines, eur).items.map { it.label })
+                receiptRow("7UP", "2,00", 4) + receiptRow("2394173 Kabel", "3,00", 5) + receiptRow("Summe", "19,00", 6) +
+                receiptRow("Karte", "19,00", 7)
+        assertEquals(listOf("2× Bier", "3× Cola", "500 g Mehl", "7UP", "2394173 Kabel"), parseReceipt(lines, eur).items.map { it.label })
     }
 
     @Test

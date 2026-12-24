@@ -47,7 +47,7 @@ internal fun splitTypeName(split: Split): String =
         is Split.Shares -> SPLIT_SHARES
         is Split.Percentage -> SPLIT_PERCENTAGE
         is Split.Exact -> SPLIT_EXACT
-        is Split.Itemized -> if (split.hasProportional) SPLIT_ITEMIZED_PROPORTIONAL else SPLIT_ITEMIZED
+        is Split.Itemized -> if (split.items.any { it.proportional }) SPLIT_ITEMIZED_PROPORTIONAL else SPLIT_ITEMIZED
     }
 
 internal fun MemberEntity.toDomain(): Member = Member(MemberId(id), name)
