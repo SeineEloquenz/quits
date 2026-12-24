@@ -78,6 +78,7 @@ android {
 }
 
 /** Builds an ONNX Runtime AAR from the submodule with only the operators in [operators]. */
+@CacheableTask
 abstract class BuildOnnxRuntime
     @Inject
     constructor(

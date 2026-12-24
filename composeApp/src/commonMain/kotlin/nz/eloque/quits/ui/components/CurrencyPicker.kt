@@ -13,7 +13,7 @@ import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.search_currency
 import org.jetbrains.compose.resources.stringResource
 
-internal fun currencyLabel(currency: Currency): String = "${currency.code} — ${Currencies.displayName(currency)}"
+private fun label(currency: Currency): String = "${currency.code} — ${Currencies.displayName(currency)}"
 
 /** The [ListPickerRow]-styled currency picker (searchable ISO-4217 catalog), for use in a [ListFieldCard]. */
 @Composable
@@ -26,7 +26,7 @@ fun CurrencyPickerRow(
     codeOnly: Boolean = false,
 ) {
     var open by remember { mutableStateOf(false) }
-    ListPickerRow(icon, fieldLabel, if (codeOnly) selected.code else currencyLabel(selected), { open = true }, modifier)
+    ListPickerRow(icon, fieldLabel, if (codeOnly) selected.code else label(selected), { open = true }, modifier)
     if (open) CurrencyPickerSheet({ open = false }, onSelected)
 }
 
@@ -41,7 +41,7 @@ fun CurrencyPickerSheet(
         onSelected = onSelected,
         search = { Currencies.search(it) },
         itemKey = { it.code },
-        itemLabel = ::currencyLabel,
+        itemLabel = ::label,
         searchLabel = stringResource(Res.string.search_currency),
     )
 }

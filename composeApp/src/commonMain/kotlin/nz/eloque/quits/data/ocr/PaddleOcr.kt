@@ -8,7 +8,6 @@ import nz.eloque.quits.domain.receipt.ReceiptOcr
 import nz.eloque.quits.util.decodeTurned
 import kotlin.math.ceil
 import kotlin.math.max
-import kotlin.math.min
 
 /** PaddleOCR PP-OCRv6 on [runtime], ported from mobile_ocr (see `LICENSE-mobile_ocr`). */
 class PaddleOcr(
@@ -34,10 +33,10 @@ class PaddleOcr(
         recognizer: Recognizer,
     ): List<OcrLine> {
         val boxes = detector.detect(image)
-        val results = recognizer.recognize(boxes.map { crop(image, it) })
-        return boxes.indices.filter { results[it].second >= MIN_RECOGNITION_SCORE }.map { i ->
-            val box = boxes[i]
-            OcrLine(results[i].first, ImageBox(box.minOf { it.x }, box.minOf { it.y }, box.maxOf { it.x }, box.maxOf { it.y }))
+        return boxes.mapNotNull { box ->
+            val (text, confidence) = recognizer.recognize(crop(image, box))
+            if (confidence < MIN_RECOGNITION_SCORE) return@mapNotNull null
+            OcrLine(text, ImageBox(box.minOf { it.x }, box.minOf { it.y }, box.maxOf { it.x }, box.maxOf { it.y }))
         }
     }
 
@@ -55,88 +54,49 @@ class PaddleOcr(
         private val model: OcrModel,
         private val dictionary: List<String>,
     ) {
-        /** Text and confidence of each image. */
-        suspend fun recognize(images: List<Pixels>): List<Pair<String, Float>> {
-            val results = MutableList(images.size) { "" to 0f }
-            val byWidth = images.indices.sortedBy { images[it].width.toFloat() / images[it].height }
-            for (batch in byWidth.chunked(BATCH_SIZE)) {
-                val batchImages = batch.map { images[it] }
-                val maxRatio = max(REC_WIDTH.toFloat() / LINE_HEIGHT, batchImages.maxOf { it.width.toFloat() / it.height })
-                val targetWidth = ceil(LINE_HEIGHT * maxRatio).toInt().coerceAtLeast(1)
-                val output = model.run(lineTensor(batchImages, targetWidth))
-                val steps = output.shape[1]
-                val vocabulary = output.shape[2]
-                batch.forEachIndexed { b, index -> results[index] = decode(output.data, b * steps * vocabulary, steps, vocabulary) }
-            }
-            return results
-        }
-
-        /** Greedy CTC decoding. */
-        private fun decode(
-            data: FloatArray,
-            offset: Int,
-            steps: Int,
-            vocabulary: Int,
-        ): Pair<String, Float> {
+        /** Text and confidence of the line in [image], by greedy CTC decoding. */
+        suspend fun recognize(image: Pixels): Pair<String, Float> {
+            val output = model.run(lineTensor(image))
+            val (_, steps, vocabulary) = output.shape
             val text = StringBuilder()
             val probabilities = mutableListOf<Float>()
-            var previous = -1
-            var runSum = 0f
-            var runCount = 0
-
-            fun flush() {
-                if (previous > 0 && previous < dictionary.size) {
-                    text.append(dictionary[previous])
-                    probabilities += runSum / runCount
-                }
-            }
-            for (t in 0 until steps) {
-                val base = offset + t * vocabulary
+            var previous = 0
+            for (step in 0 until steps) {
+                val base = step * vocabulary
                 var best = 0
-                for (c in 1 until vocabulary) if (data[base + c] > data[base + best]) best = c
-                if (best == previous) {
-                    runSum += data[base + best]
-                    runCount++
-                } else {
-                    flush()
-                    previous = best
-                    runSum = data[base + best]
-                    runCount = 1
+                for (c in 1 until vocabulary) if (output.data[base + c] > output.data[base + best]) best = c
+                if (best != 0 && best != previous) {
+                    text.append(dictionary[best])
+                    probabilities += output.data[base + best]
                 }
+                previous = best
             }
-            flush()
             return text.toString() to (if (probabilities.isEmpty()) 0f else probabilities.average().toFloat())
         }
     }
 
     private companion object {
-        const val BATCH_SIZE = 6
         const val LINE_HEIGHT = 48
-        const val REC_WIDTH = 320
+        const val MIN_LINE_WIDTH = 320
         const val MIN_RECOGNITION_SCORE = 0.5f
 
-        /** Scales each image to [LINE_HEIGHT] high and at most [padTo] wide, normalised to -1..1 in BGR and padded with zeros. */
-        fun lineTensor(
-            images: List<Pixels>,
-            padTo: Int,
-        ): OcrTensor {
-            val plane = LINE_HEIGHT * padTo
-            val data = FloatArray(images.size * 3 * plane)
-            images.forEachIndexed { b, image ->
-                val width = min(ceil(LINE_HEIGHT * image.width.toFloat() / image.height).toInt().coerceAtLeast(1), padTo)
-                val scaled = image.scaled(width, LINE_HEIGHT)
-                val base = b * 3 * plane
-                for (y in 0 until LINE_HEIGHT) {
-                    for (x in 0 until width) {
-                        val pixel = scaled.argb[y * width + x]
-                        val i = base + y * padTo + x
-                        data[i] = (pixel and 0xFF) / 127.5f - 1f
-                        data[i + plane] = ((pixel shr 8) and 0xFF) / 127.5f - 1f
-                        data[i + 2 * plane] = ((pixel shr 16) and 0xFF) / 127.5f - 1f
-                    }
+        /** Scales [image] to [LINE_HEIGHT], normalised to -1..1 in BGR and padded with zeros to [MIN_LINE_WIDTH]. */
+        fun lineTensor(image: Pixels): OcrTensor {
+            val width = ceil(LINE_HEIGHT * image.width.toFloat() / image.height).toInt().coerceAtLeast(1)
+            val padded = max(width, MIN_LINE_WIDTH)
+            val scaled = image.scaled(width, LINE_HEIGHT)
+            val plane = LINE_HEIGHT * padded
+            val data = FloatArray(3 * plane)
+            for (y in 0 until LINE_HEIGHT) {
+                for (x in 0 until width) {
+                    val pixel = scaled.argb[y * width + x]
+                    val i = y * padded + x
+                    data[i] = (pixel and 0xFF) / 127.5f - 1f
+                    data[i + plane] = ((pixel shr 8) and 0xFF) / 127.5f - 1f
+                    data[i + 2 * plane] = ((pixel shr 16) and 0xFF) / 127.5f - 1f
                 }
             }
-            return OcrTensor(data, intArrayOf(images.size, 3, LINE_HEIGHT, padTo))
+            return OcrTensor(data, intArrayOf(1, 3, LINE_HEIGHT, padded))
         }
     }
 }

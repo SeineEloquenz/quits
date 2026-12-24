@@ -30,7 +30,6 @@ internal class Pixels(
                 sample(
                     (i % newWidth + 0.5f) * sx - 0.5f,
                     (i / newWidth + 0.5f) * sy - 0.5f,
-                    clamp = true,
                 )
             },
         )
@@ -83,26 +82,24 @@ internal class Pixels(
                 sample(
                     origin.x + (right.x - origin.x) * u + (down.x - origin.x) * v - 0.5f,
                     origin.y + (right.y - origin.y) * u + (down.y - origin.y) * v - 0.5f,
-                    clamp = false,
                 )
             },
         )
     }
 
-    /** Bilinear sample at pixel coordinates. Outside the image counts as transparent black unless [clamp]. */
+    /** Bilinear sample at pixel coordinates. Outside the image it repeats the edge. */
     private fun sample(
         x: Float,
         y: Float,
-        clamp: Boolean,
     ): Int {
         val x0 = floor(x).toInt()
         val y0 = floor(y).toInt()
         val fx = x - x0
         val fy = y - y0
-        val p00 = at(x0, y0, clamp)
-        val p10 = at(x0 + 1, y0, clamp)
-        val p01 = at(x0, y0 + 1, clamp)
-        val p11 = at(x0 + 1, y0 + 1, clamp)
+        val p00 = at(x0, y0)
+        val p10 = at(x0 + 1, y0)
+        val p01 = at(x0, y0 + 1)
+        val p11 = at(x0 + 1, y0 + 1)
         var result = 0
         for (shift in 0..24 step 8) {
             fun c(p: Int) = (p ushr shift) and 0xFF
@@ -116,13 +113,5 @@ internal class Pixels(
     private fun at(
         x: Int,
         y: Int,
-        clamp: Boolean,
-    ): Int =
-        if (clamp) {
-            argb[y.coerceIn(0, height - 1) * width + x.coerceIn(0, width - 1)]
-        } else if (x in 0 until width && y in 0 until height) {
-            argb[y * width + x]
-        } else {
-            0
-        }
+    ): Int = argb[y.coerceIn(0, height - 1) * width + x.coerceIn(0, width - 1)]
 }

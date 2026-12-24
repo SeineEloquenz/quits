@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -214,7 +213,6 @@ fun ReceiptReviewScreen(
     }
     val detectedOther = review.detected?.takeIf { it != formCurrency && it == review.currency && !currencySeen }
     val colors = MaterialTheme.colorScheme
-    val chipColor = if (detectedOther != null) colors.tertiaryContainer else Color.Transparent
 
     val windowSize = LocalWindowInfo.current.containerSize
     val wide = windowSize.width > windowSize.height
@@ -238,7 +236,6 @@ fun ReceiptReviewScreen(
                         },
                         label = { Text(review.currency.code) },
                         trailingIcon = { Icon(Icons.Default.ArrowDropDown, contentDescription = null) },
-                        colors = AssistChipDefaults.assistChipColors(containerColor = chipColor),
                         modifier = Modifier.padding(end = 8.dp),
                     )
                 },
@@ -319,8 +316,7 @@ fun ReceiptReviewScreen(
                                 .clickable(onClickLabel = resize) {
                                     panelHeight =
                                         heights.firstOrNull { it > panelHeight + 1.dp } ?: heights[0]
-                                }
-                                .semantics { contentDescription = resize },
+                                },
                             contentAlignment = Alignment.Center,
                         ) { BottomSheetDefaults.DragHandle() }
                     }

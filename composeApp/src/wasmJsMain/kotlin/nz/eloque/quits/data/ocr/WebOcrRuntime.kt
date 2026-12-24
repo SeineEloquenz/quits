@@ -40,7 +40,6 @@ private fun importOrt(): Promise<JsAny> =
     js(
         """import(/* webpackIgnore: true */ new URL('ort/ort.wasm.min.mjs', document.baseURI).href).then(function (ort) {
         ort.env.wasm.proxy = true;
-        ort.env.wasm.wasmPaths = new URL('ort/', document.baseURI).href;
         return ort;
     })""",
     )

@@ -35,7 +35,6 @@ data class EntryItemRow(
     val label: String,
     val amount: Money,
     val participants: List<String>,
-    val proportional: Boolean = false,
 )
 
 data class EntryDetailUiState(
@@ -111,7 +110,6 @@ class EntryDetailViewModel(
                                     item.label,
                                     item.amount,
                                     item.participants.map { names[it] ?: "?" }.sorted(),
-                                    item.proportional,
                                 )
                             } ?: emptyList(),
                         splitSupported = entry.splitSupported,

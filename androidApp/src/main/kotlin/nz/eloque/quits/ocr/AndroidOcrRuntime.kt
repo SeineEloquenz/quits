@@ -2,7 +2,6 @@ package nz.eloque.quits.ocr
 
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.os.Build
 import nz.eloque.quits.data.ocr.OCR_MODELS
@@ -19,11 +18,7 @@ class AndroidOcrRuntime(
     private val env by lazy { OrtEnvironment.getEnvironment() }
 
     override suspend fun model(name: String): OcrModel {
-        val session =
-            OrtSession.SessionOptions().use { options ->
-                options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
-                env.createSession(asset(name).use { it.readBytes() }, options)
-            }
+        val session = env.createSession(asset(name).use { it.readBytes() })
         return object : OcrModel {
             override suspend fun run(input: OcrTensor): OcrTensor =
                 OnnxTensor.createTensor(env, FloatBuffer.wrap(input.data), input.shape.map { it.toLong() }.toLongArray()).use { tensor ->

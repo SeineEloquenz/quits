@@ -42,9 +42,6 @@ private const val SUBTOTAL_BONUS = 6.0
 /** Score for a total printed again further down. */
 private const val CONFIRMATION_BONUS = 3.0
 
-/** Penalty per unexplained row between the last item or subtotal and the total. */
-private const val GAP_PENALTY = 0.1
-
 /** How far an amount may sit from a price column, in median line heights. */
 private const val ALIGNMENT = 2.0f
 
@@ -112,9 +109,9 @@ private fun tokenize(line: OcrLine): List<Token> {
     val width = line.box.right - line.box.left
     var cursor = 0
     return merged.map { text ->
-        val start = line.text.indexOf(text.first(), cursor).coerceAtLeast(cursor)
+        val start = cursor
         val end = (start + text.length).coerceAtMost(total)
-        cursor = end
+        cursor = end + 1
         Token(text, line.box.left + width * start / total, line.box.left + width * end / total)
     }
 }
@@ -169,9 +166,8 @@ private fun Token.amount(
     currency: Currency,
     style: Style,
 ): PricedToken? {
-    val trimmed = text.trim()
-    val core = trimmed.trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
-    if (trimmed.count { it.isLetter() } - core.count { it.isLetter() } > MAX_AFFIX_LETTERS) return null
+    val core = text.trimStart { !it.isDigit() && it != '-' }.trimEnd { !it.isDigit() && it != '-' }
+    if (text.count { it.isLetter() } - core.count { it.isLetter() } > MAX_AFFIX_LETTERS) return null
     val minor = minorUnits(core, currency, style) ?: return null
     return PricedToken(this, Money(minor, currency))
 }
@@ -259,10 +255,9 @@ private class Reading(
     val totalValue: Long? get() = computedTotal ?: total?.let { value(it) }
 
     fun score(): Double {
-        val t = total ?: return 0.0
-        val gap = t - (subtotal ?: items.last)
+        if (total == null) return 0.0
         return (items.count() + fees.size) * 2.0 + (if (subtotal != null) SUBTOTAL_BONUS else 0.0) +
-            (if (paidAgain) CONFIRMATION_BONUS else 0.0) - gap * GAP_PENALTY
+            (if (paidAgain) CONFIRMATION_BONUS else 0.0)
     }
 
     val trivial: Boolean get() = items.count() == 1 && subtotal == null && fees.isEmpty()
@@ -290,8 +285,6 @@ private fun bestReading(column: Column): Reading? {
     for (s in 1 until t) {
         val fees = (s + 1 until t).toList()
         if (value(s) <= 0 || value(s) + fees.sumOf(value) != total) continue
-        // Tax, service and discounts are a fraction of the subtotal. Larger "fees" are other totals or cash.
-        if (fees.any { abs(value(it)) > value(s) }) continue
         itemsSummingTo(s - 1, value(s), value)?.let { start ->
             consider(Reading(priced, start until s, s, fees, t, column.paidAgain))
         }

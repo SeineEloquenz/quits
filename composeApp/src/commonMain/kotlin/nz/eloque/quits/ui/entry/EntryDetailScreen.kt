@@ -294,7 +294,7 @@ private fun ItemRow(item: EntryItemRow) {
         Column(Modifier.weight(1f)) {
             Text(item.label.ifEmpty { stringResource(Res.string.editor_item_label) })
             Text(
-                if (item.proportional) stringResource(Res.string.editor_item_proportional) else item.participants.joinToString(", "),
+                item.participants.joinToString(", ").ifEmpty { stringResource(Res.string.editor_item_proportional) },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline,
             )

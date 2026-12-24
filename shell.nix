@@ -63,7 +63,6 @@ in
 
     env = {
       ANDROID_HOME = "${androidSdk.androidsdk}/libexec/android-sdk";
-      ANDROID_NDK_HOME = "${androidSdk.androidsdk}/libexec/android-sdk/ndk/${ndkVersion}";
       JAVA_HOME = "${jdk}";
 
       # aapt2 bundled in the AGP Maven artifact is a generic-Linux binary that NixOS cannot run.
