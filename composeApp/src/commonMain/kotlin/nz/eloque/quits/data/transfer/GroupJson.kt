@@ -86,10 +86,8 @@ private fun Split.toDto(): SplitDto =
         is Split.Shares -> SplitDto.Shares(shares.mapKeys { it.key.value })
         is Split.Percentage -> SplitDto.Percentage(percent.mapKeys { it.key.value })
         is Split.Exact -> SplitDto.Exact(amounts.entries.associate { it.key.value to it.value.minorUnits })
-        is Split.Itemized -> {
-            val dtos = items.map { ItemDto(it.label, it.amount.minorUnits, it.participants.map { m -> m.value }, it.proportional) }
-            if (hasProportional) SplitDto.ItemizedProportional(dtos) else SplitDto.Itemized(dtos)
-        }
+        is Split.Itemized ->
+            SplitDto.Itemized(items.map { item -> ItemDto(item.label, item.amount.minorUnits, item.participants.map { it.value }) })
     }
 
 private fun Settlement.toDto(): SettlementDto =
@@ -141,7 +139,6 @@ private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
                     )
                 is SplitDto.Exact -> DraftSplit.Exact(split.amounts.entries.associate { MemberRef(it.key) to amount(it.value) })
                 is SplitDto.Itemized -> DraftSplit.Itemized(split.items.map { it.toDraft(::amount) })
-                is SplitDto.ItemizedProportional -> DraftSplit.Itemized(split.items.map { it.toDraft(::amount) })
             },
         time = DraftTime.Instant(spentAt, tzOffsetMinutes),
         currency = currency,
@@ -153,7 +150,7 @@ private fun EntryDto.toDraft(customCategories: Set<String>): DraftEntry {
 }
 
 private fun ItemDto.toDraft(amount: (Long) -> Decimal): DraftItem =
-    DraftItem(label, amount(amountMinor), participants.map { MemberRef(it) }.toSet(), proportional)
+    DraftItem(label, amount(amountMinor), participants.map { MemberRef(it) }.toSet())
 
 private fun SettlementDto.toDraft(): DraftSettlement {
     val currency = Currency.of(currency)

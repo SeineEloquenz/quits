@@ -71,8 +71,7 @@ class SplitTest {
     }
 
     @Test
-    fun itemized_item_needs_participants_and_nonzero_amount() {
-        assertFailsWith<IllegalArgumentException> { Split.Itemized.Item("x", usd(100), emptySet()) }
+    fun itemized_item_needs_a_nonzero_amount() {
         assertFailsWith<IllegalArgumentException> { Split.Itemized.Item("x", usd(0), setOf(a)) }
     }
 
@@ -127,8 +126,8 @@ class SplitTest {
                 listOf(
                     Split.Itemized.Item("Pasta", usd(3000), setOf(a)),
                     Split.Itemized.Item("Steak", usd(1000), setOf(b)),
-                    Split.Itemized.Item("Tax", usd(1001), setOf(a, b, c), proportional = true),
-                    Split.Itemized.Item("Coupon", usd(-400), setOf(a, b), proportional = true),
+                    Split.Itemized.Item("Tax", usd(1001), emptySet()),
+                    Split.Itemized.Item("Coupon", usd(-400), emptySet()),
                 ),
             )
         val shares = split.divide(usd(4601))
@@ -145,24 +144,27 @@ class SplitTest {
                 listOf(
                     Split.Itemized.Item("Hall", usd(9_000_000_000), setOf(a)),
                     Split.Itemized.Item("Band", usd(3_000_000_000), setOf(b)),
-                    Split.Itemized.Item("Tax", usd(1_200_000_000), setOf(a, b), proportional = true),
+                    Split.Itemized.Item("Tax", usd(1_200_000_000), emptySet()),
                 ),
             )
         assertEquals(mapOf(a to usd(9_900_000_000), b to usd(3_300_000_000)), split.divide(usd(13_200_000_000)))
     }
 
     @Test
-    fun itemized_proportional_line_without_item_shares_is_equal() {
+    fun itemized_proportional_line_is_equal_when_the_items_cancel_out() {
         val split =
             Split.Itemized(
                 listOf(
-                    Split.Itemized.Item("Pasta", usd(3000), setOf(a)),
-                    Split.Itemized.Item("Service", usd(300), setOf(b, c), proportional = true),
+                    Split.Itemized.Item("Pasta", usd(3000), setOf(a, b)),
+                    Split.Itemized.Item("Voucher", usd(-3000), setOf(a, b)),
+                    Split.Itemized.Item("Service", usd(300), emptySet()),
                 ),
             )
-        val shares = split.divide(usd(3300))
-        assertEquals(usd(3000), shares[a])
-        assertEquals(usd(150), shares[b])
-        assertEquals(usd(150), shares[c])
+        assertEquals(mapOf(a to usd(150), b to usd(150)), split.divide(usd(300)))
+    }
+
+    @Test
+    fun itemized_needs_an_item_with_participants() {
+        assertFailsWith<IllegalArgumentException> { Split.Itemized(listOf(Split.Itemized.Item("Service", usd(300), emptySet()))) }
     }
 }

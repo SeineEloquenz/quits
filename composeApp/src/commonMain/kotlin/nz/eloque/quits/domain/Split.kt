@@ -91,7 +91,7 @@ sealed interface Split {
         val items: List<Item>,
     ) : Split {
         init {
-            require(items.isNotEmpty()) { "an itemized split needs at least one item" }
+            require(items.any { !it.proportional }) { "an itemized split needs at least one item with participants" }
         }
 
         val hasProportional: Boolean get() = items.any { it.proportional }
@@ -112,32 +112,30 @@ sealed interface Split {
                     regular[member] = (regular[member] ?: 0L) + share.minorUnits
                 }
             }
+            val sharers = regular.keys.toList()
+            val weights = sharers.map { regular.getValue(it).coerceAtLeast(0L) }.takeIf { it.sum() > 0 } ?: sharers.map { 1L }
             val minorByMember = regular.toMutableMap()
             items.forEachIndexed { index, item ->
                 if (!item.proportional) return@forEachIndexed
-                val members = item.participants.toList()
-                val weights = members.map { (regular[it] ?: 0L).coerceAtLeast(0L) }.takeIf { it.sum() > 0 } ?: members.map { 1L }
-                distribute(item.amount, members, weights, seed?.let { "$it/$index" }).forEach { (member, share) ->
-                    // Someone without items stays out of the entry, although the line lists them.
-                    if (share.isZero && member !in regular) return@forEach
-                    minorByMember[member] = (minorByMember[member] ?: 0L) + share.minorUnits
+                distribute(item.amount, sharers, weights, seed?.let { "$it/$index" }).forEach { (member, share) ->
+                    minorByMember[member] = minorByMember.getValue(member) + share.minorUnits
                 }
             }
             return minorByMember.mapValues { Money(it.value, total.currency) }
         }
 
         /**
-         * A single receipt line [label], costing [amount], shared among [participants]. Shared equally, or when
-         * [proportional] (tax, service, discounts) in proportion to each participant's share of the other lines.
+         * A single receipt line [label], costing [amount], shared equally among [participants]. Without participants it is
+         * [proportional] (tax, service, discounts), shared by everyone with other lines in proportion to those.
          */
         data class Item(
             val label: String,
             val amount: Money,
             val participants: Set<MemberId>,
-            val proportional: Boolean = false,
         ) {
+            val proportional: Boolean get() = participants.isEmpty()
+
             init {
-                require(participants.isNotEmpty()) { "an item needs at least one participant" }
                 require(!amount.isZero) { "an item amount must not be zero" }
             }
         }

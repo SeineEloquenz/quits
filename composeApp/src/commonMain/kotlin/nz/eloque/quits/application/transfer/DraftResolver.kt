@@ -230,7 +230,7 @@ class DraftResolver(
                 is DraftSplit.Itemized ->
                     Split.Itemized(
                         split.items.map {
-                            Split.Itemized.Item(it.label, money(it.amount), it.participants.map(::id).toSet(), it.proportional)
+                            Split.Itemized.Item(it.label, money(it.amount), it.participants.map(::id).toSet())
                         },
                     )
             }

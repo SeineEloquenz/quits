@@ -107,7 +107,6 @@ private fun toSplit(
                             iwp.item.label,
                             Money(iwp.item.amountMinor, currency),
                             iwp.participants.map { MemberId(it.memberId) }.toSet(),
-                            iwp.item.proportional,
                         )
                     },
             )
@@ -197,7 +196,7 @@ internal fun itemRows(entry: Entry): List<EntryItemEntity> {
     val split = entry.split
     if (split !is Split.Itemized) return emptyList()
     return split.items.mapIndexed { i, item ->
-        EntryItemEntity(itemId(entry.id.value, i), entry.id.value, item.label, item.amount.minorUnits, i, item.proportional)
+        EntryItemEntity(itemId(entry.id.value, i), entry.id.value, item.label, item.amount.minorUnits, i)
     }
 }
 

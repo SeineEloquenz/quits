@@ -88,7 +88,6 @@ object RecordMapper {
                                     iwp.item.label,
                                     iwp.item.amountMinor,
                                     iwp.participants.map { it.memberId },
-                                    iwp.item.proportional,
                                 )
                             }.ifEmpty { null },
                 ),
@@ -168,7 +167,7 @@ object RecordMapper {
             (payload.items ?: emptyList()).mapIndexed { i, line ->
                 val itemId = "${payload.id}:item:$i"
                 ItemWithParticipants(
-                    EntryItemEntity(itemId, payload.id, line.label, line.amountMinor, i, line.proportional),
+                    EntryItemEntity(itemId, payload.id, line.label, line.amountMinor, i),
                     line.participants.map { EntryItemParticipantEntity(itemId, it) },
                 )
             },

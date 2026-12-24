@@ -124,7 +124,7 @@ class GroupJsonTest {
                     listOf(
                         Split.Itemized.Item("Pasta", Money(2000, eur), setOf(m1)),
                         Split.Itemized.Item("Steak", Money(1000, eur), setOf(m2)),
-                        Split.Itemized.Item("Tax", Money(301, eur), setOf(m1, m2), proportional = true),
+                        Split.Itemized.Item("Tax", Money(301, eur), emptySet()),
                     ),
                 ),
             )
@@ -164,7 +164,7 @@ class GroupJsonTest {
                 is Split.Percentage -> "percent ${split.percent.mapKeys { m(it.key) }}"
                 is Split.Exact -> "exact ${split.amounts.mapKeys { m(it.key) }}"
                 is Split.Itemized ->
-                    "items ${split.items.map { "${it.label} ${it.amount} ${it.participants.map(::m).sorted()} ${it.proportional}" }}"
+                    "items ${split.items.map { "${it.label} ${it.amount} ${it.participants.map(::m).sorted()}" }}"
             }
         return buildString {
             appendLine("${group.name} ${group.baseCurrency}")
@@ -292,6 +292,9 @@ class GroupJsonTest {
             assertEquals(1, group.entries.size)
             assertEquals(Money(1000, eur), group.entries.single().shareOf(group.members.first { it.name == "B" }.id))
         }
+
+    @Test
+    fun a_document_from_an_older_version_imports() = runTest { assertEquals(1, decode(document(version = 1)).entries.size) }
 
     @Test
     fun rejects_invalid_documents() =

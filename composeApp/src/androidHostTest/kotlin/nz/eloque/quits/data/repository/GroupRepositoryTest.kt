@@ -198,7 +198,7 @@ class GroupRepositoryTest {
                         listOf(
                             Split.Itemized.Item("Pasta", Money(2000, usd), setOf(a)),
                             Split.Itemized.Item("Steak", Money(1000, usd), setOf(b)),
-                            Split.Itemized.Item("Tax", Money(300, usd), setOf(a, b), proportional = true),
+                            Split.Itemized.Item("Tax", Money(300, usd), emptySet()),
                         ),
                     ),
                 )

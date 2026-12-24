@@ -4,7 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 internal const val GROUP_DOCUMENT_FORMAT = "quits-group"
-internal const val GROUP_DOCUMENT_VERSION = 1
+
+internal const val GROUP_DOCUMENT_VERSION = 2
 
 /** The exported file. Kept apart from the sync payload so the two formats can evolve independently. Ids are document-local references. */
 @Serializable
@@ -93,13 +94,6 @@ internal sealed interface SplitDto {
     data class Itemized(
         val items: List<ItemDto>,
     ) : SplitDto
-
-    /** Itemized with proportional lines. A separate type so older versions reject it instead of splitting those lines equally. */
-    @Serializable
-    @SerialName("itemized-proportional")
-    data class ItemizedProportional(
-        val items: List<ItemDto>,
-    ) : SplitDto
 }
 
 @Serializable
@@ -107,7 +101,6 @@ internal data class ItemDto(
     val label: String,
     val amountMinor: Long,
     val participants: List<String>,
-    val proportional: Boolean = false,
 )
 
 @Serializable

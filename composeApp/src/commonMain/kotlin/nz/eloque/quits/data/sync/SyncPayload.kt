@@ -95,6 +95,5 @@ sealed interface SyncPayload {
         val label: String,
         val amountMinor: Long,
         val participants: List<String>,
-        val proportional: Boolean = false,
     )
 }

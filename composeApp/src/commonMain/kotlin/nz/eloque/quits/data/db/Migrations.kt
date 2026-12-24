@@ -175,19 +175,3 @@ val MIGRATION_9_10 =
             connection.execSQL("UPDATE group_sync SET lastSeq = 0")
         }
     }
-
-/**
- * Adds proportional itemized lines. An older version stored synced entries that use them without the flag, so those
- * keep their stored shares under an unknown split type until the reset sync position pulls them again.
- */
-val MIGRATION_10_11 =
-    object : Migration(10, 11) {
-        override suspend fun migrate(connection: SQLiteConnection) {
-            connection.execSQL("ALTER TABLE `entry_item` ADD COLUMN `proportional` INTEGER NOT NULL DEFAULT 0")
-            connection.execSQL(
-                "UPDATE entry SET splitType = 'ITEMIZED_PROPORTIONAL_INCOMPLETE', updatedAt = updatedAt - 1 " +
-                    "WHERE splitType = 'ITEMIZED_PROPORTIONAL' AND dirty = 0",
-            )
-            connection.execSQL("UPDATE group_sync SET lastSeq = 0")
-        }
-    }
