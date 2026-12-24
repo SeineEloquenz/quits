@@ -341,7 +341,7 @@ private fun Reading.toReceipt(rows: List<Row>): ParsedReceipt {
         rows
             .filter { it !in used }
             .mapNotNull { row ->
-                val last = row.tokens.last()
+                val last = row.tokens.lastOrNull()
                 row.amounts.firstOrNull { it.token === last }?.let { ReceiptItem(Label.of(row).toString(), it.money, row.box) }
             }
     return ParsedReceipt(items, fees, totalValue?.let { Money(it, currency) }, totalBox, skipped)

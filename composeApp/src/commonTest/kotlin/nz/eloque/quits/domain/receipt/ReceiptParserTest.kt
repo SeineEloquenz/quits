@@ -102,6 +102,14 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun ignores_a_blank_line() {
+        val lines =
+            receiptRow("Kaffee", "3,40", 0) + OcrLine(" ", ImageBox(0f, 30f, 40f, 50f)) + receiptRow("Kuchen", "4,10", 2) +
+                receiptRow("Summe", "7,50", 3)
+        assertEquals(listOf("Kaffee", "Kuchen"), parseReceipt(lines, eur).items.map { it.label })
+    }
+
+    @Test
     fun reads_nothing_without_a_positive_amount() {
         assertEquals(ParsedReceipt(emptyList(), emptyList(), null), parseReceipt(emptyList(), eur))
         val refund = parseReceipt(listOf(OcrLine("Rabatt -1,00", ImageBox(0f, 0f, 200f, 20f))), eur)
