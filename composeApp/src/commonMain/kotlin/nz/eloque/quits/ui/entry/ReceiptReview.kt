@@ -44,6 +44,45 @@ data class ReceiptReview(
 
     val ready: Boolean
         get() = unreadable.isEmpty() && if (itemized) unassigned.isEmpty() else Money.parse(total, currency) != null
+
+    val status: ReviewStatus
+        get() {
+            val totalMissing = !itemized && Money.parse(total, currency) == null
+            val unusable = unreadable.map { it.id } + listOfNotNull(RECEIPT_TOTAL.takeIf { totalMissing })
+            return when {
+                lines.isEmpty() && total.isBlank() -> ReviewStatus.NothingFound
+                unusable.isNotEmpty() -> ReviewStatus.CheckAmounts(unusable.size, unusable.first())
+                !itemized -> ReviewStatus.TotalOnly
+                unassigned.isNotEmpty() -> ReviewStatus.Unassigned(unassigned.size, unassigned.first().id)
+                else -> ReviewStatus.AllAssigned
+            }
+        }
+}
+
+/** Stands for the total where lines go by their id. */
+const val RECEIPT_TOTAL = "total"
+
+/** What is left to do before a receipt can be applied, and the line or [RECEIPT_TOTAL] to look at [next]. */
+sealed interface ReviewStatus {
+    val next: String? get() = null
+
+    data object NothingFound : ReviewStatus {
+        override val next = RECEIPT_TOTAL
+    }
+
+    data class CheckAmounts(
+        val count: Int,
+        override val next: String,
+    ) : ReviewStatus
+
+    data object TotalOnly : ReviewStatus
+
+    data class Unassigned(
+        val count: Int,
+        override val next: String,
+    ) : ReviewStatus
+
+    data object AllAssigned : ReviewStatus
 }
 
 fun receiptReview(

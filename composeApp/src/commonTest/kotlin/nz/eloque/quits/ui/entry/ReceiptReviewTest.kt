@@ -114,6 +114,21 @@ class ReceiptReviewTest {
     }
 
     @Test
+    fun the_status_leads_to_what_is_left_to_do() {
+        val review = review()
+        val (coffee, cake) = review.lines.map { it.id }
+        assertEquals(ReviewStatus.Unassigned(2, coffee), review.status)
+        val assigned = review.withPersonToggled(coffee, a)
+        assertEquals(ReviewStatus.Unassigned(1, cake), assigned.status)
+        assertEquals(ReviewStatus.CheckAmounts(1, coffee), assigned.withLine(coffee) { it.copy(amount = "?") }.status)
+        assertEquals(ReviewStatus.AllAssigned, assigned.withPersonToggled(cake, b).status)
+        val totalOnly = review.copy(lines = emptyList())
+        assertEquals(ReviewStatus.TotalOnly, totalOnly.status)
+        assertEquals(ReviewStatus.CheckAmounts(1, RECEIPT_TOTAL), totalOnly.copy(total = "?").status)
+        assertEquals(RECEIPT_TOTAL, totalOnly.copy(total = "").status.next)
+    }
+
+    @Test
     fun a_price_of_zero_has_to_be_checked() {
         val review = review().withEveryone(listOf(a), onlyUnassigned = false)
         val free = review.withLine(review.lines[0].id) { it.copy(amount = "0.00") }
