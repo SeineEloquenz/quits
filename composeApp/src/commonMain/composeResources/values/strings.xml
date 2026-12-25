@@ -272,9 +272,9 @@
     <string name="editor_remaining">Remaining to assign: %1$s</string>
     <string name="editor_remaining_done">All assigned</string>
     <string name="editor_over_assigned">Over by %1$s</string>
-    <string name="editor_fill_remaining">Split rest among empty</string>
+    <string name="editor_fill_remaining">Split the rest evenly</string>
     <string name="editor_split_desc_equal">Everyone selected gets the same part</string>
-    <string name="editor_split_desc_shares">More shares means a bigger part</string>
+    <string name="editor_split_desc_shares">The more shares, the bigger the part</string>
     <string name="editor_split_desc_percentage">Percentages must add up to 100%</string>
     <string name="editor_split_desc_exact">Enter each person's amount</string>
     <string name="editor_split_desc_itemized">Add each receipt line and who shared it. Tap a line to edit it.</string>
@@ -289,7 +289,7 @@
     <string name="relay_info_max_record">Largest entry</string>
     <string name="relay_info_records_per_group">Records per group</string>
     <string name="relay_info_retention">Retention</string>
-    <string name="relay_info_retention_desc">The server removes groups it has not heard from. Syncing a group resets its clock.</string>
+    <string name="relay_info_retention_desc">Groups that haven't synced for a while are removed from the server.</string>
     <string name="relay_info_empty_ttl">Empty groups removed after</string>
     <string name="relay_info_inactive_ttl">Unused groups removed after</string>
     <string name="relay_info_access">Access</string>
@@ -300,7 +300,7 @@
     <string name="relay_info_days">%1$d days</string>
     <string name="relay_info_hour">%1$d hour</string>
     <string name="relay_info_hours">%1$d hours</string>
-    <string name="relay_info_silent">This server did not report its settings. It may be unreachable, or too old to describe itself.</string>
+    <string name="relay_info_silent">Couldn't load the server's settings. It may be offline or outdated.</string>
     <string name="relay_info_retry">Try again</string>
     <string name="value_yes">Yes</string>
     <string name="value_no">No</string>
@@ -333,7 +333,7 @@
     <string name="error_sync_group_gone">This shared group no longer exists on the server.</string>
     <string name="error_sync_group_full">This group has reached the sync server's limit, so new entries cannot be shared. Changes to existing entries still sync.</string>
     <string name="error_sync_relay_full">The sync server has no room for new shared groups right now. This group stays on this device. Try again later, or point the app at a different sync server in settings.</string>
-    <string name="error_sync_batch_too_large">There is too much unsynced data to send in one request.</string>
+    <string name="error_sync_batch_too_large">There are too many changes to sync at once.</string>
     <string name="error_sync_record_too_large">One of your entries is too large to sync. Try shortening its description or splitting it up.</string>
     <string name="error_sync_rejected">The sync server rejected the request. Updating the app may help.</string>
     <string name="error_sync_client_too_old">This sync server needs Quits %1$s or newer. Update the app to keep syncing.</string>
