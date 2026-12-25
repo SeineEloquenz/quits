@@ -19,6 +19,9 @@ Everything you type into Quits — group names, members, expenses, splits,
 settlements — is stored in a local database on your phone. If you never turn on
 sync, none of it goes anywhere.
 
+If you scan a receipt, the photo is read on your device. It is never uploaded,
+and Quits does not keep it.
+
 ## What happens when you turn on sync
 
 Sync lets you share a group across devices and with the people you're splitting

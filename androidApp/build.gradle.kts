@@ -58,6 +58,10 @@ android {
         compose = true
     }
 
+    ndkVersion = libs.versions.ndk.get()
+
+    sourceSets["main"].assets.directories.add(rootProject.file("models").path)
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -71,9 +75,34 @@ android {
     }
 }
 
+val buildOnnxRuntime =
+    tasks.register<BuildOnnxRuntime>("buildOnnxRuntime") {
+        val root = layout.projectDirectory.dir("onnxruntime")
+        version = libs.versions.onnxruntime
+        commit =
+            providers
+                .exec {
+                    workingDir = rootDir
+                    commandLine("git", "rev-parse", ":androidApp/onnxruntime/src")
+                }.standardOutput.asText
+                .map { it.trim() }
+        patches.from(root.dir("patches").asFileTree)
+        operators = root.file("required_operators.config")
+        settings = root.file("build_settings.json")
+        ndkVersion = libs.versions.ndk
+        source = root.dir("src")
+        buildDir = layout.buildDirectory.dir("onnxruntime/work")
+        sdk = androidComponents.sdkComponents.sdkDirectory
+        ndk = androidComponents.sdkComponents.ndkDirectory
+        gradle = providers.gradleProperty("onnxruntime.gradle")
+        aar = layout.buildDirectory.file("onnxruntime/onnxruntime-android.aar")
+    }
+
 dependencies {
     implementation(project(":composeApp"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime)
     implementation(libs.koin.android)
+    implementation(files(buildOnnxRuntime.flatMap { it.aar }))
+    debugImplementation(libs.kotlinx.coroutines.core)
 }

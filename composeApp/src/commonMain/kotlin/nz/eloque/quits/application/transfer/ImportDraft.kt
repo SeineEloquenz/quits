@@ -100,7 +100,7 @@ sealed interface DraftSplit {
     ) : DraftSplit
 }
 
-/** A receipt line shared equally by [participants]. */
+/** A receipt line shared equally by [participants], or without any by everyone in proportion to their other lines. */
 data class DraftItem(
     val label: String,
     val amount: Decimal,

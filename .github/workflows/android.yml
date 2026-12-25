@@ -30,6 +30,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.5.0
 
+      - name: Set up ONNX Runtime build
+        run: .github/scripts/setup-onnxruntime.sh
+
       - name: Lint
         run: ./gradlew ktlintCheck
 

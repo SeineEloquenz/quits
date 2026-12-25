@@ -84,15 +84,14 @@ sealed interface Split {
     }
 
     /**
-     * Itemized: a receipt's line [items], each shared equally among its participants; item amounts must
-     * sum to the total (like [Exact]). Per-item largest-remainder shares are summed per member, so every
-     * device computes identical shares.
+     * Itemized by a receipt's line [items], whose amounts must sum to the total (like [Exact]). Per-item
+     * largest-remainder shares are summed per member, so every device computes identical shares.
      */
     data class Itemized(
         val items: List<Item>,
     ) : Split {
         init {
-            require(items.isNotEmpty()) { "an itemized split needs at least one item" }
+            require(items.any { !it.proportional }) { "an itemized split needs at least one item with participants" }
         }
 
         override fun divide(
@@ -103,24 +102,38 @@ sealed interface Split {
             require(sum == total) {
                 "items (${sum.toDecimalString()}) must equal the total (${total.toDecimalString()})"
             }
-            val minorByMember = mutableMapOf<MemberId, Long>()
+            val regular = mutableMapOf<MemberId, Long>()
             items.forEachIndexed { index, item ->
+                if (item.proportional) return@forEachIndexed
                 val members = item.participants.toList()
                 distribute(item.amount, members, members.map { 1L }, seed?.let { "$it/$index" }).forEach { (member, share) ->
-                    minorByMember[member] = (minorByMember[member] ?: 0L) + share.minorUnits
+                    regular[member] = (regular[member] ?: 0L) + share.minorUnits
+                }
+            }
+            val sharers = regular.keys.toList()
+            val weights = sharers.map { regular.getValue(it).coerceAtLeast(0L) }.takeIf { it.sum() > 0 } ?: sharers.map { 1L }
+            val minorByMember = regular.toMutableMap()
+            items.forEachIndexed { index, item ->
+                if (!item.proportional) return@forEachIndexed
+                distribute(item.amount, sharers, weights, seed?.let { "$it/$index" }).forEach { (member, share) ->
+                    minorByMember[member] = minorByMember.getValue(member) + share.minorUnits
                 }
             }
             return minorByMember.mapValues { Money(it.value, total.currency) }
         }
 
-        /** A single receipt line: [label], costing [amount], shared equally among [participants]. */
+        /**
+         * A single receipt line [label], costing [amount], shared equally among [participants]. Without participants it is
+         * [proportional] (tax, service, discounts), shared by everyone with other lines in proportion to those.
+         */
         data class Item(
             val label: String,
             val amount: Money,
             val participants: Set<MemberId>,
         ) {
+            val proportional: Boolean get() = participants.isEmpty()
+
             init {
-                require(participants.isNotEmpty()) { "an item needs at least one participant" }
                 require(!amount.isZero) { "an item amount must not be zero" }
             }
         }
@@ -147,14 +160,15 @@ internal fun distribute(
             .mapValues { Money(-it.value.minorUnits, total.currency) }
     }
 
-    val amounts = LongArray(members.size) { total.minorUnits * weights[it] / totalWeight }
+    val portions = weights.map { multiplyDivide(total.minorUnits, it, totalWeight) }
+    val amounts = LongArray(members.size) { portions[it].first }
     var leftover = total.minorUnits - amounts.sum()
 
     val rank = members.indices.sortedBy { members[it].value }.withIndex().associate { (r, i) -> i to r }
     val offset = seed?.let { (fnv1a(it) % members.size.toUInt()).toInt() } ?: 0
     val byRemainder =
         members.indices.sortedWith(
-            compareByDescending<Int> { total.minorUnits * weights[it] % totalWeight }
+            compareByDescending<Int> { portions[it].second }
                 .thenBy { (rank.getValue(it) - offset + members.size) % members.size },
         )
     var i = 0
@@ -164,6 +178,26 @@ internal fun distribute(
         i += 1
     }
     return members.indices.associate { members[it] to Money(amounts[it], total.currency) }
+}
+
+/** Quotient and remainder of [a] times [b] divided by [divisor], exact even where the product overflows. [b] is at most [divisor]. */
+private fun multiplyDivide(
+    a: Long,
+    b: Long,
+    divisor: Long,
+): Pair<Long, Long> {
+    var quotient = 0L
+    var remainder = 0L
+    for (bit in 62 downTo 0) {
+        quotient *= 2
+        remainder *= 2
+        if ((a shr bit) and 1L == 1L) remainder += b
+        while (remainder >= divisor) {
+            remainder -= divisor
+            quotient++
+        }
+    }
+    return quotient to remainder
 }
 
 /** 32-bit FNV-1a over UTF-16 code units. Changing it re-rounds every existing entry. */

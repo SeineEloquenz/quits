@@ -1,0 +1,50 @@
+name: Update ONNX Runtime
+
+on:
+  schedule:
+    - cron: "0 5 * * 1" # Mondays 05:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # Not every release is published for the web, so npm decides the version for both engines.
+      - name: Update version and submodule
+        id: update
+        run: |
+          version=$(npm view onnxruntime-web version)
+          commit=$(git ls-remote https://github.com/microsoft/onnxruntime.git "refs/tags/v$version" "refs/tags/v$version^{}" | tail -n 1 | cut -f 1)
+          test -n "$commit"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+          sed -i "s/^onnxruntime = .*/onnxruntime = \"$version\"/" gradle/libs.versions.toml
+          if ! git diff --quiet; then ./gradlew kotlinWasmUpgradeYarnLock; fi
+          git update-index --cacheinfo "160000,$commit,androidApp/onnxruntime/src"
+
+      - name: Create or update pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          # Checks don't run on pull requests opened with GITHUB_TOKEN.
+          token: ${{ secrets.LOCK_REFRESH_PAT }}
+          commit-message: "Update ONNX Runtime to ${{ steps.update.outputs.version }}"
+          branch: update/onnxruntime
+          delete-branch: true
+          draft: true
+          title: "Update ONNX Runtime to ${{ steps.update.outputs.version }}"
+          body: |
+            Updates the Android and the web engine to ${{ steps.update.outputs.version }}.
+
+            Before merging:
+            - [ ] The Android check passes, so the patches in `androidApp/onnxruntime/patches` still apply.
+            - [ ] A release build scans a receipt on a phone. No check notices a missing operator or a class that R8 removed.

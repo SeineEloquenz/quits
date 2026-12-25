@@ -4,7 +4,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 internal const val GROUP_DOCUMENT_FORMAT = "quits-group"
-internal const val GROUP_DOCUMENT_VERSION = 1
+
+internal const val GROUP_DOCUMENT_VERSION = 2
 
 /** The exported file. Kept apart from the sync payload so the two formats can evolve independently. Ids are document-local references. */
 @Serializable

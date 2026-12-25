@@ -26,6 +26,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.5.0
 
+      - name: Set up ONNX Runtime build
+        run: .github/scripts/setup-onnxruntime.sh
+
       - name: Build release bundle
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

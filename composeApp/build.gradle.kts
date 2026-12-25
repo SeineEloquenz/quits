@@ -17,6 +17,9 @@ room3 {
 }
 
 aboutLibraries {
+    collect {
+        configPath = file("licenses")
+    }
     export {
         outputFile = file("src/commonMain/composeResources/files/aboutlibraries.json")
     }
@@ -83,6 +86,16 @@ val composeKitWebResources =
         }
     } else {
         null
+    }
+
+val onnxRuntimeWeb =
+    tasks.register<Sync>("onnxRuntimeWeb") {
+        dependsOn(":kotlinWasmNpmInstall")
+        from(rootProject.layout.buildDirectory.dir("wasm/node_modules/onnxruntime-web/dist")) {
+            include("ort.wasm.min.mjs", "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm")
+        }
+        into(layout.buildDirectory.dir("onnxRuntimeWeb/ort"))
+        doLast { check(outputs.files.asFileTree.files.size == 3) { "onnxruntime-web no longer ships the expected files" } }
     }
 
 kotlin {
@@ -174,11 +187,14 @@ kotlin {
         }
         wasmJsMain {
             composeKitWebResources?.let { resources.srcDir(it) }
+            resources.srcDir(files(layout.buildDirectory.dir("onnxRuntimeWeb")).builtBy(onnxRuntimeWeb))
+            resources.srcDir(rootProject.file("models"))
         }
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.kotlinx.browser)
             implementation(project(":sqliteWebWorker"))
+            implementation(npm("onnxruntime-web", libs.versions.onnxruntime.get()))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

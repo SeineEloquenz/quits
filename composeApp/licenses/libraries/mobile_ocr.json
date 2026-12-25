@@ -1,0 +1,14 @@
+{
+  "uniqueId": "mobile_ocr",
+  "name": "mobile_ocr",
+  "description": "The text detection and recognition steps are ported from it.",
+  "website": "https://github.com/ente-io/mobile_ocr",
+  "developers": [
+    {
+      "name": "Laurens Priem"
+    }
+  ],
+  "licenses": [
+    "mobile_ocr-mit"
+  ]
+}

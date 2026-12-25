@@ -26,10 +26,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -51,11 +57,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import nz.eloque.compose_kit.components.SectionCard
 import nz.eloque.compose_kit.input.AbbreviatingText
 import nz.eloque.compose_kit.scaffold.AppScaffold
@@ -81,6 +87,11 @@ import nz.eloque.quits.resources.editor_label_note
 import nz.eloque.quits.resources.editor_label_title
 import nz.eloque.quits.resources.editor_save_default
 import nz.eloque.quits.resources.editor_using_default
+import nz.eloque.quits.resources.scan_choose_image
+import nz.eloque.quits.resources.scan_failed
+import nz.eloque.quits.resources.scan_reading
+import nz.eloque.quits.resources.scan_receipt
+import nz.eloque.quits.resources.scan_take_photo
 import nz.eloque.quits.ui.category.CATEGORY_COLORS
 import nz.eloque.quits.ui.category.CATEGORY_ICON_KEYS
 import nz.eloque.quits.ui.category.CategoryDisplay
@@ -94,7 +105,9 @@ import nz.eloque.quits.ui.components.ListFieldCard
 import nz.eloque.quits.ui.components.ListRowDivider
 import nz.eloque.quits.ui.components.ListTextRow
 import nz.eloque.quits.ui.components.LoadingBox
+import nz.eloque.quits.ui.components.ReceiptImagePicker
 import nz.eloque.quits.ui.components.display
+import nz.eloque.quits.ui.components.rememberReceiptImagePicker
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -111,13 +124,41 @@ fun EntryEditorScreen(
     val viewModel = koinViewModel<EntryEditorViewModel> { parametersOf(groupId, entryId, kind) }
     val state by viewModel.state.collectAsState()
     val titleFocus = remember { FocusRequester() }
+    val picker = rememberReceiptImagePicker { viewModel.scanReceipt(load = it) }
+
+    if (state.scanning) ScanningDialog()
+    if (state.scanFailed) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissScanFailure,
+            text = { Text(stringResource(Res.string.scan_failed)) },
+            confirmButton = { TextButton(onClick = viewModel::dismissScanFailure) { Text(stringResource(Res.string.action_ok)) } },
+        )
+    }
 
     LaunchedEffect(Unit) {
         viewModel.saved.collect { onDone() }
     }
 
     LaunchedEffect(state.loaded) {
-        if (state.loaded && !state.editing) titleFocus.requestFocus()
+        if (state.loaded && !state.editing && state.review == null) titleFocus.requestFocus()
+    }
+
+    state.review?.let { review ->
+        ReceiptReviewScreen(
+            review = review,
+            members = state.form.members,
+            formCurrency = state.form.currency,
+            replacesItems =
+                state.form.splitKind == SplitKind.ITEMIZED &&
+                    (state.form.items.isNotEmpty() || state.form.draftLabel.isNotBlank() || state.form.draftAmount.isNotBlank()),
+            edited = state.reviewEdited,
+            onChange = viewModel::updateReview,
+            onCurrency = viewModel::setReviewCurrency,
+            onRotate = viewModel::rotateReceipt,
+            onDone = viewModel::applyReview,
+            onDismiss = viewModel::dismissReview,
+        )
+        return
     }
 
     AppScaffold(
@@ -133,7 +174,12 @@ fun EntryEditorScreen(
                 Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.action_cancel))
             }
         },
-    ) { scrollBehavior ->
+        actions = {
+            if (picker != null && viewModel.canScan && state.loaded && state.kind == EntryKind.EXPENSE) {
+                ScanButton(picker)
+            }
+        },
+    ) {
         if (!state.loaded) {
             LoadingBox(Modifier.padding(top = 32.dp))
             return@AppScaffold
@@ -142,7 +188,6 @@ fun EntryEditorScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
                 .verticalScroll(rememberScrollState()),
         ) {
             Spacer(Modifier.height(8.dp))
@@ -217,6 +262,47 @@ fun EntryEditorScreen(
                 Text(stringResource(state.kind.saveActionRes(state.editing)))
             }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ScanButton(picker: ReceiptImagePicker) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Default.DocumentScanner, contentDescription = stringResource(Res.string.scan_receipt))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.scan_take_photo)) },
+                leadingIcon = { Icon(Icons.Default.PhotoCamera, contentDescription = null) },
+                onClick = {
+                    open = false
+                    picker.takePhoto()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.scan_choose_image)) },
+                leadingIcon = { Icon(Icons.Default.Image, contentDescription = null) },
+                onClick = {
+                    open = false
+                    picker.pickImage()
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScanningDialog() {
+    Dialog(onDismissRequest = {}) {
+        Surface(shape = MaterialTheme.shapes.large) {
+            Row(Modifier.padding(24.dp), verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator()
+                Spacer(Modifier.width(16.dp))
+                Text(stringResource(Res.string.scan_reading))
+            }
         }
     }
 }

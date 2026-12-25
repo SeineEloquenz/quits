@@ -1,6 +1,10 @@
 package nz.eloque.quits.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import nz.eloque.quits.domain.Currencies
@@ -21,16 +25,23 @@ fun CurrencyPickerRow(
     modifier: Modifier = Modifier,
     codeOnly: Boolean = false,
 ) {
-    SearchablePickerRow(
-        icon = icon,
-        label = fieldLabel,
-        selected = selected,
-        selectedLabel = { if (codeOnly) it.code else label(it) },
+    var open by remember { mutableStateOf(false) }
+    ListPickerRow(icon, fieldLabel, if (codeOnly) selected.code else label(selected), { open = true }, modifier)
+    if (open) CurrencyPickerSheet({ open = false }, onSelected)
+}
+
+/** The searchable currency catalog as a bottom sheet. */
+@Composable
+fun CurrencyPickerSheet(
+    onDismiss: () -> Unit,
+    onSelected: (Currency) -> Unit,
+) {
+    SearchablePickerSheet(
+        onDismiss = onDismiss,
         onSelected = onSelected,
         search = { Currencies.search(it) },
         itemKey = { it.code },
         itemLabel = ::label,
         searchLabel = stringResource(Res.string.search_currency),
-        modifier = modifier,
     )
 }

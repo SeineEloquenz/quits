@@ -132,6 +132,79 @@ class EntryFormStateTest {
     }
 
     @Test
+    fun proportional_draft_lines_reach_the_split() {
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .withPayerToggled(a)
+                .copy(draftLabel = "Pasta", draftAmount = "300", draftParticipants = setOf(a))
+                .withDraftSubmitted()
+                .copy(draftLabel = "Tax", draftAmount = "30", draftParticipants = setOf(a, b), draftProportional = true)
+                .withDraftSubmitted()
+        assertEquals(false, state.draftProportional)
+        val split = assertIs<Split.Itemized>(assertIs<EntryValidation.Valid>(state.validate()).bill.split)
+        assertEquals(listOf(false, true), split.items.map { it.proportional })
+        assertTrue(state.withItemEdited(state.items.last().id).draftProportional)
+    }
+
+    @Test
+    fun receipt_lines_keep_who_had_them_and_proportional_lines_need_nobody() {
+        val state =
+            form()
+                .withPayerToggled(a)
+                .withReceiptLines(
+                    listOf(
+                        ItemInput("1", "Ramen", "900", setOf(a)),
+                        ItemInput("3", "Beer", "300", setOf(a, b)),
+                        ItemInput("4", "Tax", "120", proportional = true),
+                    ),
+                )
+        assertEquals(SplitKind.ITEMIZED, state.splitKind)
+        assertEquals(listOf("Ramen", "Beer", "Tax"), state.items.map { it.label })
+        assertEquals(listOf(setOf(a), setOf(a, b), emptySet()), state.items.map { it.participants })
+        assertEquals(listOf(false, false, true), state.items.map { it.proportional })
+        assertEquals("1320", state.amount)
+        assertEquals(setOf(a, b), assertIs<EntryValidation.Valid>(state.validate()).bill.shares.keys)
+    }
+
+    @Test
+    fun proportional_lines_include_someone_who_gets_an_item_later_and_outlive_a_removed_member() {
+        val scanned =
+            form()
+                .withPayerToggled(a)
+                .withReceiptLines(
+                    listOf(
+                        ItemInput("1", "Ramen", "1000", setOf(a)),
+                        ItemInput("2", "Gyoza", "1000", setOf(b)),
+                        ItemInput("3", "Service", "400", proportional = true),
+                    ),
+                )
+
+        fun EntryFormState.shares() = assertIs<EntryValidation.Valid>(validate()).bill.shares.mapValues { it.value.minorUnits }
+        assertEquals(mapOf(a to 1200L, b to 1200L), scanned.shares())
+        val later = scanned.copy(draftLabel = "Sushi", draftAmount = "2000", draftParticipants = setOf(c)).withDraftSubmitted()
+        assertEquals(mapOf(a to 1100L, b to 1100L, c to 2200L), later.shares())
+        assertEquals(mapOf(a to 1400L), scanned.withoutMember(b).shares())
+    }
+
+    @Test
+    fun proportional_lines_alone_are_no_valid_split() {
+        val state = form().withPayerToggled(a).withReceiptLines(listOf(ItemInput("1", "Service", "400", proportional = true)))
+        assertEquals(EntryValidation.Invalid(EntryValidationError.NoItems), state.validate())
+    }
+
+    @Test
+    fun receipt_lines_replace_a_half_typed_line() {
+        val state =
+            form()
+                .withSplitKind(SplitKind.ITEMIZED)
+                .copy(draftLabel = "Wine", draftAmount = "500")
+                .withReceiptLines(listOf(ItemInput("1", "Ramen", "900", setOf(a))))
+        assertEquals("", state.draftLabel)
+        assertEquals("900", state.withDraftSubmitted().amount)
+    }
+
+    @Test
     fun renaming_keeps_the_member_id() {
         val state = form().withMemberRenamed(b, "Bea")
         assertEquals(MemberInput(b, "Bea"), state.members[1])

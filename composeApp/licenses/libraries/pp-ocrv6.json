@@ -1,0 +1,14 @@
+{
+  "uniqueId": "pp-ocrv6",
+  "name": "PP-OCRv6 tiny",
+  "description": "Text detection and recognition models.",
+  "website": "https://github.com/PaddlePaddle/PaddleOCR",
+  "developers": [
+    {
+      "name": "PaddlePaddle Authors"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

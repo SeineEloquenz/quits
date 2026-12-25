@@ -72,6 +72,7 @@ import nz.eloque.quits.resources.editor_equal_paid_link
 import nz.eloque.quits.resources.editor_fill_remaining
 import nz.eloque.quits.resources.editor_item_deselect_all
 import nz.eloque.quits.resources.editor_item_label
+import nz.eloque.quits.resources.editor_item_proportional
 import nz.eloque.quits.resources.editor_item_select_all
 import nz.eloque.quits.resources.editor_item_shared_by
 import nz.eloque.quits.resources.editor_items_total
@@ -254,6 +255,7 @@ fun EntryForm(
                     draftLabel = state.draftLabel,
                     draftAmount = state.draftAmount,
                     draftParticipants = state.draftParticipants,
+                    draftProportional = state.draftProportional,
                     members = state.members,
                     currency = state.currency,
                     draftValid = state.isDraftValid(),
@@ -261,6 +263,7 @@ fun EntryForm(
                     onDraftAmount = actions::setDraftAmount,
                     onToggleParticipant = actions::toggleDraftParticipant,
                     onToggleAll = actions::toggleAllDraftParticipants,
+                    onToggleProportional = actions::toggleDraftProportional,
                     onSubmit = actions::submitDraft,
                     onEdit = actions::editItem,
                     onRemove = actions::removeItem,
@@ -541,6 +544,7 @@ private fun ItemizedEditor(
     draftLabel: String,
     draftAmount: String,
     draftParticipants: Set<MemberId>,
+    draftProportional: Boolean,
     members: List<MemberInput>,
     currency: Currency,
     draftValid: Boolean,
@@ -548,6 +552,7 @@ private fun ItemizedEditor(
     onDraftAmount: (String) -> Unit,
     onToggleParticipant: (MemberId) -> Unit,
     onToggleAll: () -> Unit,
+    onToggleProportional: () -> Unit,
     onSubmit: () -> Unit,
     onEdit: (String) -> Unit,
     onRemove: (String) -> Unit,
@@ -614,37 +619,44 @@ private fun ItemizedEditor(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    stringResource(Res.string.editor_item_shared_by),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-                TextButton(onClick = onToggleAll, contentPadding = PaddingValues(horizontal = 8.dp)) {
+            if (!draftProportional) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
                     Text(
-                        stringResource(
-                            if (allSelected) Res.string.editor_item_deselect_all else Res.string.editor_item_select_all,
-                        ),
+                        stringResource(Res.string.editor_item_shared_by),
                         style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.outline,
                     )
+                    TextButton(onClick = onToggleAll, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                        Text(
+                            stringResource(
+                                if (allSelected) Res.string.editor_item_deselect_all else Res.string.editor_item_select_all,
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+                FlowRow(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    members.forEach { member ->
+                        FilterChip(
+                            selected = member.id in draftParticipants,
+                            onClick = { onToggleParticipant(member.id) },
+                            label = { Text(member.name) },
+                        )
+                    }
                 }
             }
-            FlowRow(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                members.forEach { member ->
-                    FilterChip(
-                        selected = member.id in draftParticipants,
-                        onClick = { onToggleParticipant(member.id) },
-                        label = { Text(member.name) },
-                    )
-                }
-            }
+            FilterChip(
+                selected = draftProportional,
+                onClick = onToggleProportional,
+                label = { Text(stringResource(Res.string.editor_item_proportional)) },
+            )
             Spacer(Modifier.height(8.dp))
             FilledTonalButton(onClick = { submit() }, enabled = draftValid, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Add, contentDescription = null)
@@ -664,7 +676,12 @@ private fun CommittedItemRow(
     onEdit: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val names = members.filter { it.id in item.participants }.joinToString(", ") { it.name }
+    val names =
+        if (item.proportional) {
+            stringResource(Res.string.editor_item_proportional)
+        } else {
+            members.filter { it.id in item.participants }.joinToString(", ") { it.name }
+        }
     Row(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(onClick = onEdit).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,

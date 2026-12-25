@@ -26,9 +26,14 @@ let
 
   jdk = pkgs.jdk21;
 
+  ndkVersion = (builtins.fromTOML (builtins.readFile ./gradle/libs.versions.toml)).versions.ndk;
+
+  # ONNX Runtime's own Gradle build (androidApp/onnxruntime) needs platform 34 and build-tools 34.0.0.
   androidSdk = pkgs.androidenv.composeAndroidPackages {
-    inherit buildToolsVersions platformVersions;
-    includeNDK = false;
+    buildToolsVersions = buildToolsVersions ++ [ "34.0.0" ];
+    platformVersions = platformVersions ++ [ "34" ];
+    includeNDK = true;
+    ndkVersions = [ ndkVersion ];
     includeEmulator = false;
   };
 
@@ -48,6 +53,9 @@ in
       jdk
       pkgs.gradle
       androidSdk.androidsdk
+      pkgs.cmake
+      pkgs.ninja
+      (pkgs.python3.withPackages (ps: [ ps.flatbuffers ]))
 
       pkgs.nodejs
       pkgs.yarn

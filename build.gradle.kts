@@ -1,9 +1,7 @@
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin
 import org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootEnvSpec
 import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsEnvSpec
-import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsRootPlugin
+import org.jetbrains.kotlin.gradle.targets.wasm.nodejs.WasmNodeJsPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnPlugin
 import org.jetbrains.kotlin.gradle.targets.wasm.yarn.WasmYarnRootEnvSpec
 
@@ -25,16 +23,12 @@ plugins {
 val nodeHome = providers.environmentVariable("KOTLIN_NODE_HOME").orNull?.takeIf { it.isNotBlank() }
 if (nodeHome != null) {
     val pinnedNode = providers.environmentVariable("KOTLIN_NODE_VERSION").orNull?.takeIf { it.isNotBlank() } ?: "25.0.0"
-    plugins.withType<WasmNodeJsRootPlugin> {
-        the<WasmNodeJsEnvSpec>().apply {
-            download.set(false)
-            version.set(pinnedNode)
-        }
-    }
-    plugins.withType<NodeJsRootPlugin> {
-        the<NodeJsEnvSpec>().apply {
-            download.set(false)
-            version.set(pinnedNode)
+    allprojects {
+        plugins.withType<WasmNodeJsPlugin> {
+            the<WasmNodeJsEnvSpec>().apply {
+                download.set(false)
+                version.set(pinnedNode)
+            }
         }
     }
     plugins.withType<WasmYarnPlugin> { the<WasmYarnRootEnvSpec>().download.set(false) }

@@ -1,0 +1,14 @@
+{
+  "uniqueId": "onnxruntime",
+  "name": "ONNX Runtime",
+  "description": "Runs the text recognition models. The notices for its own dependencies are in ThirdPartyNotices.txt of its repository.",
+  "website": "https://github.com/microsoft/onnxruntime",
+  "developers": [
+    {
+      "name": "Microsoft Corporation"
+    }
+  ],
+  "licenses": [
+    "onnxruntime-mit"
+  ]
+}

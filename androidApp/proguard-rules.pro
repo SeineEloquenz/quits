@@ -20,3 +20,6 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 -dontobfuscate
+
+# Its native code creates and calls these classes, which R8 cannot see.
+-keep class ai.onnxruntime.** { *; }

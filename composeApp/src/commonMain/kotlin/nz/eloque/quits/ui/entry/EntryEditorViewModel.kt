@@ -1,7 +1,9 @@
 package nz.eloque.quits.ui.entry
 
 import androidx.lifecycle.viewModelScope
+import co.touchlab.kermit.Logger
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +14,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import nz.eloque.quits.data.fx.FxRates
 import nz.eloque.quits.data.fx.RateResult
 import nz.eloque.quits.data.repository.GroupRepository
@@ -27,6 +30,8 @@ import nz.eloque.quits.domain.EntryKind
 import nz.eloque.quits.domain.Group
 import nz.eloque.quits.domain.GroupId
 import nz.eloque.quits.domain.Split
+import nz.eloque.quits.domain.receipt.ReceiptOcr
+import nz.eloque.quits.domain.receipt.detectCurrency
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.error_discount_too_large
 import nz.eloque.quits.resources.error_exact_sum
@@ -69,6 +74,12 @@ data class EntryEditorUiState(
     val tzOffsetMinutes: Int = 0,
     /** The group default as it applies to the current members, for comparing against [form]. */
     val groupDefault: DefaultSplit? = null,
+    val scanning: Boolean = false,
+    val scanFailed: Boolean = false,
+    /** A scanned receipt awaiting review, shown over the editor. */
+    val review: ReceiptReview? = null,
+    /** Whether the user changed [review] since it opened. */
+    val reviewEdited: Boolean = false,
 ) {
     val kind: EntryKind get() = form.kind
 }
@@ -80,6 +91,7 @@ class EntryEditorViewModel(
     private val groupId: GroupId,
     private val entryId: String?,
     private val kind: EntryKind,
+    private val ocr: ReceiptOcr?,
 ) : EntryFormViewModel() {
     private var rateJob: Job? = null
     private val _state = MutableStateFlow(EntryEditorUiState())
@@ -296,6 +308,70 @@ class EntryEditorViewModel(
             _state.update { it.copy(error = null) }
             _saved.send(Unit)
         }
+    }
+
+    val canScan: Boolean get() = ocr != null
+
+    /** Reads the photo that [load] gives, turned clockwise by [quarterTurns], and opens it for review. */
+    fun scanReceipt(
+        quarterTurns: Int = 0,
+        load: suspend () -> ByteArray?,
+    ) {
+        val ocr = ocr ?: return
+        viewModelScope.launch {
+            // After a restart the photo can arrive first, and loading replaces the state.
+            _state.first { it.loaded }
+            _state.update { it.copy(scanning = true) }
+            val review =
+                try {
+                    load()?.let { image ->
+                        val lines = ocr.read(image, quarterTurns)
+                        withContext(Dispatchers.Default) {
+                            val detected = detectCurrency(lines)
+                            receiptReview(image, lines, detected ?: _state.value.form.currency, detected, quarterTurns)
+                        }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    // A photo can exhaust the memory, which is an Error and not an Exception.
+                    Logger.w(e) { "could not read the receipt" }
+                    null
+                }
+            _state.update {
+                if (review == null) {
+                    it.copy(scanning = false, scanFailed = true)
+                } else {
+                    it.copy(scanning = false, review = review, reviewEdited = false)
+                }
+            }
+        }
+    }
+
+    fun dismissScanFailure() = _state.update { it.copy(scanFailed = false) }
+
+    /** Turns the photo under review clockwise and reads it again, dropping what was entered so far. */
+    fun rotateReceipt() {
+        val review = _state.value.review ?: return
+        scanReceipt((review.quarterTurns + 1) % 4) { review.image }
+    }
+
+    fun updateReview(transform: (ReceiptReview) -> ReceiptReview) =
+        _state.update { it.copy(review = it.review?.let(transform), reviewEdited = it.review != null) }
+
+    fun dismissReview() = _state.update { it.copy(review = null) }
+
+    fun setReviewCurrency(currency: Currency) =
+        _state.update { s ->
+            val review = s.review ?: return@update s
+            val read = review.inCurrency(currency)
+            s.copy(review = read, reviewEdited = s.reviewEdited || read != review)
+        }
+
+    fun applyReview() {
+        val review = _state.value.review ?: return
+        if (review.currency != _state.value.form.currency) setCurrency(review.currency)
+        _state.update { it.copy(form = it.form.withReview(review), review = null) }
     }
 
     private fun setError(message: String) = _state.update { it.copy(error = message) }
