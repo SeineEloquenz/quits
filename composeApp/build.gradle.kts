@@ -26,6 +26,10 @@ tasks.named("copyNonXmlValueResourcesForCommonMain") {
     dependsOn("exportLibraryDefinitions")
 }
 
+// JitPack has no iOS build of compose-kit, so iOS also needs LOCAL_COMPOSE_KIT. Other systems than macOS can only compile it.
+val iosEnabled =
+    System.getProperty("os.name").contains("Mac", ignoreCase = true) || providers.gradleProperty("quits.ios").isPresent
+
 val generateBuildInfo by tasks.registering {
     val versionName = providers.gradleProperty("quits.versionName").getOrElse("0.0.0")
     val versionCode = providers.gradleProperty("quits.versionCode").getOrElse("0")
@@ -112,8 +116,7 @@ kotlin {
         }
     }
 
-    // iOS targets only on macOS (Kotlin/Native can't target Apple from Linux); built on macOS CI.
-    if (System.getProperty("os.name").contains("Mac", ignoreCase = true)) {
+    if (iosEnabled) {
         listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
             target.binaries.framework {
                 baseName = "ComposeApp"
@@ -189,8 +192,7 @@ kotlin {
         }
     }
 
-    // iosMain only exists when the iOS targets are configured (macOS); add the Darwin engine there.
-    if (System.getProperty("os.name").contains("Mac", ignoreCase = true)) {
+    if (iosEnabled) {
         sourceSets.iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
             implementation(libs.androidx.sqlite.bundled)
@@ -202,7 +204,7 @@ kotlin {
 dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspWasmJs", libs.room.compiler)
-    if (System.getProperty("os.name").contains("Mac", ignoreCase = true)) {
+    if (iosEnabled) {
         add("kspIosArm64", libs.room.compiler)
         add("kspIosSimulatorArm64", libs.room.compiler)
     }
