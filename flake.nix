@@ -50,12 +50,23 @@
         default = self.nixosModules.quits-server;
       };
 
-      apps = forAllSystems (system: {
-        default = {
-          type = "app";
-          program = "${self.packages.${system}.server}/bin/quits-server";
-        };
-      });
+      apps = forAllSystems (
+        system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+          app = program: {
+            type = "app";
+            inherit program;
+          };
+        in
+        {
+          default = app "${self.packages.${system}.server}/bin/quits-server";
+          update-ocr-models = app "${pkgs.writeShellScript "update-ocr-models" ''
+            cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)"
+            cp -r --no-preserve=mode ${pkgs.callPackage ./nix/ocr-models.nix { }}/. .
+          ''}";
+        }
+      );
 
       devShells = forAllSystems (
         system:
@@ -71,6 +82,12 @@
         in
         {
           otel = pkgs.callPackage ./nix/tests/otel.nix { module = ./nix/module.nix; };
+          ocr-models = pkgs.runCommand "ocr-models-are-current" { } ''
+            cd ${pkgs.callPackage ./nix/ocr-models.nix { }}
+            diff -r models ${./models}
+            diff androidApp/onnxruntime/required_operators.config ${./androidApp/onnxruntime/required_operators.config}
+            touch $out
+          '';
         }
       );
 
