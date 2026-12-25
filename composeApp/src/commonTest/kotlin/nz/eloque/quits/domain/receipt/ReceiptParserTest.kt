@@ -102,6 +102,25 @@ class ReceiptParserTest {
     }
 
     @Test
+    fun cash_and_change_confirm_the_total_above_included_tax() {
+        val lines =
+            receiptRow("Kaffee", "3,40", 0) + receiptRow("Kuchen", "4,10", 1) + receiptRow("Summe", "7,50", 2) +
+                receiptRow("inkl. MwSt 19%", "1,20", 3) + receiptRow("Bar", "10,00", 4) + receiptRow("Rückgeld", "2,50", 5)
+        val parsed = parseReceipt(lines, eur)
+        assertEquals(Money(750, eur), parsed.total)
+        assertEquals(emptyList(), parsed.fees)
+    }
+
+    @Test
+    fun a_repeated_tax_below_the_total_is_not_change() {
+        val lines =
+            receiptRow("Soup", "4,95", 0) + receiptRow("Bread", "3,50", 1) + receiptRow("Tea", "2,79", 2) +
+                receiptRow("Subtotal", "11,24", 3) + OcrLine("0,79", ImageBox(150f, 120f, 200f, 140f)) + receiptRow("Tax", "12,03", 5) +
+                receiptRow("State Tax", "0,79", 6)
+        assertEquals(Money(1_203, eur), parseReceipt(lines, eur).total)
+    }
+
+    @Test
     fun ignores_a_blank_line() {
         val lines =
             receiptRow("Kaffee", "3,40", 0) + OcrLine(" ", ImageBox(0f, 30f, 40f, 50f)) + receiptRow("Kuchen", "4,10", 2) +

@@ -404,17 +404,19 @@ private fun Reading.unlessTrivial(): Reading {
     return Reading(priced, 0 until above, null, emptyList(), total, paidAgain)
 }
 
-/** Treats items summing to an amount printed only once as a subtotal, with the small amounts below as fees. */
+/**
+ * Treats items summing to an amount printed only once as a subtotal, with the small amounts below as fees.
+ * Cash minus change confirms that amount as the total instead.
+ */
 private fun Reading.withUnreadTotal(layout: Layout): Reading {
     val t = total ?: return this
     if (items.count() < 2 || subtotal != null || fees.isNotEmpty() || paidAgain) return this
     val value = value(t)
-    val below =
-        layout.rows
-            .drop(layout.rows.indexOf(priced[t].row) + 1)
-            .map { it.rightmost }
-            .takeWhile { abs(it.value) < value * UNREAD_FEE_SHARE }
-    if (below.isEmpty()) return this
+    val after = layout.rows.drop(layout.rows.indexOf(priced[t].row) + 1).map { it.rightmost }
+    val below = after.takeWhile { abs(it.value) < value * UNREAD_FEE_SHARE }
+    val computed = value + below.sumOf { it.value }
+    val paidInCash = after.zipWithNext().any { (cash, change) -> cash.value != computed && cash.value - abs(change.value) == value }
+    if (paidInCash || below.isEmpty()) return this
     return Reading(
         priced + below,
         items,
@@ -422,6 +424,6 @@ private fun Reading.withUnreadTotal(layout: Layout): Reading {
         fees = (priced.size until priced.size + below.size).toList(),
         total = null,
         paidAgain = false,
-        computedTotal = value + below.sumOf { it.value },
+        computedTotal = computed,
     )
 }
