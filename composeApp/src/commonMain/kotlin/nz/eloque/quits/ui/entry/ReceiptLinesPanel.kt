@@ -109,7 +109,7 @@ internal fun ReceiptLinesPanel(
     val list = rememberLazyListState()
     LaunchedEffect(selection.scrollRequest) {
         val index = rows.indexOf(selection.selected)
-        if (index >= 0 && list.layoutInfo.visibleItemsInfo.none { it.index == index }) list.animateScrollToItem(index)
+        if (index >= 0 && list.layoutInfo.visibleItemsInfo.none { it.index == index && it.offset >= 0 }) list.animateScrollToItem(index)
     }
     Surface(
         modifier,

@@ -143,7 +143,7 @@ fun ReceiptReviewScreen(
             review.skipped.any { it.id == id } -> selection.editing = id
             review.tapped(id, person) == null -> selection.editing = id.takeIf { it != selection.editing }
         }
-        onChange { it.tapped(id, person) ?: it }
+        if (review.tapped(id, person) != null) onChange { it.tapped(id, person) ?: it }
     }
 
     NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None), onBackCompleted = ::close)
