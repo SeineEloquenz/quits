@@ -228,7 +228,11 @@ class DraftResolver(
                     }
                 is DraftSplit.Exact -> Split.Exact(split.amounts.entries.associate { id(it.key) to money(it.value) })
                 is DraftSplit.Itemized ->
-                    Split.Itemized(split.items.map { Split.Itemized.Item(it.label, money(it.amount), it.participants.map(::id).toSet()) })
+                    Split.Itemized(
+                        split.items.map {
+                            Split.Itemized.Item(it.label, money(it.amount), it.participants.map(::id).toSet(), it.proportional)
+                        },
+                    )
             }
         }
 
