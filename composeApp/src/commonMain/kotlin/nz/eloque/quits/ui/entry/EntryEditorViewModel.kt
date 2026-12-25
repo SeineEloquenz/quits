@@ -318,8 +318,10 @@ class EntryEditorViewModel(
         load: suspend () -> ByteArray?,
     ) {
         val ocr = ocr ?: return
-        _state.update { it.copy(scanning = true) }
         viewModelScope.launch {
+            // After a restart the photo can arrive first, and loading replaces the state.
+            _state.first { it.loaded }
+            _state.update { it.copy(scanning = true) }
             val review =
                 try {
                     load()?.let { image ->

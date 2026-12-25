@@ -1,5 +1,6 @@
 package nz.eloque.quits.ui.entry
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,6 +35,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -79,10 +81,12 @@ class EntryEditorScanTest {
     private suspend fun EntryEditorViewModel.await(condition: (EntryEditorUiState) -> Boolean) =
         withTimeout(10_000) { state.first(condition) }
 
-    private suspend fun editor(): EntryEditorViewModel {
+    private suspend fun editor() = loadingEditor().also { it.await { s -> s.loaded } }
+
+    private suspend fun loadingEditor(): EntryEditorViewModel {
         repo.importGroup(Group(GroupId("g"), "Trip", Currency.of("EUR"), listOf(Member(a, "Ann"))))
         val engine = SyncEngine(db, relay, GroupCrypto(), deviceId = "dev")
-        return EntryEditorViewModel(repo, engine, noRates, GroupId("g"), null, EntryKind.EXPENSE, ocr).also { it.await { s -> s.loaded } }
+        return EntryEditorViewModel(repo, engine, noRates, GroupId("g"), null, EntryKind.EXPENSE, ocr)
     }
 
     @Test
@@ -97,6 +101,17 @@ class EntryEditorScanTest {
             assertNull(state.review)
             assertEquals(listOf("Kaffee", "Kuchen"), state.form.items.map { it.label })
             assertEquals("7.50", state.form.amount)
+        }
+
+    @Test
+    fun a_photo_that_arrives_before_the_group_still_shows_the_progress() =
+        runBlocking<Unit> {
+            val photo = CompletableDeferred<ByteArray>()
+            val editor = loadingEditor()
+            editor.scanReceipt { photo.await() }
+            assertTrue(editor.await { it.loaded && it.scanning }.scanning)
+            photo.complete(ByteArray(1))
+            assertFalse(editor.await { it.review != null }.scanning)
         }
 
     @Test
