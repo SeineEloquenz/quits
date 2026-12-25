@@ -90,6 +90,7 @@ kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version = 
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "androidxWork" }
 
 # Host-side Android test runtime (Room execution tests on the JVM)
+onnxruntime-desktop = { module = "com.microsoft.onnxruntime:onnxruntime", version.ref = "onnxruntime" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 androidx-test-core = { module = "androidx.test:core", version.ref = "androidxTest" }
 

@@ -104,5 +104,4 @@ dependencies {
     implementation(libs.compose.runtime)
     implementation(libs.koin.android)
     implementation(files(buildOnnxRuntime.flatMap { it.aar }))
-    debugImplementation(libs.kotlinx.coroutines.core)
 }

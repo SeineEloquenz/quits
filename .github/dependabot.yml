@@ -22,6 +22,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # update-onnxruntime.yml updates this version together with the submodule.
+      - dependency-name: "com.microsoft.onnxruntime:*"
     groups:
       kotlin:
         patterns:

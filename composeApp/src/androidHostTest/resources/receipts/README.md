@@ -23,6 +23,4 @@ included. The `held-out-*` sets weren't used when the parser's numbers were fitt
 
 ## Updating the OCR output
 
-When the OCR changes, the text in `ocr/` has to be read again. Shrink the images to 4 MP, the way the app does,
-copy them into `files/ocr-dump/in` of the debug app, start `OcrDumpActivity`, and copy what it writes to
-`files/ocr-dump/out` into `ocr/`.
+`nix run .#update-receipt-ocr` downloads the photos and reads them again with the app's OCR. Do that when the OCR changes.
