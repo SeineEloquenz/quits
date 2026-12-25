@@ -71,6 +71,12 @@
             cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)"
             cp -r --no-preserve=mode ${ocrModels system}/. .
           ''}";
+          update-receipt-ocr = app "${pkgs.writeShellScript "update-receipt-ocr" ''
+            cd "$(${pkgs.git}/bin/git rev-parse --show-toplevel)"
+            export RECEIPT_PHOTOS=${pkgs.callPackage ./nix/receipt-photos { }}
+            export LD_LIBRARY_PATH=${pkgs.stdenv.cc.cc.lib}/lib
+            exec nix develop -c env -u LOCAL_COMPOSE_KIT ./gradlew :composeApp:testAndroidHostTest --rerun --tests '*ReceiptOcrRecorder'
+          ''}";
         }
       );
 

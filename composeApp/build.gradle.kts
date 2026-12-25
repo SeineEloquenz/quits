@@ -204,6 +204,7 @@ kotlin {
         // Room runs on the android target, whose builder needs a Context — Robolectric supplies one.
         getByName("androidHostTest").dependencies {
             implementation(libs.robolectric)
+            implementation(libs.onnxruntime.desktop)
             implementation(libs.androidx.test.core)
         }
     }
