@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  ios:
     runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26' }}
     env:
       LOCAL_COMPOSE_KIT: ${{ github.workspace }}/compose-kit
