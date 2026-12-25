@@ -27,6 +27,9 @@ abstract class BuildOnnxRuntime
         private val files: FileSystemOperations,
     ) : DefaultTask() {
         @get:Input
+        abstract val version: Property<String>
+
+        @get:Input
         abstract val commit: Property<String>
 
         @get:InputFiles
@@ -71,6 +74,8 @@ abstract class BuildOnnxRuntime
             // Without its own .git, git would work on the surrounding repository instead.
             if (src.resolve(".git").exists()) restorePatchedFiles(src)
             exec.exec { commandLine("git", "submodule", "update", "--init", "--recursive", "--depth", "1", src.path) }
+            val checkedOut = src.resolve("VERSION_NUMBER").readText().trim()
+            check(checkedOut == version.get()) { "The submodule is ONNX Runtime $checkedOut, but the version catalog says ${version.get()}" }
             exec.exec { commandLine(listOf("git", "-C", src.path, "apply") + patches.files.sorted().map { it.path }) }
             // Reproducible builds need the checkout and build paths, and the LTO symbol names that hash them, kept out.
             val prefixMap = "-ffile-prefix-map=$src=onnxruntime -ffile-prefix-map=$out=build"
@@ -92,9 +97,8 @@ abstract class BuildOnnxRuntime
                     settings.get().asFile.path,
                 )
             }
-            val version = src.resolve("VERSION_NUMBER").readText().trim()
             out
-                .resolve("aar_out/MinSizeRel/com/microsoft/onnxruntime/onnxruntime-android/$version/onnxruntime-android-$version.aar")
+                .resolve("aar_out/MinSizeRel/com/microsoft/onnxruntime/onnxruntime-android/$checkedOut/onnxruntime-android-$checkedOut.aar")
                 .copyTo(aar.get().asFile, overwrite = true)
         }
 

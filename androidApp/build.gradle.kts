@@ -78,6 +78,7 @@ android {
 val buildOnnxRuntime =
     tasks.register<BuildOnnxRuntime>("buildOnnxRuntime") {
         val root = layout.projectDirectory.dir("onnxruntime")
+        version = libs.versions.onnxruntime
         commit =
             providers
                 .exec {

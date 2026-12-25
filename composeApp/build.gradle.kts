@@ -194,7 +194,7 @@ kotlin {
             implementation(libs.ktor.client.js)
             implementation(libs.kotlinx.browser)
             implementation(project(":sqliteWebWorker"))
-            implementation(npm("onnxruntime-web", libs.versions.onnxruntimeWeb.get()))
+            implementation(npm("onnxruntime-web", libs.versions.onnxruntime.get()))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
