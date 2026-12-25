@@ -270,9 +270,9 @@
     <string name="editor_remaining">Noch zuzuordnen: %1$s</string>
     <string name="editor_remaining_done">Alles zugeordnet</string>
     <string name="editor_over_assigned">%1$s zu viel</string>
-    <string name="editor_fill_remaining">Rest auf leere verteilen</string>
+    <string name="editor_fill_remaining">Rest gleichmäßig aufteilen</string>
     <string name="editor_split_desc_equal">Gleicher Teil für alle Ausgewählten</string>
-    <string name="editor_split_desc_shares">Mehr Anteile bedeuten einen größeren Teil</string>
+    <string name="editor_split_desc_shares">Je mehr Anteile, desto größer der Teil</string>
     <string name="editor_split_desc_percentage">Die Prozente müssen zusammen 100% ergeben</string>
     <string name="editor_split_desc_exact">Gib den Betrag jeder Person ein</string>
     <string name="editor_split_desc_itemized">Füge jede Position der Rechnung hinzu und wer sie geteilt hat. Tippe auf eine Position, um sie zu bearbeiten.</string>
@@ -287,7 +287,7 @@
     <string name="relay_info_max_record">Größter Eintrag</string>
     <string name="relay_info_records_per_group">Datensätze pro Gruppe</string>
     <string name="relay_info_retention">Aufbewahrung</string>
-    <string name="relay_info_retention_desc">Der Server entfernt Gruppen, von denen er nichts mehr hört. Ein Sync setzt die Frist zurück.</string>
+    <string name="relay_info_retention_desc">Gruppen, die länger nicht synchronisiert wurden, werden vom Server entfernt.</string>
     <string name="relay_info_empty_ttl">Leere Gruppen entfernt nach</string>
     <string name="relay_info_inactive_ttl">Ungenutzte Gruppen entfernt nach</string>
     <string name="relay_info_access">Zugang</string>
@@ -298,7 +298,7 @@
     <string name="relay_info_days">%1$d Tage</string>
     <string name="relay_info_hour">%1$d Stunde</string>
     <string name="relay_info_hours">%1$d Stunden</string>
-    <string name="relay_info_silent">Dieser Server hat seine Einstellungen nicht gemeldet. Er ist eventuell nicht erreichbar oder zu alt, um sich zu beschreiben.</string>
+    <string name="relay_info_silent">Die Einstellungen des Servers konnten nicht geladen werden. Vielleicht ist er offline oder veraltet.</string>
     <string name="relay_info_retry">Erneut versuchen</string>
     <string name="value_yes">Ja</string>
     <string name="value_no">Nein</string>
@@ -331,7 +331,7 @@
     <string name="error_sync_group_gone">Diese geteilte Gruppe existiert auf dem Server nicht mehr.</string>
     <string name="error_sync_group_full">Diese Gruppe hat das Limit des Sync-Servers erreicht. Neue Einträge können nicht mehr geteilt werden. Änderungen an bestehenden Einträgen werden weiterhin synchronisiert.</string>
     <string name="error_sync_relay_full">Der Sync-Server hat derzeit keinen Platz für neue geteilte Gruppen. Diese Gruppe bleibt auf diesem Gerät. Versuche es später erneut, oder gib in den Einstellungen einen anderen Sync-Server an.</string>
-    <string name="error_sync_batch_too_large">Es gibt zu viele nicht synchronisierte Daten für eine einzelne Anfrage.</string>
+    <string name="error_sync_batch_too_large">Es gibt zu viele Änderungen, um sie auf einmal zu synchronisieren.</string>
     <string name="error_sync_record_too_large">Einer deiner Einträge ist zu groß zum Synchronisieren. Kürze die Beschreibung oder teile ihn auf.</string>
     <string name="error_sync_rejected">Der Sync-Server hat die Anfrage abgelehnt. Ein App-Update kann helfen.</string>
     <string name="error_sync_client_too_old">Dieser Sync-Server benötigt Quits %1$s oder neuer. Aktualisiere die App, um weiter zu synchronisieren.</string>
