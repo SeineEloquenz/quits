@@ -1,9 +1,8 @@
 name: iOS
 
-# iOS needs macOS + Xcode (Kotlin/Native can't target Apple from Linux). No Mac required locally:
-# this runs on a GitHub macOS runner, and the Xcode project is generated from iosApp/project.yml
-# via XcodeGen rather than hand-maintained. JitPack can't publish iOS klibs,
-# so iOS builds compose-kit from source via a sibling checkout + LOCAL_COMPOSE_KIT composite build.
+# Pull requests only compile the Kotlin code, on Linux, because macOS runners are often unavailable.
+# The full app needs macOS and Xcode, with the Xcode project generated from iosApp/project.yml.
+# JitPack can't publish iOS klibs, so compose-kit is built from source via LOCAL_COMPOSE_KIT.
 on:
   push:
     branches: [main]
@@ -17,7 +16,9 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || 'macos-26' }}
+    env:
+      LOCAL_COMPOSE_KIT: ${{ github.workspace }}/compose-kit
     steps:
       - uses: actions/checkout@v7
 
@@ -47,14 +48,21 @@ jobs:
           key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: konan-${{ runner.os }}-
 
+      - name: Compile for iOS
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p ~/.gradle && cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+          ./gradlew -Pquits.ios :composeApp:compileKotlinIosSimulatorArm64
+
       - name: Install XcodeGen
+        if: runner.os == 'macOS'
         run: brew install xcodegen
       - name: Generate Xcode project
+        if: runner.os == 'macOS'
         working-directory: iosApp
         run: xcodegen generate
       - name: Build iOS app (simulator)
-        env:
-          LOCAL_COMPOSE_KIT: ${{ github.workspace }}/compose-kit
+        if: runner.os == 'macOS'
         run: |
           xcodebuild \
             -project iosApp/iosApp.xcodeproj \
@@ -66,6 +74,7 @@ jobs:
             build
 
       - name: Upload App Folder
+        if: runner.os == 'macOS'
         uses: actions/upload-artifact@v7
         with:
           name: iphonesimulator-app
