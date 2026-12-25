@@ -84,6 +84,8 @@ import nz.eloque.quits.resources.review_rotate
 import nz.eloque.quits.resources.review_title
 import nz.eloque.quits.resources.review_total_only
 import nz.eloque.quits.resources.review_unassigned
+import nz.eloque.quits.resources.review_unconfirmed_message
+import nz.eloque.quits.resources.review_unconfirmed_title
 import nz.eloque.quits.resources.review_use_lines
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.display
@@ -101,6 +103,8 @@ private sealed interface ReviewDialog {
     ) : ReviewDialog
 
     data object Mismatch : ReviewDialog
+
+    data object UnconfirmedTotal : ReviewDialog
 
     data object Replace : ReviewDialog
 }
@@ -173,7 +177,13 @@ fun ReceiptReviewScreen(
                 status = review.status,
                 ready = review.ready,
                 onNext = selection::select,
-                onDone = { if (mismatch != null) dialog = ReviewDialog.Mismatch else apply() },
+                onDone = {
+                    when {
+                        mismatch != null -> dialog = ReviewDialog.Mismatch
+                        review.totalUnconfirmed -> dialog = ReviewDialog.UnconfirmedTotal
+                        else -> apply()
+                    }
+                },
             )
         },
         contentHorizontalPadding = 0.dp,
@@ -232,6 +242,20 @@ fun ReceiptReviewScreen(
                         val lines = total - (mismatch ?: Money.zero(total.currency))
                         stringResource(Res.string.review_mismatch_message, lines.display(), total.display())
                     },
+                confirm = stringResource(Res.string.review_use_lines),
+                onConfirm = {
+                    dialog = null
+                    apply()
+                },
+                dismiss = stringResource(Res.string.review_check_lines),
+            ) {
+                dialog = null
+                selection.select(RECEIPT_TOTAL)
+            }
+        ReviewDialog.UnconfirmedTotal ->
+            Confirm(
+                title = stringResource(Res.string.review_unconfirmed_title),
+                text = stringResource(Res.string.review_unconfirmed_message, amountText(review.total, review.currency)),
                 confirm = stringResource(Res.string.review_use_lines),
                 onConfirm = {
                     dialog = null

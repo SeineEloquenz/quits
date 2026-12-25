@@ -42,6 +42,9 @@ data class ReceiptReview(
     /** Whether there are items to apply. Otherwise applying uses only the total. */
     val itemized: Boolean get() = items.isNotEmpty()
 
+    /** Whether the total was only added up from the lines, because no printed one could be confirmed. */
+    val totalUnconfirmed: Boolean get() = itemized && totalBox == null && difference()?.isZero == true
+
     val ready: Boolean
         get() = unreadable.isEmpty() && if (itemized) unassigned.isEmpty() else Money.parse(total, currency) != null
 

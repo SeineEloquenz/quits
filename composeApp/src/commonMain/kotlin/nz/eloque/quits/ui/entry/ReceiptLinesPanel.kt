@@ -109,7 +109,9 @@ internal fun ReceiptLinesPanel(
     val list = rememberLazyListState()
     LaunchedEffect(selection.scrollRequest) {
         val index = rows.indexOf(selection.selected)
-        if (index >= 0 && list.layoutInfo.visibleItemsInfo.none { it.index == index && it.offset >= 0 }) list.animateScrollToItem(index)
+        val end = list.layoutInfo.viewportEndOffset
+        val visible = list.layoutInfo.visibleItemsInfo.any { it.index == index && it.offset >= 0 && it.offset + it.size / 2 <= end }
+        if (index >= 0 && !visible) list.animateScrollToItem(index)
     }
     Surface(
         modifier,
@@ -269,7 +271,7 @@ private fun TotalCard(
         when {
             difference.isNegative -> Note(stringResource(Res.string.review_lines_over, off), colors.error)
             !difference.isZero -> Note(stringResource(Res.string.review_lines_under, off), colors.error)
-            review.totalBox == null -> Note(stringResource(Res.string.review_total_computed), colors.tertiary)
+            review.totalUnconfirmed -> Note(stringResource(Res.string.review_total_computed), colors.tertiary)
             else -> Note(stringResource(Res.string.review_matches), colors.onSurfaceVariant)
         }
     }
@@ -418,7 +420,7 @@ private fun Note(
     modifier: Modifier = Modifier,
 ) = Text(text, style = MaterialTheme.typography.bodySmall, color = color, modifier = modifier)
 
-private fun amountText(
+internal fun amountText(
     amount: String,
     currency: Currency,
 ): String = Money.parse(amount, currency)?.display() ?: amount

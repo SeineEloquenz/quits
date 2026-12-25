@@ -45,6 +45,18 @@ class ReceiptReviewTest {
     }
 
     @Test
+    fun a_total_added_up_from_the_lines_is_unconfirmed_until_it_is_changed() {
+        assertFalse(review().totalUnconfirmed)
+        val rows =
+            receiptRow("Kaffee", "3,40", 0) + receiptRow("Kuchen", "4,10", 1) + receiptRow("Summe", "7,50", 2) +
+                receiptRow("inkl. MwSt", "1,20", 3)
+        val computed = receiptReview(ByteArray(0), rows, eur, eur)
+        assertEquals("8.70", computed.total)
+        assertTrue(computed.totalUnconfirmed)
+        assertFalse(computed.copy(total = "7.50").totalUnconfirmed)
+    }
+
+    @Test
     fun everyone_fills_the_rest_or_everything() {
         val review = review().let { it.withPersonToggled(it.lines[0].id, a) }
         assertEquals(

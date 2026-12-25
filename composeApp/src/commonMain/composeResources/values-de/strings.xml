@@ -398,7 +398,7 @@
     <string name="review_title">Beleg</string>
     <string name="review_total">Gesamt</string>
     <string name="review_matches">Die Positionen gehen auf. Vergleiche sie trotzdem mit dem Foto.</string>
-    <string name="review_total_computed">Es wurde keine Summe gefunden, das ist die Summe der Positionen. Vergleiche sie mit dem Foto.</string>
+    <string name="review_total_computed">Es konnte keine Summe bestätigt werden, das ist die Summe der Positionen. Vergleiche sie mit dem Foto.</string>
     <string name="review_nothing">Keine Beträge gefunden. Schließe und scanne ein schärferes Foto, oder tippe auf Gesamt, um die Summe einzugeben.</string>
     <string name="review_replace_title">Positionen ersetzen?</string>
     <string name="review_replace_message">Die gescannten Positionen ersetzen die bereits eingegebenen.</string>
@@ -422,6 +422,8 @@
     <string name="review_tap_to_add">Zum Hinzufügen tippen</string>
     <string name="review_mismatch_title">Positionen ergeben nicht die Summe</string>
     <string name="review_mismatch_message">Die Positionen ergeben %1$s, laut Beleg sind es %2$s. Die Ausgabe wird %1$s.</string>
+    <string name="review_unconfirmed_title">Stimmt die Summe?</string>
+    <string name="review_unconfirmed_message">Auf dem Beleg konnte keine Summe bestätigt werden. Die Positionen ergeben %1$s, und so hoch wird die Ausgabe. Vergleiche das mit dem Foto.</string>
     <string name="review_use_lines">Positionen verwenden</string>
     <string name="review_keep_currency">%1$s behalten</string>
     <string name="review_discard_changes_title">Änderungen verwerfen?</string>

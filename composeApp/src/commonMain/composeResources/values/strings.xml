@@ -400,7 +400,7 @@
     <string name="review_title">Receipt</string>
     <string name="review_total">Total</string>
     <string name="review_matches">The lines add up. Still compare them with the photo.</string>
-    <string name="review_total_computed">No total was found, so this is the sum of the lines. Compare it with the photo.</string>
+    <string name="review_total_computed">No total could be confirmed, so this is the sum of the lines. Compare it with the photo.</string>
     <string name="review_nothing">No amounts found. Close and scan a sharper photo, or tap Total to enter it.</string>
     <string name="review_replace_title">Replace lines?</string>
     <string name="review_replace_message">The scanned lines replace the lines already entered.</string>
@@ -424,6 +424,8 @@
     <string name="review_tap_to_add">Tap to add</string>
     <string name="review_mismatch_title">Lines don't match the total</string>
     <string name="review_mismatch_message">The lines add up to %1$s, but the receipt says %2$s. The expense will be %1$s.</string>
+    <string name="review_unconfirmed_title">Is the total right?</string>
+    <string name="review_unconfirmed_message">No total on the receipt could be confirmed. The lines add up to %1$s, and the expense will be that amount. Compare it with the photo.</string>
     <string name="review_use_lines">Use the lines</string>
     <string name="review_keep_currency">Keep %1$s</string>
     <string name="review_discard_changes_title">Discard changes?</string>
