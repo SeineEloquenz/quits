@@ -63,9 +63,10 @@ import nz.eloque.quits.domain.Money
 import nz.eloque.quits.resources.Res
 import nz.eloque.quits.resources.action_cancel
 import nz.eloque.quits.resources.action_ok
-import nz.eloque.quits.resources.review_all_assigned
+import nz.eloque.quits.resources.editor_remaining_done
+import nz.eloque.quits.resources.review_check_again
 import nz.eloque.quits.resources.review_check_amounts
-import nz.eloque.quits.resources.review_check_lines
+import nz.eloque.quits.resources.review_continue
 import nz.eloque.quits.resources.review_currency_detected
 import nz.eloque.quits.resources.review_discard
 import nz.eloque.quits.resources.review_discard_changes_title
@@ -86,7 +87,6 @@ import nz.eloque.quits.resources.review_total_only
 import nz.eloque.quits.resources.review_unassigned
 import nz.eloque.quits.resources.review_unconfirmed_message
 import nz.eloque.quits.resources.review_unconfirmed_title
-import nz.eloque.quits.resources.review_use_lines
 import nz.eloque.quits.ui.components.CurrencyPickerSheet
 import nz.eloque.quits.ui.components.display
 import nz.eloque.quits.util.decodeTurned
@@ -242,12 +242,12 @@ fun ReceiptReviewScreen(
                         val lines = total - (mismatch ?: Money.zero(total.currency))
                         stringResource(Res.string.review_mismatch_message, lines.display(), total.display())
                     },
-                confirm = stringResource(Res.string.review_use_lines),
+                confirm = stringResource(Res.string.review_continue),
                 onConfirm = {
                     dialog = null
                     apply()
                 },
-                dismiss = stringResource(Res.string.review_check_lines),
+                dismiss = stringResource(Res.string.review_check_again),
             ) {
                 dialog = null
                 selection.select(RECEIPT_TOTAL)
@@ -256,12 +256,12 @@ fun ReceiptReviewScreen(
             Confirm(
                 title = stringResource(Res.string.review_unconfirmed_title),
                 text = stringResource(Res.string.review_unconfirmed_message, amountText(review.total, review.currency)),
-                confirm = stringResource(Res.string.review_use_lines),
+                confirm = stringResource(Res.string.review_continue),
                 onConfirm = {
                     dialog = null
                     apply()
                 },
-                dismiss = stringResource(Res.string.review_check_lines),
+                dismiss = stringResource(Res.string.review_check_again),
             ) {
                 dialog = null
                 selection.select(RECEIPT_TOTAL)
@@ -356,7 +356,7 @@ private fun StatusBar(
             is ReviewStatus.CheckAmounts -> stringResource(Res.string.review_check_amounts, status.count) to colors.error
             is ReviewStatus.TotalOnly -> stringResource(Res.string.review_total_only) to colors.onSurfaceVariant
             is ReviewStatus.Unassigned -> stringResource(Res.string.review_unassigned, status.count) to colors.tertiary
-            is ReviewStatus.AllAssigned -> stringResource(Res.string.review_all_assigned) to colors.primary
+            is ReviewStatus.AllAssigned -> stringResource(Res.string.editor_remaining_done) to colors.primary
         }
     val jump = status.next?.let { Modifier.clickable(role = Role.Button) { onNext(it) } } ?: Modifier
     Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {

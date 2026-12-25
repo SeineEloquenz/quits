@@ -72,8 +72,8 @@ import nz.eloque.quits.resources.review_everyone_all
 import nz.eloque.quits.resources.review_everyone_rest
 import nz.eloque.quits.resources.review_hint_person
 import nz.eloque.quits.resources.review_hint_pick
-import nz.eloque.quits.resources.review_lines_over
-import nz.eloque.quits.resources.review_lines_under
+import nz.eloque.quits.resources.review_items_over
+import nz.eloque.quits.resources.review_items_under
 import nz.eloque.quits.resources.review_matches
 import nz.eloque.quits.resources.review_nobody
 import nz.eloque.quits.resources.review_skipped
@@ -269,8 +269,8 @@ private fun TotalCard(
     review.difference()?.takeIf { review.lines.isNotEmpty() }?.let { difference ->
         val off = Money(abs(difference.minorUnits), difference.currency).display()
         when {
-            difference.isNegative -> Note(stringResource(Res.string.review_lines_over, off), colors.error)
-            !difference.isZero -> Note(stringResource(Res.string.review_lines_under, off), colors.error)
+            difference.isNegative -> Note(stringResource(Res.string.review_items_over, off), colors.error)
+            !difference.isZero -> Note(stringResource(Res.string.review_items_under, off), colors.error)
             review.totalUnconfirmed -> Note(stringResource(Res.string.review_total_computed), colors.tertiary)
             else -> Note(stringResource(Res.string.review_matches), colors.onSurfaceVariant)
         }
