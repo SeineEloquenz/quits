@@ -1,6 +1,6 @@
 [versions]
 # Also read by shell.nix and the CI ONNX Runtime setup, and kept current by the update-android-sdk workflow.
-ndk = "28.0.13004108"
+ndk = "30.0.16248370"
 agp = "9.5.3"
 kotlin = "2.4.21"
 composeMultiplatform = "1.12.2"
